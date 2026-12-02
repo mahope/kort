@@ -39,9 +39,9 @@ export default function AppPrivacyPage() {
           <section>
             <h2 className="text-lg font-semibold mb-2">Kort kort</h2>
             <p className="text-text-secondary">
-              Kort har ingen konto, ingen reklamer, ingen statistik og ingen sporing. Vi indsamler ingen oplysninger om
-              dig. Din position, dine spor, dine offline-kort og de PDF&apos;er, du laver, bliver på din telefon, indtil du
-              selv deler dem.
+              Kort har ingen konto, ingen reklamer, ingen statistik og ingen sporing. Vi gemmer kun de tekniske
+              adgangslogs, der er beskrevet nedenfor. Din position, dine spor, dine offline-kort og de PDF&apos;er, du
+              laver, bliver på din telefon, indtil du selv deler dem.
             </p>
           </section>
 
@@ -79,7 +79,7 @@ export default function AppPrivacyPage() {
                 Danske kort (topografisk kort, ortofoto, målebordsblade, stednavne, højdekurver og terrænskygge) hentes
                 gennem vores egen server på kort.mahoje.dk, som henter dem hos Klimadatastyrelsen.
               </li>
-              <li>Skærmkort, matrikelskel og dybdemodel hentes direkte hos Klimadatastyrelsen (Dataforsyningen).</li>
+              <li>Matrikelskel og dybdemodel hentes direkte hos Klimadatastyrelsen (Dataforsyningen).</li>
               <li>Højdekurver på 5 og 10 m og søkortdata hentes fra tiles.mahoje.dk og kort.mahoje.dk.</li>
               <li>
                 Andre lag hentes hos deres udgivere: OpenStreetMap, OpenTopoMap, Kartverket (Norge), EMODnet og
@@ -120,8 +120,9 @@ export default function AppPrivacyPage() {
               For the Kort app on iPhone, iPad and Android. Updated 3 December 2026.
             </p>
             <p className="text-text-secondary">
-              Kort has no account, no ads, no analytics and no tracking. We collect no information about you. Your
-              location, tracks, offline maps and the PDFs you make stay on your phone until you share them yourself.
+              Kort has no account, no ads, no analytics and no tracking. We keep only the technical access logs
+              described below. Your location, tracks, offline maps and the PDFs you make stay on your phone until you
+              share them yourself.
             </p>
             <p className="text-text-secondary">
               <strong>Location.</strong> The app uses your location to show where you are, for the compass, distance and
