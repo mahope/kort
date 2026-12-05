@@ -5,11 +5,11 @@ import { LINK_CLASS } from "@/lib/ui/linkClasses";
 export const metadata: Metadata = {
   title: "Privatlivspolitik for Kort-appen",
   description:
-    "Hvad Kort-appen til iPhone, iPad og Android gør med dine oplysninger: ingen konto, ingen reklamer og ingen sporing. Position og spor bliver på telefonen.",
+    "Privatliv i Kort-appen: ingen konto, ingen reklamer og ingen sporing. Købsstatus for Kort Plus kontrolleres via RevenueCat. Position og spor bliver på telefonen.",
   alternates: { canonical: "/app/privatliv" },
 };
 
-const UPDATED = "3. december 2026";
+const UPDATED = "5. december 2026";
 
 export default function AppPrivacyPage() {
   return (
@@ -39,9 +39,28 @@ export default function AppPrivacyPage() {
           <section>
             <h2 className="text-lg font-semibold mb-2">Kort kort</h2>
             <p className="text-text-secondary">
-              Kort har ingen konto, ingen reklamer, ingen statistik og ingen sporing. Vi gemmer kun de tekniske
-              adgangslogs, der er beskrevet nedenfor. Din position, dine spor, dine offline-kort og de PDF&apos;er, du
-              laver, bliver på din telefon, indtil du selv deler dem.
+              Kort har ingen konto, ingen reklamer, ingen analyseværktøjer og ingen sporing. Købsstatus kontrolleres
+              via RevenueCat. Se afsnittet Køb i appen. Vores server skriver de tekniske adgangslogs, der er
+              beskrevet nedenfor. Din position, dine spor, dine offline-kort og de PDF&apos;er, du laver, bliver på
+              din telefon, indtil du selv deler dem.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-semibold mb-2">Køb i appen</h2>
+            <p className="text-text-secondary mb-2">
+              Kort er gratis at bruge. Det valgfrie engangskøb Kort Plus giver ubegrænsede offline-pakker og
+              print i A3 og A2 samt på flere ark. Betalingen håndteres af Apple eller Google. Vi ser aldrig dine
+              betalingskortoplysninger.
+            </p>
+            <p className="text-text-secondary mb-2">
+              Ved opstart sender appen et tilfældigt, anonymt app-bruger-id, købshistorik, enhedstype og
+              styresystem til RevenueCat, vores databehandler. RevenueCat ser også din IP-adresse. Der er
+              ingen konto, og appen sender ikke navn eller e-mail.
+            </p>
+            <p className="text-text-secondary">
+              Oplysningerne bruges kun til at levere og gendanne købet, ikke til sporing, reklamer eller analyse.
+              Websitet kort.mahoje.dk er gratis, har ingen køb og sender ingen oplysninger til RevenueCat.
             </p>
           </section>
 
@@ -117,13 +136,31 @@ export default function AppPrivacyPage() {
           <section id="english" lang="en" className="space-y-4">
             <h2 className="text-2xl font-bold">Kort app privacy policy</h2>
             <p className="text-text-secondary">
-              For the Kort app on iPhone, iPad and Android. Updated 3 December 2026.
+              For the Kort app on iPhone, iPad and Android. Updated 5 December 2026.
             </p>
             <p className="text-text-secondary">
-              Kort has no account, no ads, no analytics and no tracking. We keep only the technical access logs
-              described below. Your location, tracks, offline maps and the PDFs you make stay on your phone until you
-              share them yourself.
+              Kort has no account, no ads, no analytics tools and no tracking. Purchase status is checked via
+              RevenueCat. See Purchases in the app. Our server keeps the technical access logs described below.
+              Your location, tracks, offline maps and the PDFs you make stay on your phone until you share them
+              yourself.
             </p>
+            <section>
+              <h3 className="font-semibold mb-2">Purchases in the app</h3>
+              <p className="text-text-secondary mb-2">
+                Kort is free to use. The optional one-time purchase Kort Plus unlocks unlimited offline packages
+                and printing in A3 and A2 and on multiple sheets. Payment is handled by Apple or Google. We never
+                see your payment card details.
+              </p>
+              <p className="text-text-secondary mb-2">
+                At startup, the app sends a random, anonymous app user ID, purchase history, device type and
+                operating system to RevenueCat, our data processor. RevenueCat also sees your IP address. There is
+                no account, and the app does not send your name or email address.
+              </p>
+              <p className="text-text-secondary">
+                The information is used only to provide and restore the purchase, not for tracking, advertising
+                or analytics. The website kort.mahoje.dk is free, has no purchases and sends no information to RevenueCat.
+              </p>
+            </section>
             <p className="text-text-secondary">
               <strong>Location.</strong> The app uses your location to show where you are, for the compass, distance and
               bearing, and to record a track. It is used only on the phone and is never sent to us. When you start a
