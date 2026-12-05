@@ -73,7 +73,8 @@ export default function AppHelpPage() {
         <h1 className="text-3xl font-bold mb-2">Hjælp til Kort-appen</h1>
         <p className="text-text-secondary mb-10">
           Kort er en gratis app til iPhone, iPad og Android med danske topografiske kort, GPS, kompas, UTM og MGRS,
-          sporoptagelse, offline-kort og print af kort som PDF.{" "}
+          sporoptagelse, offline-kort og print af kort som PDF. Med det valgfrie engangskøb Kort Plus får du
+          ubegrænsede offline-pakker og print i A3 og A2 samt på flere ark.{" "}
           <a href="#english" className={LINK_CLASS}>
             English below
           </a>
@@ -102,7 +103,7 @@ export default function AppHelpPage() {
           <section>
             <h2 className="text-lg font-semibold mb-2">Privatliv og kilder</h2>
             <p className="text-text-secondary">
-              Appen har ingen konto og ingen sporing. Læs{" "}
+              Appen har ingen konto og ingen sporing. Købsstatus kontrolleres via RevenueCat. Læs{" "}
               <Link href="/app/privatliv" prefetch={false} className={LINK_CLASS}>
                 privatlivspolitikken
               </Link>{" "}
@@ -123,7 +124,8 @@ export default function AppHelpPage() {
               <a href="mailto:mads@mahoje.dk?subject=Kort%20app" className={LINK_CLASS}>
                 mads@mahoje.dk
               </a>
-              . Privacy:{" "}
+              . The app is free to use, with an optional one-time purchase of Kort Plus for unlimited offline packages
+              and printing in A3 and A2 and on multiple sheets. Purchase status is checked via RevenueCat. Privacy:{" "}
               <Link href="/app/privatliv#english" prefetch={false} className={LINK_CLASS}>
                 Kort app privacy policy
               </Link>
