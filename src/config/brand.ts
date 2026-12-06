@@ -16,6 +16,8 @@ export interface Brand {
   credit: { label: string; url: string; short: string };
   github: string;
   jsonLdAuthor: { name: string; url: string };
+  /** The iPhone app. Only the brand that publishes it links to it. */
+  appStore?: { appId: string; name: string; url: string };
 }
 
 const KEYWORDS = [
@@ -63,6 +65,13 @@ const BRANDS: Record<BrandId, Brand> = {
     },
     github: "https://github.com/mahope/kort",
     jsonLdAuthor: { name: "Mads Holst Jensen", url: "https://mahoje.dk" },
+    // Live in the Danish App Store since 6 Dec 2026. No Google Play link until
+    // dk.mahoje.kort answers 200 there.
+    appStore: {
+      appId: "6842337772",
+      name: "Kort: topo maps, GPS & print",
+      url: "https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772",
+    },
   },
   solaris: {
     id: "solaris",

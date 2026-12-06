@@ -26,6 +26,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import { ShareButton } from "./ShareButton";
 import { UtmGridSettings } from "./UtmGridSettings";
 import { OfflinePanel } from "./OfflinePanel";
+import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { MahojeWordmark } from "@/components/ui/MahojeWordmark";
@@ -179,6 +180,12 @@ function SidebarContent() {
           </a>
           <h1 className="text-[20px] md:mt-4 md:text-[26px] text-foreground">Topografiske kort</h1>
           <p className="mt-1 text-sm text-text-secondary max-md:hidden">{brand.tagline}</p>
+          {brand.appStore && (
+            <p className="mt-1 text-sm text-text-secondary max-md:hidden">
+              Også som app til iPhone:{" "}
+              <AppStoreLink className="text-primary hover:text-primary-hover underline underline-offset-2" />
+            </p>
+          )}
         </div>
       ) : (
       <div>
@@ -277,6 +284,12 @@ function SidebarContent() {
               <a href={brand.credit.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2 md:hidden">
                 {brand.credit.label}
               </a>
+            </>
+          )}
+          {brand.appStore && (
+            <>
+              <span>&middot;</span>
+              <AppStoreLink className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2" />
             </>
           )}
           {brand.id === "mahoje" && (

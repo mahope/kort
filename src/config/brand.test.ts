@@ -29,6 +29,12 @@ describe("getBrand", () => {
     expect(b.credit.url).toBe("https://mahoje.dk");
     expect(b.github).toBe("https://github.com/mahope/kort");
   });
+  it("links the iPhone app only on the mahoje brand", () => {
+    const app = getBrand("mahoje").appStore;
+    expect(app?.url).toBe("https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772");
+    expect(app?.url.endsWith(`/id${app?.appId}`)).toBe(true);
+    expect(getBrand("solaris").appStore).toBeUndefined();
+  });
   it("has no residual mahoje domain in solaris output", () => {
     const b = getBrand("solaris");
     const blob = JSON.stringify({
