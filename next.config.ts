@@ -21,7 +21,7 @@ const KARTVERKET_API = "https://api.kartverket.no";
 // Host of the contour PMTiles; follows NEXT_PUBLIC_CONTOURS_URL like src/lib/map/contours.ts.
 const KORT_TILES = new URL(process.env.NEXT_PUBLIC_CONTOURS_URL || "https://tiles.mahoje.dk/kurver-5m.pmtiles").origin;
 
-// The app has two inline <script>s (theme + JSON-LD), so script-src keeps
+// The app has three inline <script>s (theme + two JSON-LD blocks), so script-src keeps
 // 'unsafe-inline'. MapLibre runs its workers from blob: URLs. Network-facing
 // directives are limited to the origins above instead of any https: host.
 export const csp = [

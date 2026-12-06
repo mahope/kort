@@ -30,6 +30,7 @@ import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { MahojeWordmark } from "@/components/ui/MahojeWordmark";
+import { LINK_CLASS } from "@/lib/ui/linkClasses";
 import { useUiStore } from "@/stores/uiStore";
 
 function CollapsibleSection({
@@ -183,7 +184,7 @@ function SidebarContent() {
           {brand.appStore && (
             <p className="mt-1 text-sm text-text-secondary max-md:hidden">
               Også som app til iPhone:{" "}
-              <AppStoreLink className="text-primary hover:text-primary-hover underline underline-offset-2" />
+              <AppStoreLink className={LINK_CLASS} />
             </p>
           )}
         </div>
