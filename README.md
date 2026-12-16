@@ -50,6 +50,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   is switched off until Klimadatastyrelsen reopens it on Datafordeleren in Q1 2027
   (`SKAERMKORT_AVAILABLE` in `src/lib/map/styles.ts`); `l=sk` links open DTK25.
   Label glyphs (Open Sans) are served by the app from `public/glyphs`.
+- **Orienteering map (beta):** Rold Skov and Silkeborg Vesterskov, when the pilot archive is online. Both forests can be saved offline as one file from tiles.mahoje.dk. Field mapping is required before competition use.
 - **Overlays:** contours (0.5 m to 10 m, with height labels), hillshade, cadastre,
   place names, our own depth layer *Søkort* (depth bands, contours and soundings
   for Danish waters and 80 lakes, in a classic style or a shallow-water style with a band and a numbered contour
@@ -84,7 +85,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 | | |
 |---|---|
 | Framework | [Next.js 16](https://nextjs.org/) (App Router, Turbopack), [React 19](https://react.dev/), TypeScript |
-| Map | [MapLibre GL JS 6](https://maplibre.org/) via [react-map-gl](https://visgl.github.io/react-map-gl/), [PMTiles](https://github.com/protomaps/PMTiles) for our own contour tiles |
+| Map | [MapLibre GL JS 6](https://maplibre.org/) via [react-map-gl](https://visgl.github.io/react-map-gl/), [PMTiles](https://github.com/protomaps/PMTiles) for our contours and orienteering pilot |
 | PDF | [jsPDF](https://github.com/parallax/jsPDF), rendered in the browser |
 | State | [Zustand](https://zustand.docs.pmnd.rs/) with localStorage persistence |
 | Styling | [Tailwind CSS 4](https://tailwindcss.com/) (CSS-first config) |
@@ -134,6 +135,7 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
 | `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
+| `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering pilot](scripts/okort/README.md), visible inside covered cells only |
 | `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
@@ -207,7 +209,7 @@ src/
   (`data/stednavne.tsv.gz`), because DAWA closed in October 2026 and no live
   replacement offers free-text place-name search.
 - **Own data:** wrecks and the lake chart index are small GeoJSON files in
-  `public/data/soekort/`. Two PMTiles files are served from `tiles.mahoje.dk`:
+  `public/data/soekort/`. The PMTiles archives on `tiles.mahoje.dk` include
   the 5 m and 10 m contours, derived from the Danish elevation model, and the
   depth layer *Søkort*, derived from Danmarks Dybdemodel, EMODnet and the NOVANA
   lake surveys (`scripts/soekort/ddm-pmtiles`). On the skærmkort the depth bands
@@ -217,6 +219,10 @@ src/
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
   saved offline: the service worker stores the whole file (about 65 MB) and
   answers the map's range requests from it.
+  The optional [orienteering pilot](scripts/okort/README.md) uses
+  `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS
+  for both app origins. The layer picker retries unavailable coverage when
+  reopened or when the browser comes back online.
 
 More detail: [Norway and Sweden](docs/nordic.md) ·
 [grids and declination](docs/grids-and-declination.md) ·

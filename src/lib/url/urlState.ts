@@ -77,6 +77,7 @@ const BASE_LAYER_CODES: Record<string, BaseLayer> = {
   hh: "historisk_hoeje",
   hl: "historisk_lave",
   ma: "mapant",
+  ok: "okort",
 };
 
 const BASE_LAYER_TO_CODE: Record<BaseLayer, string> = Object.fromEntries(

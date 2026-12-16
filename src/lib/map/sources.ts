@@ -143,6 +143,10 @@ export const SOEKORT_OFFLINE_HOSTS = ["tiles.mahoje.dk"];
  * host would only give the base map's tiles).
  */
 export function soekortOffline(url: string): { offlineFile: { url: string; bytes: number } } | { noOffline: true } {
+  return archiveOffline(url, SOEKORT_BYTES);
+}
+
+export function archiveOffline(url: string, bytes: number) {
   let saved = false;
   try {
     const u = new URL(url);
@@ -150,7 +154,7 @@ export function soekortOffline(url: string): { offlineFile: { url: string; bytes
   } catch {
     // Not an absolute URL: nothing the service worker would save.
   }
-  return saved ? { offlineFile: { url, bytes: SOEKORT_BYTES } } : { noOffline: true };
+  return saved ? { offlineFile: { url, bytes } } : { noOffline: true as const };
 }
 
 const SOEKORT_DDM_TEXT =

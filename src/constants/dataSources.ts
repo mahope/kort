@@ -1,3 +1,4 @@
+import { OKORT_CREDIT, OKORT_NOTE } from "@/lib/map/okort";
 import type { BaseLayer, OverlayId } from "@/types/map";
 import { MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
 
@@ -115,6 +116,17 @@ export const DATA_SOURCES: DataSource[] = [
     licenceUrl: KDS_LICENCE_URL,
     credit: KDS_CREDIT,
     layers: ["historisk_hoeje", "historisk_lave"],
+  },
+  {
+    id: "okort",
+    name: "Orienteringskort (beta)",
+    provider: "Klimadatastyrelsen via Datafordeleren",
+    usedFor: "Orienteringskort over Rold Skov og Silkeborg Vesterskov. " + OKORT_NOTE,
+    delivery: "DHM Punktsky 2023 og GeoDanmark Vektor, omtegnet til rasterfliser i PMTiles.",
+    licence: KDS_CC_BY,
+    licenceUrl: KDS_LICENCE_URL,
+    credit: OKORT_CREDIT,
+    layers: ["okort"],
   },
   {
     id: "dhm",
