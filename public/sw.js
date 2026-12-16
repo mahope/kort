@@ -158,10 +158,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // JS/CSS assets: cache-first (hashed filenames)
+  // JS/CSS assets: cache-first (hashed filenames). Map label glyphs
+  // (public/glyphs) never change, so offline maps keep their text.
   if (
     url.pathname.match(/\/_next\/static\//) ||
-    url.pathname.match(/\.(?:js|css|woff2?)$/)
+    url.pathname.match(/\.(?:js|css|woff2?)$/) ||
+    (url.origin === self.location.origin && url.pathname.startsWith("/glyphs/"))
   ) {
     event.respondWith(cacheFirst(event.request));
     return;

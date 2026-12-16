@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { GridSystem } from "@/lib/geo/coordinates";
 import type { MapViewState, MapStyle, BaseLayer, OverlayId, OverlayState } from "@/types/map";
-import { DENMARK_CENTER, DEFAULT_ZOOM, DEFAULT_STYLE } from "@/lib/map/styles";
+import { DENMARK_CENTER, DEFAULT_ZOOM, DEFAULT_STYLE, availableBaseLayer } from "@/lib/map/styles";
 import type { GridSpacing, GridLabelFormat, UtmZoneMode } from "@/lib/geo/utmGrid";
 import { DEFAULT_SOEKORT_VARIANT, type SoekortVariant } from "@/lib/map/soekortStyle";
 
@@ -93,7 +93,8 @@ export const useMapStore = create<MapStore>()(persist((set) => ({
   flyToTarget: null,
   setViewState: (viewState) => set({ viewState }),
   setStyle: (style) => set({ style }),
-  setBaseLayer: (baseLayer) => set({ baseLayer }),
+  // Saved bookmarks and history may still hold "skaermkort" (see availableBaseLayer).
+  setBaseLayer: (baseLayer) => set({ baseLayer: availableBaseLayer(baseLayer) }),
   toggleOverlay: (id) =>
     set((s) => ({
       overlays: s.overlays.map((o) =>

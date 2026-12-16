@@ -1,4 +1,17 @@
-import type { MapStyle } from "@/types/map";
+import type { BaseLayer, MapStyle } from "@/types/map";
+
+/**
+ * Skærmkort's vector tiles, styles and glyphs lived on cdn.dataforsyningen.dk,
+ * which no longer resolves; Datafordeleren reopens Skaermkort_vector_tiles in
+ * Q1 2027 (docs/research/2026-11-datafordeleren-migration.md). Until then the
+ * pickers hide it and old `l=sk` links open the topographic map instead.
+ */
+export const SKAERMKORT_AVAILABLE = false;
+
+/** The base map actually used for `baseLayer` while Skærmkort is down. */
+export function availableBaseLayer(baseLayer: BaseLayer): BaseLayer {
+  return baseLayer === "skaermkort" && !SKAERMKORT_AVAILABLE ? "dtk25" : baseLayer;
+}
 
 // Dataforsyningen requires a token for tile API requests.
 // This is a free public token - get your own at https://dataforsyningen.dk

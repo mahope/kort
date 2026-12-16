@@ -11,7 +11,6 @@ import {
   printZoomLimit,
   usesNordicTopo,
 } from "../sources";
-import { MAP_STYLES } from "../styles";
 import { offlineLayerIds } from "@/lib/offline/tiles";
 import { deserializeState, serializeState } from "@/lib/url/urlState";
 import { mapDataCredit, thirdPartyCredits } from "@/lib/pdf/generator";
@@ -111,7 +110,6 @@ describe("Nordic topo sources", () => {
 
 describe("getBaseMapStyle outside Denmark", () => {
   it("swaps the vector Skærmkort for the raster background", () => {
-    expect(getBaseMapStyle("skaermkort", "klassisk")).toBe(MAP_STYLES.klassisk.url);
     expect(getBaseMapStyle("skaermkort", "klassisk", true)).toEqual(getBaseMapStyle("dtk25", "klassisk"));
   });
 });

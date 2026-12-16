@@ -67,7 +67,6 @@ export function MapContainer() {
   // ssr:false, so there is no server render to hoist the hint into anyway.
   useEffect(() => {
     preconnect("https://api.dataforsyningen.dk", { crossOrigin: "anonymous" });
-    preconnect("https://cdn.dataforsyningen.dk", { crossOrigin: "anonymous" });
   }, []);
   const mapRef = useRef<MapRef>(null);
   // A failed tile is asked for again instead of staying a grey square.
