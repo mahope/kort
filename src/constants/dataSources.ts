@@ -163,7 +163,7 @@ export const DATA_SOURCES: DataSource[] = [
     licence:
       "Geodatastyrelsens vilkår for DDM50 (maj 2024): gratis og i øvrigt ubegrænset brugsret, også kommercielt, men ikke til navigation; EMODnet CC BY 4.0; NOVANA efter vilkår for brug af danske offentlige data",
     licenceUrl: DDM_TERMS_URL,
-    credit: `"Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 50 m opløsning, hentet ${SOEKORT_DDM_RETRIEVED}. Model og data er ikke egnet til navigation" med link til vilkårene på kortet og her, og med adressen på Geodatastyrelsens side om Dybdemodellen på PDF'en. "EMODnet Bathymetry (CC BY 4.0)" og "Indeholder data, som benyttes i henhold til vilkår for brug af danske offentlige data" (NOVANA). PDF'en nævner kun de kilder, der er data fra inden for udskriften, og skriver "Må ikke bruges til navigation".`,
+    credit: `"Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 50 m opløsning, hentet ${SOEKORT_DDM_RETRIEVED}. Model og data er ikke egnet til navigation" med link til vilkårene på kortet og her, og med link fra PDF'ens margen til vilkårene. "EMODnet Bathymetry (CC BY 4.0)" og "Indeholder data, som benyttes i henhold til vilkår for brug af danske offentlige data" (NOVANA). PDF'en nævner kun de kilder, der er data fra inden for udskriften, og skriver "Må ikke bruges til navigation".`,
     layers: ["soekort"],
     notForNavigation: true,
     retrieved: "2026-11-23",

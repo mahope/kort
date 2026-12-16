@@ -17,7 +17,7 @@ import {
   NAVIGATION_WARNING,
   OPENTOPOMAP_SOURCE,
   OVERLAY_SOURCES,
-  SEA_DATA_NOTE,
+  DDM_TERMS_PAGE_URL,
   soekortCredits,
   kdsPrintCredit,
   nordicPrintCredit,
@@ -196,7 +196,7 @@ export async function generatePdf({
   const where = { region, bounds };
   drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, where));
   drawDepthLegend(pdf, layout, legend);
-  drawThirdPartyCredits(pdf, layout.marginMm + 1.5, layout.marginMm + 1.5, creditsWidthMm(layout.mapWidthMm), where, depthSources);
+  drawThirdPartyCredits(pdf, layout, where, depthSources);
   drawDeclination(declinationDiagram, pdf, layout, bounds, gridInfo, bearing);
   if (lakeChartsOn(overlays)) await addLakeChartPages(pdf, layout, orientation, bounds);
 
@@ -462,6 +462,8 @@ export function drawGridLabels(
     { from: [rect.right, rect.top], to: [rect.right, rect.bottom], side: "right" },
   ] as const;
 
+  const extra = thirdPartyCredits();
+  const sideSpace = extra.credits.length || extra.notForNavigation ? 6.5 : 1;
   const cornerLabels = new Set<string>();
   for (const { from, to, side } of edges) {
     const horizontal = side === "top" || side === "bottom";
@@ -480,7 +482,7 @@ export function drawGridLabels(
       const { wp, wm } = measure(label, 1);
       const width = wp + wm;
       const labelHeight = !mgrs && label.prefix ? (LABEL_PT * 0.3 + PREFIX_PT * 0.72) * PT_TO_MM : height;
-      const scale = horizontal ? 1 : Math.min(1, (marginMm - 2) / width);
+      const scale = horizontal ? 1 : Math.min(1, (marginMm - 1 - sideSpace) / width);
       const extent = (horizontal ? width : labelHeight) * scale;
       return { t, label, labelHeight, scale, extent };
     });
@@ -568,80 +570,44 @@ export function drawAttribution(
   });
 }
 
-/**
- * Third-party credits (OSM base map, EMODnet, OpenSeaMap) and, for sea
- * layers, the bold navigation warning and a note on the data, in a white box in the top-left corner
- * of the map image: the margins hold the grid labels and the footer. Text is
- * wrapped to the box width so it also fits A5.
- */
+/** Outside the frame, leaving the top and bottom for the legend, grid and scale. */
 export function drawThirdPartyCredits(
   pdf: jsPDF,
-  x: number,
-  y: number,
-  maxWidthMm: number,
+  layout: PdfLayout,
   where?: PrintPlace,
   depthSources?: ReadonlySet<string>
 ): void {
-  const extra = thirdPartyCredits(where, depthSources);
-  if (extra.credits.length === 0 && !extra.notForNavigation) return;
-  const pad = 1.2;
-  const textW = maxWidthMm - 2 * pad;
-  const lines: { text: string; bold: boolean; pt: number }[] = [];
+  const { credits, notForNavigation } = thirdPartyCredits(where, depthSources);
+  if (!credits.length && !notForNavigation) return;
+  const link = `${getBrand().credit.short}/kilder`;
+  const terms = `Vilkår: ${DDM_TERMS_PAGE_URL}`;
+  const compact = credits.map((c) => c.replace(terms, "").replace(". .", ".").trim());
+  const text = [...new Set(compact), link].join("  |  ");
+  const { marginMm, mapHeightMm, pageWidthMm } = layout;
+  pdf.setTextColor(65);
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(6);
-  if (extra.notForNavigation) {
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(7);
-    for (const l of pdf.splitTextToSize(NAVIGATION_WARNING, textW) as string[]) lines.push({ text: l, bold: true, pt: 7 });
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(6);
-    for (const l of pdf.splitTextToSize(SEA_DATA_NOTE, textW) as string[]) lines.push({ text: l, bold: false, pt: 6 });
-  }
-  for (const c of extra.credits) {
-    for (const l of pdf.splitTextToSize(c, textW) as string[]) lines.push({ text: l, bold: false, pt: 6 });
-  }
-  const lineMm = (pt: number) => pt * 0.3528 * 1.25;
-  let w = 0;
-  for (const l of lines) {
-    pdf.setFont("helvetica", l.bold ? "bold" : "normal");
-    pdf.setFontSize(l.pt);
-    w = Math.max(w, pdf.getTextWidth(l.text));
-  }
-  const h = lines.reduce((sum, l) => sum + lineMm(l.pt), 0);
-  pdf.setFillColor(255, 255, 255);
-  pdf.rect(x, y, w + 2 * pad, h + 2 * pad - 0.4, "F");
-  let ty = y + pad;
-  pdf.setTextColor(0);
-  for (const l of lines) {
-    ty += lineMm(l.pt);
-    pdf.setFont("helvetica", l.bold ? "bold" : "normal");
-    pdf.setFontSize(l.pt);
-    pdf.text(l.text, x + pad, ty - 0.6);
-  }
+  // Two columns on each side at most, including a separate bold warning.
+  let size = 6;
+  let lines: string[];
+  do {
+    pdf.setFontSize(size);
+    lines = pdf.splitTextToSize(text, mapHeightMm - 2) as string[];
+    if (lines.length <= (notForNavigation ? 3 : 4)) break;
+    size -= 0.25;
+  } while (size > 0);
+  if (notForNavigation) lines.unshift(NAVIGATION_WARNING);
+  lines.forEach((line, i) => {
+    const left = i % 2 === 0;
+    const inset = 3.8 + Math.floor(i / 2) * 2.4;
+    const x = left ? inset : pageWidthMm - inset;
+    const y = marginMm + (left ? mapHeightMm - 1 : 1);
+    const warning = notForNavigation && i === 0;
+    pdf.setFont("helvetica", warning ? "bold" : "normal");
+    pdf.setFontSize(warning ? 6.5 : size);
+    pdf.text(line, x, y, { angle: left ? 90 : -90 });
+    pdf.link(left ? x - 2 : x, marginMm, 2, mapHeightMm, { url: line.includes("Dybdemodel") ? DDM_TERMS_PAGE_URL : `https://${link}` });
+  });
   pdf.setFont("helvetica", "normal");
-}
-
-const MIN_CREDITS_MM = 40;
-
-/** Credit box width: clear of the north arrow in the top-right corner. */
-function creditsWidthMm(mapWidthMm: number): number {
-  return Math.max(MIN_CREDITS_MM, Math.min(110, mapWidthMm - 24));
-}
-
-/**
- * Where the credits go on the overview page: inside the image when it is wide
- * enough, otherwise in the free page area left of a narrow (centred) image.
- */
-export function overviewCreditsBox(
-  marginMm: number,
-  place: { x: number; y: number; w: number }
-): { x: number; y: number; width: number } {
-  if (place.w - 24 >= MIN_CREDITS_MM) {
-    return { x: place.x + 1.5, y: place.y + 1.5, width: Math.min(110, place.w - 24) };
-  }
-  const beside = place.x - marginMm - 2;
-  if (beside >= MIN_CREDITS_MM) return { x: marginMm, y: place.y, width: Math.min(110, beside) };
-  return { x: place.x + 1.5, y: place.y + 1.5, width: MIN_CREDITS_MM };
 }
 
 /** Where a print is: the source family and the area its credits are for. */
@@ -656,7 +622,7 @@ interface PrintPlace {
  */
 export function mapDataCredit(baseLayer: BaseLayer, where: PrintPlace): string | undefined {
   if (where.region === "dk") return undefined;
-  if (baseLayer === "none") return "Intet basiskort"; // overlay credits are in the box on the map
+  if (baseLayer === "none") return "Intet basiskort"; // overlay credits are in the margin
   if (!usesNordicTopo(baseLayer, where.region)) return "Kortdata: OpenStreetMap-bidragydere";
   const shown = nordicSourcesInBounds(where.bounds);
   const names = [shown.kartverket && "Kartverket", shown.openTopoMap && "OpenTopoMap/OpenStreetMap"].filter(Boolean);
@@ -781,7 +747,7 @@ async function generateMultiPagePdf({
   // The søkort sources on any sheet; the credit boxes are drawn once all sheets are rendered.
   let depthSources: Set<string> | undefined;
   const addDepthSources = (found: Set<string>) => (depthSources = new Set([...(depthSources ?? []), ...found]));
-  const creditBoxes: { page: number; x: number; y: number; width: number; where: PrintPlace }[] = [];
+  const creditBoxes: { page: number; where: PrintPlace }[] = [];
   try {
     declinationDiagram = await loadDeclinationDiagram(printState.showDeclination ?? (baseLayer !== "none"));
     if (withOverview) {
@@ -822,8 +788,7 @@ async function generateMultiPagePdf({
       const overviewPlace = { region, bounds: totalBounds };
       drawAttribution(pdf, layout, scale, null, "Oversigt, ikke i målestok", mapDataCredit(baseLayer, overviewPlace));
       drawDepthLegend(pdf, layout, legend);
-      const credits = overviewCreditsBox(layout.marginMm, place);
-      creditBoxes.push({ page: 1, x: credits.x, y: credits.y, width: credits.width, where: overviewPlace });
+      creditBoxes.push({ page: 1, where: overviewPlace });
     }
 
     for (let i = 0; i < cells.length; i++) {
@@ -890,7 +855,7 @@ async function generateMultiPagePdf({
       // Its credits cover every sheet, since the box speaks for the whole map.
       if (i === 0) {
         const where = { region, bounds: totalBounds };
-        creditBoxes.push({ page: pageNo, x: layout.marginMm + 1.5, y: layout.marginMm + 1.5, width: creditsWidthMm(layout.mapWidthMm), where });
+        creditBoxes.push({ page: pageNo, where });
       }
       drawDeclination(declinationDiagram, pdf, layout, cell.bounds, gridInfo, bearing);
     }
@@ -898,7 +863,7 @@ async function generateMultiPagePdf({
     const lastPage = pdf.getNumberOfPages();
     for (const box of creditBoxes) {
       pdf.setPage(box.page);
-      drawThirdPartyCredits(pdf, box.x, box.y, box.width, box.where, depthSources);
+      drawThirdPartyCredits(pdf, layout, box.where, depthSources);
     }
     pdf.setPage(lastPage);
     if (lakeChartsOn(overlays)) {
