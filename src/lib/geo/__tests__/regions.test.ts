@@ -16,6 +16,12 @@ function around(lng: number, lat: number, dLng = 0.06, dLat = 0.04) {
 
 describe("countryAt", () => {
   it.each([
+    ["Nuuk", -51.72, 64.18, "gl"],
+    ["Tórshavn", -6.77, 62.01, "fo"],
+    ["Reykjavík", -21.94, 64.15, "is"],
+    ["Helsinki", 24.94, 60.17, "fi"],
+    ["Rovaniemi", 25.73, 66.5, "fi"],
+    ["North Atlantic", -12, 62, "fo"],
     ["København", 12.57, 55.68, "dk"],
     ["Rønne, Bornholm", 14.7, 55.1, "dk"],
     ["Skagen", 10.59, 57.72, "dk"],

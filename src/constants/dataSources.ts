@@ -38,6 +38,12 @@ const KDS_CREDIT =
 
 export const DATA_SOURCES: DataSource[] = [
   {
+    id: "gl", name: "Åbent land Grønland", provider: "Klimadatastyrelsen",
+    usedFor: "Topografisk kort over Grønland med højdekurver.",
+    delivery: "WMS via Dataforsyningen (gl_aabent_land).",
+    licence: KDS_CC_BY, licenceUrl: KDS_LICENCE_URL, credit: KDS_CREDIT,
+  },
+  {
     id: "skaermkort",
     name: "Skærmkortet (vector tiles)",
     provider: "Klimadatastyrelsen via Dataforsyningen",

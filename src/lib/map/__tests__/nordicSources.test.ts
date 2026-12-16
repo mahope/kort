@@ -158,3 +158,11 @@ describe("PDF credits outside Denmark", () => {
     expect(thirdPartyCredits({ region: "nordic", bounds: JOTUNHEIMEN }).credits).toEqual([OVERLAY_SOURCES.kurverNorge.credit]);
   });
 });
+
+it.each([
+  [-51.72, 64.18, "Klimadatastyrelsen"],
+  [24.94, 60.17, "OpenTopoMap"],
+] as const)("credits the topo at %s,%s", (west, south, name) => {
+  const bounds = { west, south, east: west + 0.01, north: south + 0.01 };
+  expect(mapDataCredit("dtk25", { region: "nordic", bounds })).toContain(name);
+});

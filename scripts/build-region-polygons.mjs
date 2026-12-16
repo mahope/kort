@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds src/lib/geo/regionPolygons.ts: coarse land outlines of Denmark, Norway
- * and Sweden, used to pick the map source for a view and the credits of a print.
+ * Builds src/lib/geo/regionPolygons.ts: coarse land outlines of the Nordic countries, used to pick the map source for a view and the credits of a print.
  *
  * Input: Natural Earth 1:50m admin-0 countries (public domain), e.g.
  *   curl -L -o /tmp/ne/ne50.geojson \
@@ -21,7 +20,7 @@ if (!input) {
 
 const TOLERANCE_DEG = 0.02;
 const MIN_AREA_DEG2 = 0.004;
-const COUNTRIES = { dk: "DNK", no: "NOR", se: "SWE" };
+const COUNTRIES = { dk: "DNK", no: "NOR", se: "SWE", gl: "GRL", fo: "FRO", is: "ISL", fi: "FIN" };
 
 const geo = JSON.parse(readFileSync(input, "utf8"));
 
@@ -75,7 +74,7 @@ for (const [key, iso] of Object.entries(COUNTRIES)) {
   const rings = [];
   for (const poly of polys) {
     const outer = poly[0]; // holes (lakes) do not matter for picking a source
-    if (outer.some(([, lat]) => lat > 72)) continue; // Svalbard, Jan Mayen
+    if (key === "no" && outer.some(([, lat]) => lat > 72)) continue; // Svalbard, Jan Mayen
     if (area(outer) < MIN_AREA_DEG2) continue;
     const ring = simplify(outer, TOLERANCE_DEG).map(([x, y]) => [round(x), round(y)]);
     if (ring.length >= 4) rings.push(ring);
@@ -94,7 +93,7 @@ writeFileSync(
 // admin-0 countries (public domain). Do not edit by hand.
 // Coarse outlines (about 2 km), outer rings only: [lng, lat] pairs.
 
-export type CountryCode = "dk" | "no" | "se";
+export type CountryCode = ${Object.keys(COUNTRIES).map((code) => JSON.stringify(code)).join(" | ")};
 
 export const COUNTRY_RINGS: Record<CountryCode, [number, number][][]> = {
 ${body}

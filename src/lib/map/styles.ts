@@ -41,8 +41,8 @@ export const DEFAULT_STYLE: MapStyle = "klassisk";
 export const DENMARK_CENTER: [number, number] = [10.4, 56.0];
 export const DEFAULT_ZOOM = 7;
 
-/** How far the map pans: Denmark as before, plus Norway and Sweden (Nordkapp, Finnmark). */
+/** How far the map pans: Nordic coverage including northern Greenland. */
 export const MAP_BOUNDS: [[number, number], [number, number]] = [
-  [3.0, 54.0],
-  [32.0, 71.5],
+  [-75, 54],
+  [33, 84.5],
 ];

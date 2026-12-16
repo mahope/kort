@@ -1,9 +1,9 @@
 import type { BaseLayer, MapStyle, OverlayId } from "@/types/map";
-import type { MapRegion } from "@/lib/geo/regions";
+import { countryForBounds, type CountryCode, type MapRegion } from "@/lib/geo/regions";
 import { DATAFORSYNINGEN_TOKEN, MAP_STYLES } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
 import { getBrand } from "@/config/brand";
-import { DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
+import { NORDIC_BOUNDS, DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
 
 /**
  * The Danish raster layers come through our own tile route (/api/tiles), which
@@ -392,6 +392,34 @@ export const NORDIC_TOPO_SOURCES: readonly { id: string; cfg: RasterSourceConfig
   { id: "nordic-opentopomap", cfg: OPENTOPOMAP_SOURCE },
   { id: "nordic-kartverket", cfg: KARTVERKET_TOPO_SOURCE },
 ];
+
+interface NationalTopo {
+  id: string;
+  name: string;
+  cfg: RasterSourceConfig;
+}
+
+function nationalTopo(id: string, name: string, credit: string, maxzoom: number, attribution = credit): NationalTopo {
+  return {
+    id: `nordic-${id}`, name,
+    cfg: {
+      tiles: [`${TILE_ORIGIN}/api/tiles/${id}/{z}/{x}/{y}.png`],
+      bounds: NORDIC_BOUNDS[id], tileSize: 256, maxzoom, noOffline: true, attribution, credit,
+    },
+  };
+}
+
+const GREENLAND = nationalTopo("gl", "Klimadatastyrelsen", "© Klimadatastyrelsen, CC BY 4.0", 15);
+
+export const NATIONAL_TOPOS = [GREENLAND];
+
+export function nationalSource(country: CountryCode): NationalTopo | undefined {
+  if (country === "gl") return GREENLAND;
+}
+
+export function printSource(where: { country?: CountryCode; bounds: Parameters<typeof countryForBounds>[0] }) {
+  return nationalSource(where.country ?? countryForBounds(where.bounds));
+}
 
 export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
   contours: {

@@ -22,11 +22,14 @@ import {
   KDS_MAP_ATTRIBUTION,
   NORDIC_MAP_ATTRIBUTION,
   NORDIC_TOPO_SOURCES,
+  NATIONAL_TOPOS,
+  nationalSource,
   layerMinzoom,
   OVERLAY_SOURCES,
   sourceZoomLimit,
   usesNordicTopo,
 } from "@/lib/map/sources";
+import { countryAt } from "@/lib/geo/regions";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
@@ -88,6 +91,7 @@ export function MapContainer() {
   const region = useMapRegion();
   const nordic = usesNordicTopo(baseLayer, region);
 
+  const selected = nordic ? nationalSource(countryAt(viewState.longitude, viewState.latitude)) : undefined;
   const mapStyle = getBaseMapStyle(baseLayer, style, nordic);
   const rasterBase = RASTER_BASE_LAYERS[baseLayer];
   // What the always-mounted base-raster source is created with. It is hidden
@@ -167,7 +171,7 @@ export function MapContainer() {
     >
       {/* Nordic topo (OpenTopoMap, Kartverket on top). Always mounted so its
           layers stay under everything else; hidden in Denmark (no requests). */}
-      {NORDIC_TOPO_SOURCES.map(({ id, cfg }) => (
+      {[...NORDIC_TOPO_SOURCES, ...NATIONAL_TOPOS].map(({ id, cfg }) => (
         <Source
           key={id}
           id={id}
@@ -178,7 +182,7 @@ export function MapContainer() {
           {...(cfg.bounds ? { bounds: cfg.bounds } : {})}
           attribution={cfg.attribution}
         >
-          <Layer id={`${id}-layer`} type="raster" layout={{ visibility: nordic ? "visible" : "none" }} />
+          <Layer id={`${id}-layer`} type="raster" layout={{ visibility: nordic && (selected ? selected.id === id : !NATIONAL_TOPOS.some((s) => s.id === id)) ? "visible" : "none" }} />
         </Source>
       ))}
 

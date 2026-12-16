@@ -8,7 +8,7 @@ import type { LngLatBounds } from "./utmGrid";
 
 export type { CountryCode };
 
-/** "dk" = the Danish sources as before; "nordic" = Kartverket over OpenTopoMap. */
+/** "dk" = the Danish sources as before; "nordic" = country-specific topography. */
 export type MapRegion = "dk" | "nordic";
 
 const COUNTRIES = Object.keys(COUNTRY_RINGS) as CountryCode[];
@@ -88,10 +88,14 @@ export function countryAt(lng: number, lat: number): CountryCode {
 /**
  * The source family for a view or print, from its centre. Denmark (and
  * anything nearer Denmark, e.g. northern Germany) keeps the Danish sources
- * unchanged; Norway and Sweden get the Nordic ones.
+ * unchanged; other Nordic countries get the Nordic ones.
  */
 export function mapRegionAt(lng: number, lat: number): MapRegion {
   return countryAt(lng, lat) === "dk" ? "dk" : "nordic";
+}
+
+export function countryForBounds(b: LngLatBounds): CountryCode {
+  return countryAt((b.west + b.east) / 2, (b.south + b.north) / 2);
 }
 
 export function mapRegionForBounds(b: LngLatBounds): MapRegion {

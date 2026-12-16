@@ -15,7 +15,7 @@ const OFFLINE_HOSTS = ["api.dataforsyningen.dk"];
 const TILE_ROUTE_PREFIX = "/api/tiles/";
 
 function isTileRoute(url) {
-  return url.origin === self.location.origin && url.pathname.startsWith(TILE_ROUTE_PREFIX);
+  return url.origin === self.location.origin && url.pathname.startsWith(TILE_ROUTE_PREFIX) && !/^\/api\/tiles\/(gl|fo|fi|mapant)\//.test(url.pathname);
 }
 // One A4 print at 300 dpi needs 88-98 tiles, so 3,000 covers roughly 30 prints
 // or a long browsing session while staying within a few hundred MB.

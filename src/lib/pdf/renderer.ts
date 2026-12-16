@@ -12,11 +12,12 @@ import {
   NORDIC_TOPO_SOURCES,
   OVERLAY_SOURCES,
   printTilesFor,
+  printSource,
   printZoomLimit,
   usesNordicTopo,
   type RasterSourceConfig,
 } from "@/lib/map/sources";
-import { mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
+import { type CountryCode, mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
 import { padBounds } from "@/lib/geo/bounds";
 import { getMaxCanvasSize, canvasLimitMessage } from "./limits";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol, SCREEN_PX_PER_MM } from "@/lib/map/contours";
@@ -128,6 +129,7 @@ interface RenderOptions {
   onTileProgress?: TileProgress;
   /** Source family; defaults to the one at the centre of `bounds` (multi-page passes one for all sheets). */
   region?: MapRegion;
+  country?: CountryCode;
 }
 
 /** Renders the map at target resolution and returns it as JPEG bytes. */
@@ -144,6 +146,7 @@ export async function renderMapToImage({
   pxPerMm = SCREEN_PX_PER_MM,
   onTileProgress,
   region,
+  country,
 }: RenderOptions): Promise<Uint8Array> {
   if (isOffline()) throw new Error(OFFLINE_MESSAGE);
 
@@ -224,7 +227,11 @@ export async function renderMapToImage({
 
     // Add raster base layer if not skaermkort
     const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer];
-    if (nordic) {
+    const selected = nordic && printSource({ country, bounds });
+    if (selected) {
+      map.addSource(selected.id, rasterSourceSpec(selected.cfg));
+      map.addLayer({ id: `${selected.id}-layer`, type: "raster", source: selected.id });
+    } else if (nordic) {
       // Only the sources this print can show: no Kartverket requests for a
       // print in Sweden, no OpenTopoMap ones inside Norway. Padded, since a
       // rotated map shows more than the frame's bounding box.
