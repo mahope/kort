@@ -107,6 +107,9 @@ npx vitest run      # unit tests
 npm run build       # production build
 ```
 
+Check on-demand loading of jsPDF, Terra Draw and the map bundle against a local
+production server with `BASE=http://localhost:3000 PLAYWRIGHT_DIR=/path/to/node_modules node tests/e2e/bundle.mjs`.
+
 Unused code is checked with `npx knip@6.44.1`; `knip.json` lists the known
 false positives.
 
