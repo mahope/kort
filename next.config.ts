@@ -62,7 +62,7 @@ const nextConfig: NextConfig = {
   // The place-name index is read with fs at runtime; make sure it is copied
   // into the standalone output (and thus the Docker image).
   outputFileTracingIncludes: {
-    "/api/stednavne": ["./data/stednavne.tsv.gz"],
+    "/api/stednavne": ["./data/stednavne.tsv.gz", "./data/nordic.tsv.gz"],
   },
   images: {
     remotePatterns: [

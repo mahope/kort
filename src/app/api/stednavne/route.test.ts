@@ -90,3 +90,12 @@ describe("GET /api/stednavne", () => {
     expect(status).toBe(429);
   });
 });
+
+it.each([
+  ["Nuuk", "Nuuk", "Grønland"], ["Torshavn", "Tórshavn", "Færøerne"],
+  ["Thingvellir", "Þingvellir", "Island"], ["Reykjavik", "Reykjavík", "Island"],
+  ["Rovaniemi", "Rovaniemi", "Finland"], ["Helsinki", "Helsinki", "Finland"],
+])("finds %s in the bundled GeoNames index", async (query, text, description) => {
+  const results = await (await call(query)).json();
+  expect(results).toContainEqual(expect.objectContaining({ text, description, type: "place" }));
+});

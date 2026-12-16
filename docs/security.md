@@ -57,3 +57,11 @@ pr. lag, og en spejdergruppe kan dele én IP.
 60 forespørgsler pr. minut pr. klient. Nøglen er `CF-Connecting-IP` (sat af Cloudflare), ellers
 **sidste** `X-Forwarded-For`-værdi (den første kan klienten selv sætte). Ved overløb af nøgletabellen
 fjernes kun de ældste vinduer. Tælleren ligger i processens hukommelse og nulstilles ved genstart.
+
+### North Atlantic and Finnish maps
+
+Only gis.lmi.is is a new browser origin (CORS WMS, img-src and connect-src).
+api.dataforsyningen.dk, gis.us.fo, www.mapant.fi and
+avoin-karttakuva.maanmittauslaitos.fi are contacted by the tile route for
+these layers. The latter three need no browser CSP permission. /api/nls
+reveals only whether the runtime key is set. GeoNames is a local snapshot.

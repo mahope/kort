@@ -38,6 +38,12 @@ const KDS_CREDIT =
 
 export const DATA_SOURCES: DataSource[] = [
   {
+    id: "geonames", name: "Stednavne i Nordatlanten og Finland", provider: "GeoNames",
+    usedFor: "Søgning i Grønland, på Færøerne, i Island og Finland.",
+    delivery: "Lokalt søgeindeks fra GeoNames, hentet 16. december 2026.",
+    licence: "CC BY 4.0", licenceUrl: "https://www.geonames.org/export/", credit: "© GeoNames, CC BY 4.0",
+  },
+  {
     id: "fi", name: "Finland (Maastokartta)", provider: "Maanmittauslaitos",
     usedFor: "Finlands topografiske kort. Uden API-nøgle vises OpenTopoMap.",
     delivery: "WMTS via vores server (WGS84 Pseudo-Mercator).", licence: "CC BY 4.0",

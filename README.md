@@ -1,6 +1,6 @@
-# Kort: print-ready topographic maps of Denmark
+# Kort: print-ready topographic maps of Denmark and the Nordic region
 
-Free, print-ready topographic maps of Denmark as PDF. Pick a scale, paper size
+Free, print-ready topographic maps of Denmark and the Nordic region as PDF. Pick a scale, paper size
 and grid, and download. No login, no cookies.
 
 **Live:** [kort.mahoje.dk](https://kort.mahoje.dk) · also runs as
@@ -62,8 +62,11 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 - **Magnetic declination** (WMM2025) on screen and as a diagram in the PDF.
 - **Norway and Sweden:** the map switches to Kartverket and OpenTopoMap when you
   pan across the border.
+- **North Atlantic and Finland:** the centre selects Greenland's Åbent land,
+  Faroese topo_20, Iceland's LMI_Kort or Finland's Maastokartta. Finland uses
+  OpenTopoMap without a key. MapAnt Finland is a separate orienteering option.
 - **Import and draw:** GPX, GeoJSON and KML files; draw routes and measure distances.
-- **Search** addresses and place names (Danish and Norwegian).
+- **Search** Danish addresses and Nordic place names (except Sweden).
 - **Share** a map view as a URL; bookmarks and print history in the browser.
 - **PWA:** installable, works offline with cached tiles, and can save an area for offline use.
 - **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on the two production domains.
@@ -123,10 +126,20 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN` | fallback in `src/lib/map/styles.ts` | Map tiles and WMS from Dataforsyningen. Get your own free token at [dataforsyningen.dk](https://dataforsyningen.dk/) if you deploy a copy |
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
+| `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key
 must be called through a server-side route.
+
+### Finnish maps
+
+Register in [NLS My Account (OmaTili)](https://omatili.maanmittauslaitos.fi/),
+create an API key for open interfaces and add it as `NLS_API_KEY` in the
+Dokploy application's runtime environment. Save and redeploy each brand.
+Never use a build argument or a `NEXT_PUBLIC_` variable. Check that `/api/nls`
+returns `{"enabled":true}` and that Helsinki loads PNGs from `/api/tiles/fi/`.
+MapAnt needs no key. See [Nordic sources and print limits](docs/nordic.md).
 
 ## Deploy
 

@@ -35,7 +35,7 @@ const TECH: { name: string; text: string }[] = [
   },
   {
     name: "Søgning",
-    text: "Adresser kommer fra Adressevælger. Stednavne søges i et øjebliksbillede af Danske Stednavne, som ligger på vores egen server, fordi DAWA lukker. Norske stednavne kommer fra Kartverkets stednavne-API.",
+    text: "Adresser kommer fra Adressevælger. Stednavne søges i et øjebliksbillede af Danske Stednavne, som ligger på vores egen server, fordi DAWA lukker. Norske stednavne kommer fra Kartverket. I Grønland, på Færøerne, i Island og Finland søger vi lokalt i GeoNames.",
   },
   {
     name: "Rammen omkring",
@@ -133,12 +133,17 @@ export default function SourcesPage() {
 
           <section aria-labelledby="norden">
             <h2 id="norden" className="text-lg font-semibold mb-3">
-              Norge og Sverige
+              Norden og Nordatlanten
             </h2>
             <p className="text-text-secondary mb-3">
-              Flytter du kortet til Norge eller Sverige, skifter det selv kilde ud fra midten af kortet. I Norge viser det
+              Kortets midte afgør, hvilket topografisk kort du ser og får på papir. I Norge viser det
               Kartverkets topografiske kort, og i Sverige og langs grænsen OpenTopoMap, som bygger på OpenStreetMap og
-              højdedata fra SRTM og Sonny. Gitter, misvisning og PDF virker som i Danmark, med UTM-zone 32 til 35 som på en GPS.
+              højdedata fra SRTM og Sonny. Gitter, misvisning og PDF virker som i Danmark, med den lokale UTM-zone som på en GPS.
+            </p>
+            <p className="text-text-secondary mb-3">
+              I Grønland bruger vi Klimadatastyrelsens Åbent land, på Færøerne Umhvørvisstovans kort i 1:20.000
+              og i Island IS 50V. I Finland bruger vi Maastokartta fra Maanmittauslaitos, når serveren har en
+              API-nøgle, og ellers OpenTopoMap. Du kan også vælge MapAnts orienteringskort i Finland.
             </p>
             <p className="text-text-secondary">
               Lantmäteriet har ikke et gratis, detaljeret webkort: det gratis oversigtskort er for groft til print i 1:25.000 og
@@ -154,8 +159,7 @@ export default function SourcesPage() {
             <p className="text-text-secondary">
               Kortet viser kilderne nederst til venstre (tryk på i&apos;et på mobilen). PDF&apos;en har
               &quot;Kortdata: Klimadatastyrelsen, CC BY 4.0&quot; og en henvisning til denne side i foden, og andre
-              kilder end Klimadatastyrelsen står i en boks øverst på kortet. Uden for Danmark står Kartverket eller
-              OpenTopoMap i foden i stedet. Bruger du selv kortene videre, gælder
+              kilder end Klimadatastyrelsen står i en boks øverst på kortet. Uden for Danmark står den valgte kortkilde i foden. Bruger du selv kortene videre, gælder
               kildernes licenser også for dig: kreditér kilderne og nævn licensen.
             </p>
           </section>

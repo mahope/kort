@@ -1,3 +1,4 @@
+import { nordicPlaces } from "@/lib/stednavne/nordic";
 import { NextResponse, type NextRequest } from "next/server";
 import { loadStednavneIndex } from "@/lib/stednavne/loadIndex";
 import {
@@ -38,8 +39,9 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const index = await loadStednavneIndex();
-    const results = searchStednavne(index, q, RESULT_LIMIT);
+    const [index, nordic] = await Promise.all([loadStednavneIndex(), nordicPlaces(q).catch(() => [])]);
+    const danish = searchStednavne(index, q, RESULT_LIMIT);
+    const results = [...danish.slice(0, 2), ...nordic, ...danish.slice(2)].slice(0, RESULT_LIMIT);
     return NextResponse.json(results, {
       headers: {
         // The snapshot only changes on deploy, so answers are safe to cache.

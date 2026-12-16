@@ -78,3 +78,26 @@ which has contours built in.
   panning the map.
 - On screen the credit shows both Kartverket and OpenTopoMap outside Denmark,
   even where only one is visible. The PDF credits precisely.
+
+## Greenland, Faroe Islands, Iceland and Finland
+
+The same Natural Earth lookup selects one national source for the screen
+and all sheets. Explicit OSM and blank backgrounds still win. The bounding
+boxes limit requests but do not guarantee coverage at sea, on the ice sheet
+or beyond a border. A 300 dpi canvas cannot add detail to a scanned sheet.
+
+- Greenland uses KDS Åbent land via the Dataforsyningen WMS in EPSG:3857.
+  The server uses the existing Dataforsyningen token, never the Danish
+  Datafordeler key. The WMS advertises the layer as gl_aabent_land.
+- Faroese topo_20 uses ArcGIS export. Three slots per server process are
+  shared with MapAnt, including PDF requests. Responses allow one day of
+  browser and shared HTTP caching. No offline downloads.
+- Iceland uses the Web Mercator WMS LMI_Kort directly with MapLibre's
+  bbox-epsg-3857 template. Its WMTS grid is not assumed to be XYZ.
+- Finland uses [WMTS](https://www.maanmittauslaitos.fi/kartat-ja-paikkatieto/aineistot-ja-rajapinnat/karttojen-rajapintapalvelut/karttakuvapalvelu-wms-1)
+  when configured (README), otherwise OpenTopoMap. MapAnt is optional.
+  Its automatically classified vegetation can be outdated.
+- GeoNames country dumps (GL, FO, IS, FI) are indexed locally alongside
+  Danish search. Run scripts/build-nordic-places.py to refresh. Prefixes
+  are accent insensitive, e.g. Thingvellir finds Þingvellir. No queries
+  are sent to GeoNames or Nominatim.
