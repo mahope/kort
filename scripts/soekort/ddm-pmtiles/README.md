@@ -160,3 +160,11 @@ must name the date the data was fetched, and data fetched under the current
 terms may keep being used on them. The date and a link to the DDM50 terms
 (which must be available to anyone who gets the data) are written into the
 PMTiles attribution, so the hosted file carries them on its own.
+
+## Danish seamarks
+
+Run `python3 /scripts/marks.py /work/dk.osm.pbf /work/soemaerker.geojson`
+inside the build image (working directory /work), then copy the result to
+public/data/soekort. Only point locations and the symbol class are retained.
+The December 2026 snapshot has 4,726 points. © OpenStreetMap contributors,
+ODbL via Geofabrik. Use the same PBF as the lake mask.

@@ -185,7 +185,7 @@ export const DATA_SOURCES: DataSource[] = [
     name: "OpenSeaMap sømærker",
     provider: "OpenSeaMap og OpenStreetMap-bidragydere",
     usedFor:
-      "Laget Sømærker: bøjer, fyr, båker og andre sømærker. Vises fra ca. 1:50.000, fordi OpenSeaMaps fliser længere ude samler havnenes sømærker i klumper.",
+      "På danske søkort vises bøjer og fyr som prikker og ringe fra OpenStreetMap via Geofabrik. Uden søkort og uden for Danmark vises OpenSeaMaps fliser fra ca. 1:50.000.",
     delivery: "Gennemsigtige PNG-fliser (tiles.openseamap.org). Gemmes aldrig offline, fordi værtens vilkår ikke dækker masse-download.",
     licence: "Kortfliser CC BY-SA 2.0, data ODbL (OpenStreetMap)",
     licenceUrl: "https://www.openstreetmap.org/copyright",

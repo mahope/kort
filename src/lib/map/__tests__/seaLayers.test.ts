@@ -112,7 +112,7 @@ describe("PDF credits", () => {
     expect(c[0]).toMatch(/beregnet/);
   });
 
-  it("credits OSM, Dybdemodellen, EMODnet and OpenSeaMap and says not for navigation", () => {
+  it("credits OSM, Dybdemodellen, EMODnet and vector marks and says not for navigation", () => {
     useMapStore.setState({
       baseLayer: "osm",
       overlays: initial.overlays.map((o) => ({ ...o, enabled: SEA_OVERLAYS.includes(o.id) && !REPLACED_BY_SOEKORT.includes(o.id) })),
@@ -122,7 +122,7 @@ describe("PDF credits", () => {
     expect(c.credits.join(" ")).toMatch(/OpenStreetMap/);
     expect(c.credits.join(" ")).toMatch(/EMODnet/);
     expect(c.credits.join(" ")).toMatch(/Danmarks Dybdemodel/);
-    expect(c.credits.join(" ")).toMatch(/OpenSeaMap/);
+    expect(c.credits.join(" ")).toMatch(/Bøjer og fyr/);
     // The søkort's file has a download date; the seabed relief is still the WMS.
     const ddm = c.credits.filter((x) => x.includes("Danmarks Dybdemodel"));
     expect(ddm).toHaveLength(2);

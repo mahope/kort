@@ -11,6 +11,7 @@ import {
   layerMinzoom,
   NORDIC_TOPO_SOURCES,
   OVERLAY_SOURCES,
+  overlaySource,
   printTilesFor,
   printZoomLimit,
   usesNordicTopo,
@@ -257,11 +258,13 @@ export async function renderMapToImage({
 
     // Add active overlays
     const soekortLayerIds: string[] = [];
+    const vectorSources: string[] = [];
     const activeOverlays = overlays.filter((o) => o.enabled);
     for (const overlay of activeOverlays) {
-      const sourceConfig = OVERLAY_SOURCES[overlay.id];
+      const sourceConfig = overlaySource(overlay.id, region ?? mapRegionForBounds(bounds), soekortOn);
       const sourceId = `${overlay.id}-overlay`;
       if (sourceConfig.vector) {
+        vectorSources.push(sourceId);
         map.addSource(sourceId, vectorOverlaySource(sourceConfig.vector));
         for (const layer of vectorOverlayLayers(sourceConfig.vector, sourceId, overlay.opacity, pxPerMm)) map.addLayer(layer);
         continue;
@@ -375,7 +378,6 @@ export async function renderMapToImage({
 
     // Wait for all tiles (including raster overlays) to load
     const tileMap = map;
-    const vectorSources = activeOverlays.filter((o) => OVERLAY_SOURCES[o.id].vector).map((o) => `${o.id}-overlay`);
     await timed("tiles", async () => {
       // A GeoJSON source has no tiles until its file has arrived, so the tile
       // check alone would pass before the wrecks or lake depths are drawn.

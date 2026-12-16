@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartsInBounds, lakeChartDetails, lakeChartImageUrl, parseLakeCharts, type LakeChart } from "../lakeCharts";
 import { soekortDataUrl, vectorOverlayLayers, vectorOverlaySource } from "../vectorOverlays";
-import { OVERLAY_SOURCES } from "../sources";
+import { overlaySource, OVERLAY_SOURCES } from "../sources";
 import { DATAFORSYNINGEN_TOKEN } from "../styles";
 
 const DIR = join(__dirname, "..", "..", "..", "..", "public", "data", "soekort");
@@ -92,6 +92,15 @@ describe("lake charts", () => {
 });
 
 describe("vector overlay layers", () => {
+  it("uses unlabelled buoys and lights only on the Danish chart", () => {
+    expect(overlaySource("soemaerker", "dk", true).vector).toBe("soemaerker");
+    expect(overlaySource("soemaerker", "dk", false)).toBe(OVERLAY_SOURCES.soemaerker);
+    expect(overlaySource("soemaerker", "nordic", true)).toBe(OVERLAY_SOURCES.soemaerker);
+    expect(vectorOverlayLayers("soemaerker", "marks", 1).map((l) => l.type)).toEqual(["circle", "circle"]);
+    const points = read("soemaerker.geojson").features;
+    expect(new Set(points.map((p: { properties: { mark: string } }) => p.properties.mark))).toEqual(new Set(["green", "red", "yellow", "light", "buoy"]));
+  });
+
   it("serves each snapshot from our own origin", () => {
     expect(soekortDataUrl("vrag")).toBe("/data/soekort/vrag.geojson");
     expect(vectorOverlaySource("soedybder")).toEqual({

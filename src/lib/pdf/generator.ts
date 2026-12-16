@@ -16,7 +16,7 @@ import {
   KARTVERKET_TOPO_SOURCE,
   NAVIGATION_WARNING,
   OPENTOPOMAP_SOURCE,
-  OVERLAY_SOURCES,
+  overlaySource,
   DDM_TERMS_PAGE_URL,
   soekortCredits,
   kdsPrintCredit,
@@ -646,9 +646,10 @@ export function thirdPartyCredits(
     if (shown.kartverket && KARTVERKET_TOPO_SOURCE.credit) credits.push(KARTVERKET_TOPO_SOURCE.credit);
     if (shown.openTopoMap && OPENTOPOMAP_SOURCE.credit) credits.push(OPENTOPOMAP_SOURCE.credit);
   }
+  const chart = overlays.some((o) => o.id === "soekort" && o.enabled);
   for (const o of overlays) {
     if (!o.enabled) continue;
-    const src = OVERLAY_SOURCES[o.id];
+    const src = overlaySource(o.id, where?.region ?? "dk", chart);
     const own = src.soekort ? soekortCredits(depthSources) : src.credit ? [src.credit] : [];
     // 5 and 10 m share one; EMODnet in the søkort and the EMODnet WMS too.
     for (const c of own) if (!credits.includes(c)) credits.push(c);

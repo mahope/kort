@@ -23,7 +23,7 @@ import {
   NORDIC_MAP_ATTRIBUTION,
   NORDIC_TOPO_SOURCES,
   layerMinzoom,
-  OVERLAY_SOURCES,
+  overlaySource,
   sourceZoomLimit,
   usesNordicTopo,
 } from "@/lib/map/sources";
@@ -77,6 +77,7 @@ export function MapContainer() {
   const style = useMapStore((s) => s.style);
   const baseLayer = useMapStore((s) => s.baseLayer);
   const overlays = useMapStore((s) => s.overlays);
+  const chart = overlays.some((o) => o.id === "soekort" && o.enabled);
   const soekortVariant = useMapStore((s) => s.soekortVariant);
   const flyToTarget = useMapStore((s) => s.flyToTarget);
   const clearFlyTo = useMapStore((s) => s.clearFlyTo);
@@ -205,18 +206,18 @@ export function MapContainer() {
           grey seabed relief over the depth colours, or the depths over the
           wrecks. Mounted once, they keep the store's order. */}
       {overlays.map((overlay) => {
-        const vector = OVERLAY_SOURCES[overlay.id].vector;
-        const cfg = OVERLAY_SOURCES[overlay.id];
+        const cfg = overlaySource(overlay.id, region, chart);
+        const vector = cfg.vector;
         if (!overlay.enabled && (vector || cfg.contourInterval || cfg.soekort)) return null;
         if (cfg.soekort) return <SoekortLayers key={overlay.id} opacity={overlay.opacity} variant={soekortVariant} />;
         if (vector) {
-          const sourceId = `${overlay.id}-overlay`;
+          const sourceId = vector === "soemaerker" ? "marks-vector-overlay" : `${overlay.id}-overlay`;
           return (
             <Source
-              key={overlay.id}
+              key={sourceId}
               id={sourceId}
               {...vectorOverlaySource(vector)}
-              attribution={OVERLAY_SOURCES[overlay.id].attribution}
+              attribution={cfg.attribution}
             >
               {vectorOverlayLayers(vector, sourceId, overlay.opacity).map((layer) => (
                 <Layer key={layer.id} {...layer} />
@@ -224,7 +225,7 @@ export function MapContainer() {
             </Source>
           );
         }
-        const interval = OVERLAY_SOURCES[overlay.id].contourInterval;
+        const interval = cfg.contourInterval;
         if (interval) {
           ensurePmtilesProtocol();
           const sourceId = `${overlay.id}-overlay`;
@@ -234,7 +235,7 @@ export function MapContainer() {
               id={sourceId}
               type="vector"
               url={contourSourceUrl()}
-              attribution={OVERLAY_SOURCES[overlay.id].attribution}
+              attribution={cfg.attribution}
             >
               {contourLayers(sourceId, interval, overlay.opacity).map((layer) => (
                 <Layer key={layer.id} {...layer} />
@@ -247,18 +248,18 @@ export function MapContainer() {
           key={overlay.id}
           id={`${overlay.id}-overlay`}
           type="raster"
-          tiles={OVERLAY_SOURCES[overlay.id].tiles}
-          tileSize={OVERLAY_SOURCES[overlay.id].tileSize}
-          {...sourceZoomLimit(OVERLAY_SOURCES[overlay.id])}
-          {...(OVERLAY_SOURCES[overlay.id].bounds ? { bounds: OVERLAY_SOURCES[overlay.id].bounds } : {})}
-          attribution={OVERLAY_SOURCES[overlay.id].attribution}
+          tiles={cfg.tiles}
+          tileSize={cfg.tileSize}
+          {...sourceZoomLimit(cfg)}
+          {...(cfg.bounds ? { bounds: cfg.bounds } : {})}
+          attribution={cfg.attribution}
         >
           <Layer
             id={`${overlay.id}-overlay-layer`}
             type="raster"
-            {...layerMinzoom(OVERLAY_SOURCES[overlay.id])}
+            {...layerMinzoom(cfg)}
             layout={{ visibility: overlay.enabled ? "visible" : "none" }}
-            paint={{ "raster-opacity": overlay.opacity, ...OVERLAY_SOURCES[overlay.id].paint }}
+            paint={{ "raster-opacity": overlay.opacity, ...cfg.paint }}
           />
         </Source>
         );

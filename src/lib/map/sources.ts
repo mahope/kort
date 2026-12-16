@@ -624,7 +624,14 @@ export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
   },
 };
 
-/** Overlays shown in the UI, in order, with their labels. */
+/** Keep the full OpenSeaMap overlay outside the Danish chart and when used alone. */
+export function overlaySource(id: OverlayId, region: MapRegion, chart: boolean): RasterSourceConfig {
+  const source = OVERLAY_SOURCES[id];
+  if (id !== "soemaerker" || region !== "dk" || !chart) return source;
+  const credit = "Bøjer og fyr: © OpenStreetMap-bidragydere (ODbL)";
+  return { ...source, vector: "soemaerker", tiles: [soekortDataUrl("soemaerker")], attribution: credit, credit };
+}
+
 export const OVERLAY_LABELS: Record<OverlayId, string> = {
   contours: "Højdekurver (0,5 m)",
   contours25: "Højdekurver (2,5 m, roligere)",
@@ -637,7 +644,7 @@ export const OVERLAY_LABELS: Record<OverlayId, string> = {
   dybdemodel: "Havdybder Danmark (Dybdemodel 50 m)",
   havbund: "Havbundens relief (Dybdemodel, skyggekort)",
   havdybder: "Havdybder Europa (EMODnet, grovere)",
-  soemaerker: "Sømærker (OpenSeaMap, fra ca. 1:50.000)",
+  soemaerker: "Sømærker (bøjer og fyr på danske søkort)",
   kurverNorge: "Højdekurver Norge (Kartverket)",
   soedybder: "Sødybder (dybdekurver i 80 søer, mest i Jylland)",
   indsoekort: "Historiske indsøkort (dybdekort over søer som bilag)",
