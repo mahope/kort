@@ -14,7 +14,7 @@ const OPENSEAMAP = "https://tiles.openseamap.org";
 const KARTVERKET_CACHE = "https://cache.kartverket.no";
 const KARTVERKET_WMS = "https://wms.geonorge.no";
 const OPENTOPOMAP = "https://tile.opentopomap.org";
-const NORDIC = `${KARTVERKET_CACHE} ${KARTVERKET_WMS} ${OPENTOPOMAP}`;
+const NORDIC = `${KARTVERKET_CACHE} ${KARTVERKET_WMS} ${OPENTOPOMAP} https://gis.lmi.is`;
 // Norwegian place-name search (src/lib/api/norwegianPlaces.ts).
 const KARTVERKET_API = "https://api.kartverket.no";
 // Our own 5/10 m contours (PMTiles, read with range requests; src/lib/map/contours.ts).

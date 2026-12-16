@@ -1,5 +1,5 @@
 import type { BaseLayer, OverlayId } from "@/types/map";
-import { FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL } from "@/lib/map/sources";
+import { ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL } from "@/lib/map/sources";
 
 /**
  * Every outside data source the site uses, for the /kilder page. A test checks
@@ -37,6 +37,12 @@ const KDS_CREDIT =
   "\"© Klimadatastyrelsen, CC BY 4.0\" i kortets kreditering og \"Kortdata: Klimadatastyrelsen, CC BY 4.0\" i PDF'ens fod.";
 
 export const DATA_SOURCES: DataSource[] = [
+  {
+    id: "is", name: "Island (IS 50V)", provider: "Náttúrufræðistofnun Íslands",
+    usedFor: "Topografisk kort over Island med relief og højdekurver.",
+    delivery: "WMS (gis.lmi.is, LMI_Kort).", licence: "CC BY 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/", credit: ICELAND_CREDIT,
+  },
   {
     id: "fo", name: "Færøerne 1:20.000", provider: "Umhvørvisstovan",
     usedFor: "Topografisk kort over Færøerne.", delivery: "ArcGIS MapServer (topo_20), PNG.",

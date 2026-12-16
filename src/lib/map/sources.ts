@@ -415,10 +415,22 @@ export const FAROE_TERMS = "https://www.foroyakort.fo/um-foeroyakort/terms-and-c
 export const FAROE_CREDIT = "Data from the Faroese Environment Agency, Umhvørvisstovan: topo_20, webservice";
 const FAROES = nationalTopo("fo", "Umhvørvisstovan", FAROE_CREDIT, 15, `<a href='${FAROE_TERMS}'>${FAROE_CREDIT}</a>`);
 
-export const NATIONAL_TOPOS = [GREENLAND, FAROES];
+export const ICELAND_CREDIT = "© Náttúrufræðistofnun Íslands (IS 50V), CC BY 4.0";
+const ICELAND: NationalTopo = {
+  id: "nordic-is", name: "Náttúrufræðistofnun Íslands",
+  cfg: {
+    tiles: ["https://gis.lmi.is/mapcache/web-mercator/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap" +
+      "&SRS=EPSG:3857&WIDTH=256&HEIGHT=256&LAYERS=LMI_Kort&STYLES=&FORMAT=image/png&BBOX={bbox-epsg-3857}"],
+    bounds: [-25, 63, -13, 67.5], tileSize: 256, maxzoom: 15, noOffline: true,
+    attribution: ICELAND_CREDIT, credit: ICELAND_CREDIT,
+  },
+};
+
+export const NATIONAL_TOPOS = [GREENLAND, FAROES, ICELAND];
 
 export function nationalSource(country: CountryCode): NationalTopo | undefined {
   if (country === "fo") return FAROES;
+  if (country === "is") return ICELAND;
   if (country === "gl") return GREENLAND;
 }
 
