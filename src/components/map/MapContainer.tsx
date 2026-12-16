@@ -34,6 +34,7 @@ import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
 import { LakeChartPopup } from "./LakeChartPopup";
+import { SoekortLayers } from "./SoekortLayers";
 import { PrintFrame } from "./PrintFrame";
 import { GeolocationButton } from "./GeolocationButton";
 import { ImportedLayers } from "./ImportedLayers";
@@ -69,7 +70,6 @@ export function MapContainer() {
   // ssr:false, so there is no server render to hoist the hint into anyway.
   useEffect(() => {
     preconnect("https://api.dataforsyningen.dk", { crossOrigin: "anonymous" });
-    preconnect("https://cdn.dataforsyningen.dk", { crossOrigin: "anonymous" });
   }, []);
   const mapRef = useRef<MapRef>(null);
   // A failed tile is asked for again instead of staying a grey square.
@@ -86,6 +86,7 @@ export function MapContainer() {
   }, [selected, loaded, available]);
   if (baseLayer === "okort") ensurePmtilesProtocol();
   const overlays = useMapStore((s) => s.overlays);
+  const soekortVariant = useMapStore((s) => s.soekortVariant);
   const flyToTarget = useMapStore((s) => s.flyToTarget);
   const clearFlyTo = useMapStore((s) => s.clearFlyTo);
   // Below md the sheet covers the bottom of the map; padding moves the map
@@ -220,7 +221,9 @@ export function MapContainer() {
           wrecks. Mounted once, they keep the store's order. */}
       {overlays.map((overlay) => {
         const vector = OVERLAY_SOURCES[overlay.id].vector;
-        if (!overlay.enabled && (vector || OVERLAY_SOURCES[overlay.id].contourInterval)) return null;
+        const cfg = OVERLAY_SOURCES[overlay.id];
+        if (!overlay.enabled && (vector || cfg.contourInterval || cfg.soekort)) return null;
+        if (cfg.soekort) return <SoekortLayers key={overlay.id} opacity={overlay.opacity} variant={soekortVariant} />;
         if (vector) {
           const sourceId = `${overlay.id}-overlay`;
           return (

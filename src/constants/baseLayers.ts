@@ -1,6 +1,7 @@
 import type { BaseLayer } from "@/types/map";
 import type { MapRegion } from "@/lib/geo/regions";
 import { usesNordicTopo } from "@/lib/map/sources";
+import { availableBaseLayer } from "@/lib/map/styles";
 
 /**
  * Single source of truth for the selectable base maps, shared by the sidebar
@@ -15,7 +16,7 @@ export interface BaseLayerOption {
   hasStyles?: boolean;
 }
 
-export const BASE_LAYERS: BaseLayerOption[] = [
+const ALL_BASE_LAYERS: BaseLayerOption[] = [
   { value: "skaermkort", label: "Skærmkort", hasStyles: true },
   { value: "dtk25", label: "Topografisk kort 1:25.000" },
   { value: "ortofoto", label: "Ortofoto (luftfoto)" },
@@ -24,6 +25,9 @@ export const BASE_LAYERS: BaseLayerOption[] = [
   { value: "historisk_lave", label: "Lave Målebordsblade (1901–1971)" },
   { value: "none", label: "Intet basiskort" },
 ];
+
+/** The base maps that work right now (Skærmkort is hidden while it is down, see styles.ts). */
+export const BASE_LAYERS: BaseLayerOption[] = ALL_BASE_LAYERS.filter((l) => availableBaseLayer(l.value) === l.value);
 
 /**
  * Outside Denmark every Danish base map becomes the same Nordic topo map, so
@@ -51,5 +55,5 @@ export function isBaseLayerSelected(option: BaseLayerOption, baseLayer: BaseLaye
 export function baseLayerLabel(baseLayer: BaseLayer, region: MapRegion): string {
   if (usesNordicTopo(baseLayer, region)) return NORDIC_TOPO_OPTION.label;
   if (baseLayer === "okort") return pilot.label;
-  return BASE_LAYERS.find((l) => l.value === baseLayer)?.label ?? baseLayer;
+  return ALL_BASE_LAYERS.find((l) => l.value === baseLayer)?.label ?? baseLayer;
 }

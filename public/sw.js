@@ -13,9 +13,55 @@ const OFFLINE_MAX_BATCH = 24;
 // layers via Datafordeleren) may be bulk-fetched (OSM's policy forbids it).
 const OFFLINE_HOSTS = ["api.dataforsyningen.dk"];
 const TILE_ROUTE_PREFIX = "/api/tiles/";
+// Our own PMTiles archives (the søkort) may be saved as one whole file; the
+// map then reads them with range requests, which are answered from that copy.
+// Keep in sync with NEXT_PUBLIC_SOEKORT_URL (src/lib/map/soekortStyle.ts).
+const OFFLINE_FILE_HOSTS = ["tiles.mahoje.dk"];
 
 function isTileRoute(url) {
   return url.origin === self.location.origin && url.pathname.startsWith(TILE_ROUTE_PREFIX);
+}
+
+function isOfflineFile(url) {
+  return url.protocol === "https:" && OFFLINE_FILE_HOSTS.includes(url.hostname) && url.pathname.endsWith(".pmtiles");
+}
+
+// A whole, readable PMTiles v3 archive: the 127-byte header ("PMTiles",
+// version byte 3), every section it points to (root directory, metadata, leaf
+// directories, tile data; u64 offset and length pairs from byte 8) inside the
+// file, tiles to read, and a root directory that unpacks to at least one entry.
+// A cut-off download has a valid header but ends before its tile data; an empty
+// or broken archive has no root directory or tiles.
+const PMTILES_HEADER_BYTES = 127;
+async function isPmtiles(blob) {
+  if (blob.size < PMTILES_HEADER_BYTES) return false;
+  const head = new Uint8Array(await blob.slice(0, PMTILES_HEADER_BYTES).arrayBuffer());
+  if (String.fromCharCode(...head.subarray(0, 7)) !== "PMTiles" || head[7] !== 3) return false;
+  const view = new DataView(head.buffer);
+  for (let at = 8; at < 72; at += 16) {
+    const end = view.getBigUint64(at, true) + view.getBigUint64(at + 8, true);
+    if (end > BigInt(blob.size)) return false;
+  }
+  const rootOffset = Number(view.getBigUint64(8, true));
+  const rootLength = Number(view.getBigUint64(16, true));
+  // Tile data length (byte 64) and number of addressed tiles (byte 72).
+  if (rootOffset < PMTILES_HEADER_BYTES || rootLength === 0) return false;
+  if (view.getBigUint64(64, true) === 0n || view.getBigUint64(72, true) === 0n) return false;
+  try {
+    const root = await unpackDirectory(blob.slice(rootOffset, rootOffset + rootLength), head[97]);
+    // A directory starts with its entry count (a varint): 0 means no tiles.
+    return root.length > 0 && root[0] !== 0;
+  } catch {
+    return false;
+  }
+}
+
+// Internal compression (byte 97): 1 none, 2 gzip (what our build writes).
+async function unpackDirectory(blob, compression) {
+  if (compression === 1) return new Uint8Array(await blob.arrayBuffer());
+  if (compression !== 2) throw new Error("unsupported compression");
+  const stream = blob.stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 // One A4 print at 300 dpi needs 88-98 tiles, so 3,000 covers roughly 30 prints
 // or a long browsing session while staying within a few hundred MB.
@@ -87,6 +133,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // A saved PMTiles file answers the range requests itself; otherwise the network.
+  if (isOfflineFile(url)) {
+    event.respondWith(offlineFileStrategy(event.request));
+    return;
+  }
+
   // Map tiles: cache-first, revalidated at most once per 24 h. Our own tile
   // route is same-origin, so it must be caught before the same-origin branch.
   if (
@@ -106,10 +158,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // JS/CSS assets: cache-first (hashed filenames)
+  // JS/CSS assets: cache-first (hashed filenames). Map label glyphs
+  // (public/glyphs) never change, so offline maps keep their text.
   if (
     url.pathname.match(/\/_next\/static\//) ||
-    url.pathname.match(/\.(?:js|css|woff2?)$/)
+    url.pathname.match(/\.(?:js|css|woff2?)$/) ||
+    (url.origin === self.location.origin && url.pathname.startsWith("/glyphs/"))
   ) {
     event.respondWith(cacheFirst(event.request));
     return;
@@ -247,7 +301,9 @@ function offlineUrls(urls, limit) {
         return null;
       }
     })
-    .filter((u) => u && (isTileRoute(u) || (u.protocol === "https:" && OFFLINE_HOSTS.includes(u.hostname))))
+    .filter(
+      (u) => u && (isTileRoute(u) || isOfflineFile(u) || (u.protocol === "https:" && OFFLINE_HOSTS.includes(u.hostname)))
+    )
     .slice(0, limit)
     .map((u) => u.href);
 }
@@ -274,13 +330,20 @@ async function offlineFetch(urls) {
           throw new Error("rate limited");
         }
         const type = response.headers.get("content-type") || "";
-        // WMS errors come back as 200 + XML: only keep real images.
-        if (!response.ok || !type.startsWith("image/")) throw new Error("bad");
+        const file = isOfflineFile(new URL(url));
+        // WMS errors come back as 200 + XML: only keep real images (or the whole archive).
+        if (!response.ok || (!file && !type.startsWith("image/")) || (file && response.status !== 200)) {
+          throw new Error("bad");
+        }
         const blob = await response.blob();
-        await cache.put(
-          offlineKey(url),
-          new Response(blob, { status: 200, headers: { "content-type": type } })
-        );
+        // A host error page can come back as 200 too: keep only a real PMTiles v3 archive.
+        if (file && !(await isPmtiles(blob))) throw new Error("not a PMTiles file");
+        const headers = { "content-type": type };
+        // The PMTiles reader checks that every range comes from the same file version.
+        const etag = response.headers.get("etag");
+        if (file && etag) headers.etag = etag;
+        await cache.put(offlineKey(url), new Response(blob, { status: 200, headers }));
+        if (file) savedFileChecks.delete(offlineKey(url));
         stored.push({ url, bytes: blob.size });
       } catch {
         failed.push(url);
@@ -299,6 +362,7 @@ async function offlineDelete(urls) {
   const cache = await caches.open(OFFLINE_CACHE);
   let deleted = 0;
   for (const u of offlineUrls(urls, 5000)) {
+    savedFileChecks.delete(offlineKey(u));
     if (await cache.delete(offlineKey(u))) deleted++;
     // Tiles not yet moved to the tile route's keys (see legacyOfflineKey).
     const legacy = legacyOfflineKey(u);
@@ -374,6 +438,69 @@ async function savedTile(url) {
   // The page may move the tile between the two lookups: then it sits under
   // the new key again.
   return (await cache.match(legacy)) || cache.match(key);
+}
+
+// Saved files this worker has checked, by key: "ok" or "stale". A copy an older
+// worker saved is checked again (it may predate the archive check above), and
+// while the host answers, a copy of another file version (an archive rebuilt
+// on the same URL) is passed over for the network.
+const savedFileChecks = new Map();
+
+async function usableSavedFile(url) {
+  const cache = await caches.open(OFFLINE_CACHE);
+  const key = offlineKey(url);
+  const response = await cache.match(key);
+  if (!response) return null;
+  const blob = await response.blob();
+  const known = savedFileChecks.get(key);
+  if (known) return known === "ok" ? { response, blob } : null;
+  if (!(await isPmtiles(blob))) {
+    // Unreadable as an archive: drop it, so the map reads the host's file.
+    await cache.delete(key);
+    return null;
+  }
+  let head;
+  try {
+    head = await fetch(url, { method: "HEAD", mode: "cors" });
+  } catch {
+    // Offline: the saved copy is all there is. Ask the host again next time.
+    return { response, blob };
+  }
+  if (!head.ok) return { response, blob };
+  const savedEtag = response.headers.get("etag");
+  const hostEtag = head.headers.get("etag");
+  const hostLength = head.headers.get("content-length");
+  const stale =
+    Boolean(savedEtag && hostEtag && savedEtag !== hostEtag) ||
+    (hostLength !== null && Number(hostLength) !== blob.size);
+  savedFileChecks.set(key, stale ? "stale" : "ok");
+  return stale ? null : { response, blob };
+}
+
+// A saved whole file: answer "Range: bytes=a-b" with that slice (206), as the
+// file server does. Not saved (or stale or broken, see usableSavedFile):
+// straight to the network, range header and all.
+async function offlineFileStrategy(request) {
+  const saved = await usableSavedFile(request.url);
+  if (!saved) return fetch(request);
+  const { blob } = saved;
+  const headers = new Headers({ "content-type": saved.response.headers.get("content-type") || "application/octet-stream" });
+  const etag = saved.response.headers.get("etag");
+  if (etag) headers.set("etag", etag);
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") || "");
+  if (!range) {
+    headers.set("content-length", String(blob.size));
+    return new Response(blob, { status: 200, headers });
+  }
+  const start = Number(range[1]);
+  const end = Math.min(range[2] ? Number(range[2]) : blob.size - 1, blob.size - 1);
+  if (start > end) {
+    headers.set("content-range", `bytes */${blob.size}`);
+    return new Response(null, { status: 416, headers });
+  }
+  headers.set("content-range", `bytes ${start}-${end}/${blob.size}`);
+  headers.set("content-length", String(end - start + 1));
+  return new Response(blob.slice(start, end + 1), { status: 206, headers });
 }
 
 // Cache-first; entries older than 24 h are refreshed in the background.

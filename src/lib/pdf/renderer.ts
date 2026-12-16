@@ -21,6 +21,13 @@ import { padBounds } from "@/lib/geo/bounds";
 import { getMaxCanvasSize, canvasLimitMessage } from "./limits";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol, SCREEN_PX_PER_MM } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
+import {
+  DEFAULT_SOEKORT_VARIANT,
+  SOEKORT_URL,
+  soekortAnchors,
+  soekortLayersWithAnchors,
+  type SoekortVariant,
+} from "@/lib/map/soekortStyle";
 import { timed } from "./timing";
 import { retryTiles, type FailedTile, type TileEvent } from "@/lib/map/tileRetry";
 
@@ -130,6 +137,9 @@ interface RenderOptions {
   onTileProgress?: TileProgress;
   /** Source family; defaults to the one at the centre of `bounds` (multi-page passes one for all sheets). */
   region?: MapRegion;
+  soekortVariant?: SoekortVariant;
+  /** Called with the `src` values (ddm, emodnet, novana) the søkort tiles of this print hold, for the credits. */
+  onSoekortSources?: (sources: Set<string>) => void;
 }
 
 /** Renders the map at target resolution and returns it as JPEG bytes. */
@@ -146,6 +156,8 @@ export async function renderMapToImage({
   pxPerMm = SCREEN_PX_PER_MM,
   onTileProgress,
   region,
+  soekortVariant = DEFAULT_SOEKORT_VARIANT,
+  onSoekortSources,
 }: RenderOptions): Promise<Uint8Array> {
   if (isOffline()) throw new Error(OFFLINE_MESSAGE);
 
@@ -230,6 +242,9 @@ export async function renderMapToImage({
     if (onTileProgress) trackTileProgress(map, onTileProgress);
 
     await waitForMapLoad(map);
+    // Where the depth layers go in the base map, read before anything is added on top.
+    const soekortOn = overlays.some((o) => o.enabled && OVERLAY_SOURCES[o.id].soekort);
+    const anchors = soekortOn ? soekortAnchors(map.getStyle().layers) : null;
 
     // Add raster base layer if not skaermkort
     const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer];
@@ -254,6 +269,7 @@ export async function renderMapToImage({
     }
 
     // Add active overlays
+    const soekortLayerIds: string[] = [];
     const activeOverlays = overlays.filter((o) => o.enabled);
     for (const overlay of activeOverlays) {
       const sourceConfig = OVERLAY_SOURCES[overlay.id];
@@ -261,6 +277,17 @@ export async function renderMapToImage({
       if (sourceConfig.vector) {
         map.addSource(sourceId, vectorOverlaySource(sourceConfig.vector));
         for (const layer of vectorOverlayLayers(sourceConfig.vector, sourceId, overlay.opacity, pxPerMm)) map.addLayer(layer);
+        continue;
+      }
+      if (sourceConfig.soekort) {
+        ensurePmtilesProtocol();
+        map.addSource(sourceId, { type: "vector", url: `pmtiles://${SOEKORT_URL}` });
+        const layers = soekortLayersWithAnchors(sourceId, anchors, { variant: soekortVariant, opacity: overlay.opacity, pxPerMm });
+        for (const { layer, beforeId } of layers) {
+          map.addLayer(layer, beforeId);
+          // queryRenderedFeatures also returns features drawn at opacity 0: at 0 % nothing shows, so nothing is credited.
+          if (overlay.opacity > 0) soekortLayerIds.push(layer.id);
+        }
         continue;
       }
       if (sourceConfig.contourInterval) {
@@ -382,6 +409,10 @@ export async function renderMapToImage({
       throw new Error(isOffline() ? OFFLINE_MESSAGE : "Et kortlag kunne ikke hentes, så PDF'en ville mangle det. Prøv igen.");
     }
 
+    if (onSoekortSources && soekortOn) {
+      onSoekortSources(soekortSourcesIn(map, soekortLayerIds));
+    }
+
     // WebGL silently clamps oversized canvases; never deliver a downscaled map.
     const canvas = map.getCanvas();
     if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
@@ -402,6 +433,22 @@ export async function renderMapToImage({
     map?.remove();
     document.body.removeChild(container);
   }
+}
+
+/**
+ * The `src` values the print's depth layers drew on the canvas. Rendered
+ * features, not the loaded tiles: those reach past the frame and hold layers
+ * the style leaves out (bands over a raster base map), and a source is only
+ * credited for data the print shows.
+ */
+function soekortSourcesIn(map: maplibregl.Map, layerIds: string[]): Set<string> {
+  const found = new Set<string>();
+  if (layerIds.length === 0) return found;
+  for (const f of map.queryRenderedFeatures({ layers: layerIds })) {
+    const src = f.properties?.src;
+    if (typeof src === "string") found.add(src);
+  }
+  return found;
 }
 
 // Reading pixels back while the GPU still has the render queued blocks the main
