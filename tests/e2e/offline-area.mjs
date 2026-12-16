@@ -57,10 +57,12 @@ try {
   });
 
   const page = await ctx.newPage();
+  // The padded A4 frame crosses the southern DTK25 limit at 54.3° N.
+  const areaUrl = `${BASE}/?c=54.32,11.97,14&s=25000&f=A4&o=p`;
   await page.addInitScript(() => localStorage.setItem("advancedMode", "true"));
-  await page.goto(`${BASE}/?c=56.1,10.2,14&s=25000&f=A4&o=p`);
+  await page.goto(areaUrl);
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.goto(`${BASE}/?c=56.1,10.2,14&s=25000&f=A4&o=p`);
+  await page.goto(areaUrl);
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await page.waitForSelector("canvas", { timeout: 15000 });
 
@@ -114,7 +116,7 @@ try {
   };
   page.on("response", onResponse);
   requested.clear();
-  await page.goto(`${BASE}/?c=56.1,10.2,14&s=25000&f=A4&o=p`);
+  await page.goto(areaUrl);
   await page.waitForSelector("canvas", { timeout: 15000 });
   await page.waitForTimeout(2500);
   const box = await page.locator("canvas").first().boundingBox();
