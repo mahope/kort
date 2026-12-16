@@ -1,3 +1,5 @@
+import { drawDepthLegend } from "./depthLegend";
+import { SOEKORT_CLIPPED } from "@/lib/map/soekortStyle";
 import { jsPDF } from "jspdf";
 import type { PaperFormat, Orientation, DpiOption, PrintFrameBounds } from "@/types/print";
 import type { MapStyle, BaseLayer, OverlayState } from "@/types/map";
@@ -131,6 +133,8 @@ export async function generatePdf({
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
+  const legend = SOEKORT_CLIPPED && overlays.some((o) => o.id === "soekort" && o.enabled && o.opacity > 0)
+    ? mapState.soekortVariant : undefined;
   const importedLayers = useImportStore.getState().layers;
   const drawnFeatures = useDrawStore.getState().features;
   const layout = calculatePdfLayout(paperFormat, orientation, dpi);
@@ -191,6 +195,7 @@ export async function generatePdf({
   drawControlLine(pdf, layout);
   const where = { region, bounds };
   drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, where));
+  drawDepthLegend(pdf, layout, legend);
   drawThirdPartyCredits(pdf, layout.marginMm + 1.5, layout.marginMm + 1.5, creditsWidthMm(layout.mapWidthMm), where, depthSources);
   drawDeclination(declinationDiagram, pdf, layout, bounds, gridInfo, bearing);
   if (lakeChartsOn(overlays)) await addLakeChartPages(pdf, layout, orientation, bounds);
@@ -729,6 +734,8 @@ async function generateMultiPagePdf({
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
+  const legend = SOEKORT_CLIPPED && overlays.some((o) => o.id === "soekort" && o.enabled && o.opacity > 0)
+    ? mapState.soekortVariant : undefined;
   const importedLayers = useImportStore.getState().layers;
   const drawnFeatures = useDrawStore.getState().features;
   const showUtmGrid = mapState.showUtmGrid;
@@ -814,6 +821,7 @@ async function generateMultiPagePdf({
       });
       const overviewPlace = { region, bounds: totalBounds };
       drawAttribution(pdf, layout, scale, null, "Oversigt, ikke i målestok", mapDataCredit(baseLayer, overviewPlace));
+      drawDepthLegend(pdf, layout, legend);
       const credits = overviewCreditsBox(layout.marginMm, place);
       creditBoxes.push({ page: 1, x: credits.x, y: credits.y, width: credits.width, where: overviewPlace });
     }
@@ -877,6 +885,7 @@ async function generateMultiPagePdf({
 
       const sheetPlace = { region, bounds: cell.bounds };
       drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, sheetPlace));
+      drawDepthLegend(pdf, layout, legend);
       // Once on the assembled map (sheet A1), not a white box on every sheet.
       // Its credits cover every sheet, since the box speaks for the whole map.
       if (i === 0) {
