@@ -183,15 +183,13 @@ async function navigationStrategy(event, url) {
     if (response.ok && url.origin === self.location.origin) {
       const cache = await caches.open(CACHE_NAME);
       // Query strings (deep links) share the page's entry.
-      cache.put(url.pathname, response.clone());
-      // sw.js is byte-identical across deploys and so never reinstalls: every
-      // online visit of the shell re-syncs the build's static assets instead.
-      if (url.pathname === "/") {
-        const html = response.clone().text();
-        event.waitUntil(
-          html.then((text) => syncStaticAssets(cache, text)).catch(() => null)
-        );
-      }
+      const copy = response.clone();
+      const update = url.pathname === "/"
+        ? syncStaticAssets(cache, copy)
+        : APP_SHELL.includes(url.pathname)
+          ? cacheShellPage(cache, url.pathname, copy)
+          : cache.put(url.pathname, copy);
+      event.waitUntil(update.catch(() => null));
     }
     return response;
   } catch {
@@ -208,11 +206,12 @@ async function navigationStrategy(event, url) {
 // on first visit, so fetch them from the shell HTML (and its CSS). When the set
 // differs from the one stored last time (a new deploy), drop the old build's
 // files so the cache doesn't grow by one bundle generation per deploy.
-async function cacheShellAssets(cache, html, complete) {
+async function cacheShellPage(cache, path, response, pending = new Map()) {
+  const html = await response.clone().text();
   const found = new Set(
     html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) || []
   );
-  if (found.size === 0) return;
+  if (found.size === 0) throw new Error("Missing shell assets");
   const css = [...found].filter((u) => u.endsWith(".css"));
   for (const href of css) {
     try {
@@ -222,11 +221,18 @@ async function cacheShellAssets(cache, html, complete) {
       }
     } catch {}
   }
-  const assets = await Promise.allSettled([...found].map(async (u) => {
-    if (!(await cache.match(u))) await cache.add(u);
+  await Promise.all([...found].map((u) => {
+    if (!pending.has(u)) {
+      pending.set(u, cache.match(u).then((hit) => hit || cache.add(u)));
+    }
+    return pending.get(u);
   }));
-  if (!complete || assets.some((a) => a.status === "rejected")) return;
+  // Publish HTML last so failed downloads leave a usable offline page.
+  await cache.put(path, response);
+  return found;
+}
 
+async function pruneShellAssets(cache, found) {
   const signature = JSON.stringify([...found].sort());
   const previous = await cache.match(BUILD_KEY);
   if (previous && (await previous.text()) === signature) return;
@@ -599,14 +605,13 @@ async function trimCache(cache, maxEntries) {
 
 // Keep one build signature for all shell pages. Syncing them independently
 // would prune the other routes' chunks on the next visit to the map.
-async function syncStaticAssets(cache, mapHtml) {
+async function syncStaticAssets(cache, mapResponse) {
+  const pending = new Map();
   const pages = await Promise.allSettled(APP_SHELL.map(async (path) => {
-    if (path === "/" && mapHtml) return mapHtml;
-    const response = await fetch(path);
+    const response = path === "/" && mapResponse ? mapResponse : await fetch(path);
     if (!response.ok) throw new Error("Shell page unavailable");
-    await cache.put(path, response.clone());
-    return response.text();
+    return cacheShellPage(cache, path, response, pending);
   }));
-  const html = pages.filter((p) => p.status === "fulfilled").map((p) => p.value);
-  await cacheShellAssets(cache, html.join("\n"), html.length === pages.length);
+  if (pages.some((p) => p.status === "rejected")) return;
+  await pruneShellAssets(cache, new Set(pages.flatMap((p) => [...p.value])));
 }
