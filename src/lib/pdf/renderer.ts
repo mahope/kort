@@ -130,6 +130,7 @@ interface RenderOptions {
   /** Source family; defaults to the one at the centre of `bounds` (multi-page passes one for all sheets). */
   region?: MapRegion;
   country?: CountryCode;
+  nlsEnabled?: boolean;
 }
 
 /** Renders the map at target resolution and returns it as JPEG bytes. */
@@ -146,7 +147,7 @@ export async function renderMapToImage({
   pxPerMm = SCREEN_PX_PER_MM,
   onTileProgress,
   region,
-  country,
+  country, nlsEnabled,
 }: RenderOptions): Promise<Uint8Array> {
   if (isOffline()) throw new Error(OFFLINE_MESSAGE);
 
@@ -226,8 +227,8 @@ export async function renderMapToImage({
     await waitForMapLoad(map);
 
     // Add raster base layer if not skaermkort
-    const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer];
-    const selected = nordic && printSource({ country, bounds });
+    const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
+    const selected = nordic && printSource(baseLayer, { country, bounds, nlsEnabled });
     if (selected) {
       map.addSource(selected.id, rasterSourceSpec(selected.cfg));
       map.addLayer({ id: `${selected.id}-layer`, type: "raster", source: selected.id });

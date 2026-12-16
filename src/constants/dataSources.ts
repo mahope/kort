@@ -1,5 +1,5 @@
 import type { BaseLayer, OverlayId } from "@/types/map";
-import { ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL } from "@/lib/map/sources";
+import { NLS_CREDIT, MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL } from "@/lib/map/sources";
 
 /**
  * Every outside data source the site uses, for the /kilder page. A test checks
@@ -37,6 +37,18 @@ const KDS_CREDIT =
   "\"© Klimadatastyrelsen, CC BY 4.0\" i kortets kreditering og \"Kortdata: Klimadatastyrelsen, CC BY 4.0\" i PDF'ens fod.";
 
 export const DATA_SOURCES: DataSource[] = [
+  {
+    id: "fi", name: "Finland (Maastokartta)", provider: "Maanmittauslaitos",
+    usedFor: "Finlands topografiske kort. Uden API-nøgle vises OpenTopoMap.",
+    delivery: "WMTS via vores server (WGS84 Pseudo-Mercator).", licence: "CC BY 4.0",
+    licenceUrl: "https://www.maanmittauslaitos.fi/en/opendata-licence-cc40", credit: NLS_CREDIT,
+  },
+  {
+    id: "mapant", name: "Orienteringskort (MapAnt Finland)", provider: "MapAnt.fi og Maanmittauslaitos",
+    usedFor: "Automatisk tegnet orienteringskort med 2,5 m højdekurver. Vegetationen kan have ændret sig.",
+    delivery: "WMTS via vores server (EPSG:3857).", licence: "CC BY 4.0",
+    licenceUrl: "https://www.mapant.fi/about.php", credit: MAPANT_CREDIT, layers: ["mapant"],
+  },
   {
     id: "is", name: "Island (IS 50V)", provider: "Náttúrufræðistofnun Íslands",
     usedFor: "Topografisk kort over Island med relief og højdekurver.",

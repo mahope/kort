@@ -113,7 +113,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   const source = !isTileRouteLayer(layer) ? layer : apiKey ? "datafordeler" : "dataforsyningen";
   const mime = tileMimeType(format);
 
-  const limited = layer === "fo";
+  if (layer === "fi" && !process.env.NLS_API_KEY?.trim()) return fail(503, "NLS er ikke tilgængelig");
+  const limited = layer === "fo" || layer === "mapant";
   if (limited && waiting.length >= 64) return fail(503, "Prøv igen senere");
   if (limited) await acquire();
   let body: Uint8Array<ArrayBuffer> | null;

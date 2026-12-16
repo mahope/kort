@@ -91,9 +91,18 @@ export function MapContainer() {
   const region = useMapRegion();
   const nordic = usesNordicTopo(baseLayer, region);
 
-  const selected = nordic ? nationalSource(countryAt(viewState.longitude, viewState.latitude)) : undefined;
+  const nlsEnabled = useMapStore((s) => s.nlsEnabled);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/nls", { signal: controller.signal })
+      .then((r) => r.json())
+      .then((data) => useMapStore.setState({ nlsEnabled: data.enabled === true }))
+      .catch(() => {}); // OpenTopoMap remains available if the probe fails.
+    return () => controller.abort();
+  }, []);
+  const selected = nordic ? nationalSource(countryAt(viewState.longitude, viewState.latitude), baseLayer, nlsEnabled) : undefined;
   const mapStyle = getBaseMapStyle(baseLayer, style, nordic);
-  const rasterBase = RASTER_BASE_LAYERS[baseLayer];
+  const rasterBase = RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
   // What the always-mounted base-raster source is created with. It is hidden
   // while the base map is not a raster, so these tiles are not requested then.
   const mountedRaster = rasterBase ?? RASTER_BASE_LAYERS.dtk25;

@@ -168,3 +168,11 @@ it.each([
   const bounds = { west, south, east: west + 0.01, north: south + 0.01 };
   expect(mapDataCredit("dtk25", { region: "nordic", bounds })).toContain(name);
 });
+
+it("credits the Finnish source selected for the print and shares MapAnt links", () => {
+  const bounds = { west: 24.9, south: 60.1, east: 25, north: 60.2 };
+  const where = { region: "nordic" as const, bounds, nlsEnabled: true };
+  expect(mapDataCredit("dtk25", where)).toContain("Maanmittauslaitos");
+  expect(mapDataCredit("mapant", where)).toContain("MapAnt.fi");
+  expect(deserializeState("l=ma").baseLayer).toBe("mapant");
+});

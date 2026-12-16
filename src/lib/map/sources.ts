@@ -426,16 +426,26 @@ const ICELAND: NationalTopo = {
   },
 };
 
-export const NATIONAL_TOPOS = [GREENLAND, FAROES, ICELAND];
+export const MAPANT_CREDIT = "MapAnt.fi, National Land Survey of Finland (laserscanning og topografisk database, 2016), CC BY 4.0";
+export const NLS_CREDIT = "© Maanmittauslaitos (Maastokartta), CC BY 4.0";
+const MAPANT = nationalTopo("mapant", "MapAnt.fi / Maanmittauslaitos", MAPANT_CREDIT, 16,
+  "<a href='https://www.mapant.fi/about.php'>MapAnt.fi</a>, <a href='https://www.maanmittauslaitos.fi/en'>National Land Survey of Finland</a>, CC BY 4.0");
+const FINLAND = nationalTopo("fi", "Maanmittauslaitos", NLS_CREDIT, 18);
+const FINLAND_FALLBACK: NationalTopo = {
+  id: "nordic-fi-open", name: "OpenTopoMap/OpenStreetMap", cfg: OPENTOPOMAP_SOURCE,
+};
 
-export function nationalSource(country: CountryCode): NationalTopo | undefined {
+export const NATIONAL_TOPOS = [GREENLAND, FAROES, ICELAND, MAPANT, FINLAND, FINLAND_FALLBACK];
+
+export function nationalSource(country: CountryCode, baseLayer: BaseLayer, nlsEnabled = false): NationalTopo | undefined {
+  if (country === "fi") return baseLayer === "mapant" ? MAPANT : nlsEnabled ? FINLAND : FINLAND_FALLBACK;
   if (country === "fo") return FAROES;
   if (country === "is") return ICELAND;
   if (country === "gl") return GREENLAND;
 }
 
-export function printSource(where: { country?: CountryCode; bounds: Parameters<typeof countryForBounds>[0] }) {
-  return nationalSource(where.country ?? countryForBounds(where.bounds));
+export function printSource(baseLayer: BaseLayer, where: { nlsEnabled?: boolean; country?: CountryCode; bounds: Parameters<typeof countryForBounds>[0] }) {
+  return nationalSource(where.country ?? countryForBounds(where.bounds), baseLayer, where.nlsEnabled);
 }
 
 export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {

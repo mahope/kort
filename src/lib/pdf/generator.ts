@@ -128,6 +128,7 @@ export async function generatePdf({
   }
 
   const mapState = useMapStore.getState();
+  const { nlsEnabled } = mapState;
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
@@ -153,7 +154,7 @@ export async function generatePdf({
     importedLayers,
     drawnFeatures,
     bearing,
-    region,
+    region, nlsEnabled,
   }));
 
   onProgress?.({ stage: "assemble", tilesLoaded: 0, tilesTotal: 0 });
@@ -185,7 +186,7 @@ export async function generatePdf({
   if (printState.showScaleBar ?? (baseLayer !== "none")) drawScaleBar(pdf, layout, scale);
   if (printState.showNorthArrow ?? (baseLayer !== "none")) drawNorthArrow(pdf, layout, bearing);
   drawControlLine(pdf, layout);
-  const where = { region, bounds };
+  const where = { region, bounds, nlsEnabled };
   drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, where));
   drawThirdPartyCredits(pdf, layout.marginMm + 1.5, layout.marginMm + 1.5, creditsWidthMm(layout.mapWidthMm), where);
   drawDeclination(declinationDiagram, pdf, layout, bounds, gridInfo, bearing);
@@ -631,6 +632,7 @@ export function overviewCreditsBox(
 /** Where a print is: the source family and the area its credits are for. */
 interface PrintPlace {
   country?: CountryCode;
+  nlsEnabled?: boolean;
   region: MapRegion;
   bounds: PrintFrameBounds;
 }
@@ -643,7 +645,7 @@ export function mapDataCredit(baseLayer: BaseLayer, where: PrintPlace): string |
   if (where.region === "dk") return undefined;
   if (baseLayer === "none") return "Intet basiskort"; // overlay credits are in the box on the map
   if (!usesNordicTopo(baseLayer, where.region)) return "Kortdata: OpenStreetMap-bidragydere";
-  const selected = printSource(where);
+  const selected = printSource(baseLayer, where);
   if (selected) return `Kortdata: ${selected.name}`;
   const shown = nordicSourcesInBounds(where.bounds);
   const names = [shown.kartverket && "Kartverket", shown.openTopoMap && "OpenTopoMap/OpenStreetMap"].filter(Boolean);
@@ -657,7 +659,7 @@ export function thirdPartyCredits(where?: PrintPlace): { credits: string[]; notF
   let notForNavigation = false;
   if (baseLayer === "osm") credits.push("Kort: OpenStreetMap-bidragydere (ODbL)");
   if (where && usesNordicTopo(baseLayer, where.region)) {
-    const selected = printSource(where);
+    const selected = printSource(baseLayer, where);
     if (selected?.cfg.credit) credits.push(selected.cfg.credit);
     else {
       const shown = nordicSourcesInBounds(where.bounds);
@@ -714,6 +716,7 @@ async function generateMultiPagePdf({
 }: GeneratePdfOptions): Promise<void> {
   const mapState = useMapStore.getState();
   const printState = usePrintStore.getState();
+  const { nlsEnabled } = mapState;
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
@@ -783,7 +786,7 @@ async function generateMultiPagePdf({
         importedLayers,
         drawnFeatures,
         bearing: 0,
-        region, country,
+        region, country, nlsEnabled,
       });
       onProgress?.({ stage: "assemble", tilesLoaded: 0, tilesTotal: 0 });
       pdf.addImage(overviewImg, "JPEG", place.x, place.y, place.w, place.h);
@@ -795,7 +798,7 @@ async function generateMultiPagePdf({
         overlapMm,
         assembled: assembledSizeCm(layout, gridCols, gridRows, overlapMm),
       });
-      const overviewPlace = { region, country, bounds: totalBounds };
+      const overviewPlace = { region, country, nlsEnabled, bounds: totalBounds };
       drawAttribution(pdf, layout, scale, null, "Oversigt, ikke i målestok", mapDataCredit(baseLayer, overviewPlace));
       const credits = overviewCreditsBox(layout.marginMm, place);
       drawThirdPartyCredits(pdf, credits.x, credits.y, credits.width, overviewPlace);
@@ -823,7 +826,7 @@ async function generateMultiPagePdf({
         importedLayers,
         drawnFeatures,
         bearing,
-        region, country,
+        region, country, nlsEnabled,
       });
 
       onProgress?.({ stage: "assemble", tilesLoaded: 0, tilesTotal: 0 });
@@ -856,12 +859,12 @@ async function generateMultiPagePdf({
       if (printState.showNorthArrow ?? (baseLayer !== "none")) drawNorthArrow(pdf, layout, bearing);
       drawControlLine(pdf, layout, bottomInsetMm);
 
-      const sheetPlace = { region, country, bounds: cell.bounds };
+      const sheetPlace = { region, country, nlsEnabled, bounds: cell.bounds };
       drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, sheetPlace));
       // Once on the assembled map (sheet A1), not a white box on every sheet.
       // Its credits cover every sheet, since the box speaks for the whole map.
       if (i === 0) {
-        drawThirdPartyCredits(pdf, layout.marginMm + 1.5, layout.marginMm + 1.5, creditsWidthMm(layout.mapWidthMm), { region, country, bounds: totalBounds });
+        drawThirdPartyCredits(pdf, layout.marginMm + 1.5, layout.marginMm + 1.5, creditsWidthMm(layout.mapWidthMm), { region, country, nlsEnabled, bounds: totalBounds });
       }
       drawDeclination(declinationDiagram, pdf, layout, cell.bounds, gridInfo, bearing);
     }

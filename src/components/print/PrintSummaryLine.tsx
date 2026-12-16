@@ -4,7 +4,7 @@ import { usePrintStore } from "@/stores/printStore";
 import { useMapStore } from "@/stores/mapStore";
 import { useUiStore } from "@/stores/uiStore";
 import { baseLayerLabel } from "@/constants/baseLayers";
-import { useMapRegion } from "@/lib/hooks/useMapRegion";
+import { useMapRegion, useMapCountry } from "@/lib/hooks/useMapRegion";
 import { isSheetLayout } from "@/lib/ui/sheet";
 
 /**
@@ -20,7 +20,8 @@ export function PrintSummaryLine() {
   const baseLayer = useMapStore((s) => s.baseLayer);
   const setSheetPosition = useUiStore((s) => s.setSheetPosition);
   const region = useMapRegion();
-  const layerLabel = baseLayerLabel(baseLayer, region);
+  const country = useMapCountry();
+  const layerLabel = baseLayerLabel(baseLayer, region, country);
 
   const openSettings = () => {
     if (isSheetLayout()) setSheetPosition("mid");
