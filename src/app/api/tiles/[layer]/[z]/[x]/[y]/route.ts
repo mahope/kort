@@ -74,6 +74,21 @@ async function readCapped(stream: ReadableStream<Uint8Array> | null, max: number
   return body;
 }
 
+// Shared across screen and PDF requests in this server process. Hand the slot
+// directly to the oldest waiter and hold it until the body has been consumed.
+const waiting: (() => void)[] = [];
+let available = 3;
+async function acquire() {
+  if (available > 0) available--;
+  else await new Promise<void>((resolve) => waiting.push(resolve));
+}
+
+function release() {
+  const next = waiting.shift();
+  if (next) next();
+  else available++;
+}
+
 type Params = { layer: string; z: string; x: string; y: string };
 
 export async function GET(req: NextRequest, { params }: { params: Promise<Params> }): Promise<Response> {
@@ -98,6 +113,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   const source = !isTileRouteLayer(layer) ? layer : apiKey ? "datafordeler" : "dataforsyningen";
   const mime = tileMimeType(format);
 
+  const limited = layer === "fo";
+  if (limited && waiting.length >= 64) return fail(503, "Prøv igen senere");
+  if (limited) await acquire();
   let body: Uint8Array<ArrayBuffer> | null;
   try {
     // The timeout covers the body too: a stall mid-tile lands in the catch.
@@ -128,6 +146,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
     // Log the kind of failure only: the error can quote the URL, which holds the key.
     console.warn(`tiles: ${layer} upstream ${source} failed (${err instanceof Error ? err.name : "unknown"})`);
     return fail(504, "Kortflisen kunne ikke hentes");
+  } finally {
+    if (limited) release();
   }
   if (!body) return fail(502, "Kortflisen er for stor");
 

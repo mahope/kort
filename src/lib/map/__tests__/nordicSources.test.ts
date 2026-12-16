@@ -160,6 +160,7 @@ describe("PDF credits outside Denmark", () => {
 });
 
 it.each([
+  [-6.77, 62.01, "Umhvørvisstovan"],
   [-51.72, 64.18, "Klimadatastyrelsen"],
   [24.94, 60.17, "OpenTopoMap"],
 ] as const)("credits the topo at %s,%s", (west, south, name) => {

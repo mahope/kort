@@ -411,9 +411,14 @@ function nationalTopo(id: string, name: string, credit: string, maxzoom: number,
 
 const GREENLAND = nationalTopo("gl", "Klimadatastyrelsen", "© Klimadatastyrelsen, CC BY 4.0", 15);
 
-export const NATIONAL_TOPOS = [GREENLAND];
+export const FAROE_TERMS = "https://www.foroyakort.fo/um-foeroyakort/terms-and-conditions-in-english";
+export const FAROE_CREDIT = "Data from the Faroese Environment Agency, Umhvørvisstovan: topo_20, webservice";
+const FAROES = nationalTopo("fo", "Umhvørvisstovan", FAROE_CREDIT, 15, `<a href='${FAROE_TERMS}'>${FAROE_CREDIT}</a>`);
+
+export const NATIONAL_TOPOS = [GREENLAND, FAROES];
 
 export function nationalSource(country: CountryCode): NationalTopo | undefined {
+  if (country === "fo") return FAROES;
   if (country === "gl") return GREENLAND;
 }
 

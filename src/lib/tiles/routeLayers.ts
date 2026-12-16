@@ -42,6 +42,7 @@ export const DENMARK_TILE_BOUNDS: [number, number, number, number] = [7.5, 54.3,
 export const TILE_ROUTE_MAX_ZOOM = 22;
 
 export const NORDIC_BOUNDS: Record<string, [number, number, number, number]> = {
+  fo: [-7.9, 61.3, -6.1, 62.5],
   gl: [-74, 59, -10, 84],
 };
 
