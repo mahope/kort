@@ -70,7 +70,7 @@ const MAX_TILE_ENTRIES = 3000;
 const TILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const FETCHED_AT_HEADER = "x-sw-fetched-at";
 
-const APP_SHELL = ["/", "/om", "/offline.html", "/icon.svg"];
+const APP_SHELL = ["/", "/om", "/topografisk-kort-print"];
 const STATIC_PREFIX = "/_next/static/";
 // Cache entry listing the /_next/static/ files the current build's shell uses.
 const BUILD_KEY = "/__build-assets";
@@ -84,10 +84,9 @@ self.addEventListener("install", (event) => {
       // mid-deploy) does not abort the whole install like cache.addAll would.
       .then((cache) =>
         Promise.allSettled([
-          ...APP_SHELL.map((u) => cache.add(u)),
-          fetch("/")
-            .then((r) => r.text())
-            .then((html) => syncStaticAssets(cache, html)),
+          cache.add("/offline.html"),
+          cache.add("/icon.svg"),
+          syncStaticAssets(cache),
         ])
       )
       .then(() => self.skipWaiting())
@@ -209,7 +208,7 @@ async function navigationStrategy(event, url) {
 // on first visit, so fetch them from the shell HTML (and its CSS). When the set
 // differs from the one stored last time (a new deploy), drop the old build's
 // files so the cache doesn't grow by one bundle generation per deploy.
-async function syncStaticAssets(cache, html) {
+async function cacheShellAssets(cache, html, complete) {
   const found = new Set(
     html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) || []
   );
@@ -223,7 +222,10 @@ async function syncStaticAssets(cache, html) {
       }
     } catch {}
   }
-  await Promise.allSettled([...found].map((u) => cache.add(u)));
+  const assets = await Promise.allSettled([...found].map(async (u) => {
+    if (!(await cache.match(u))) await cache.add(u);
+  }));
+  if (!complete || assets.some((a) => a.status === "rejected")) return;
 
   const signature = JSON.stringify([...found].sort());
   const previous = await cache.match(BUILD_KEY);
@@ -235,11 +237,12 @@ async function syncStaticAssets(cache, html) {
         const u = new URL(req.url);
         return (
           u.pathname.startsWith(STATIC_PREFIX) &&
-          !found.has(u.pathname + u.search)
+          !activeAssets.has(req.url) && !found.has(u.pathname + u.search)
         );
       })
       .map((req) => cache.delete(req))
   );
+  activeAssets.clear();
   await cache.put(BUILD_KEY, new Response(signature));
 }
 
@@ -551,7 +554,15 @@ async function fetchAndStoreTile(cache, request) {
   return response;
 }
 
+// A navigation can request lazy map chunks while the shell is syncing.
+// They are absent from the HTML but already belong to the active build.
+const activeAssets = new Set();
+
 async function cacheFirst(request) {
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith(STATIC_PREFIX)) {
+    activeAssets.add(request.url);
+  }
   const cached = await caches.match(request);
   if (cached) return cached;
 
@@ -584,4 +595,18 @@ async function trimCache(cache, maxEntries) {
     const toDelete = keys.slice(0, keys.length - maxEntries);
     await Promise.all(toDelete.map((key) => cache.delete(key)));
   }
+}
+
+// Keep one build signature for all shell pages. Syncing them independently
+// would prune the other routes' chunks on the next visit to the map.
+async function syncStaticAssets(cache, mapHtml) {
+  const pages = await Promise.allSettled(APP_SHELL.map(async (path) => {
+    if (path === "/" && mapHtml) return mapHtml;
+    const response = await fetch(path);
+    if (!response.ok) throw new Error("Shell page unavailable");
+    await cache.put(path, response.clone());
+    return response.text();
+  }));
+  const html = pages.filter((p) => p.status === "fulfilled").map((p) => p.value);
+  await cacheShellAssets(cache, html.join("\n"), html.length === pages.length);
 }

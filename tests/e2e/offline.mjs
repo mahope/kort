@@ -22,7 +22,7 @@ const check = (ok, msg) => {
   if (!ok) failures.push(msg);
 };
 
-const server = spawn("npx", ["next", "start", "-p", String(PORT)], {
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
   stdio: "ignore",
 });
 try {
@@ -33,7 +33,7 @@ try {
     await sleep(500);
   }
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ chromiumSandbox: true });
 
   // 1. Registration within 3 s, repeated on fresh contexts.
   let registered = 0;
@@ -67,8 +67,23 @@ try {
   const page = await ctx.newPage();
   await page.goto(BASE);
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.goto(`${BASE}/om`); // visited pages are cached on navigation
-  await page.goto(BASE);
+  await page.waitForSelector("canvas", { timeout: 15000 });
+  await ctx.setOffline(true);
+  for (const path of ["/om", "/topografisk-kort-print"]) {
+    const coldPage = await ctx.newPage();
+    const errors = [];
+    coldPage.on("pageerror", (e) => errors.push(e.message));
+    coldPage.on("requestfailed", (r) => {
+      if (r.resourceType() === "script") errors.push(r.url());
+    });
+    await coldPage.goto(BASE + path, { waitUntil: "networkidle" });
+    check(await coldPage.locator("h1").isVisible() &&
+      (await coldPage.locator('link[rel="canonical"]').getAttribute("href", { timeout: 1000 }).catch(() => ""))?.endsWith(path) && !errors.length &&
+      !(await coldPage.getByText("Noget gik galt").count()),
+      `cold offline ${path} hydrates without errors: ${errors.join(", ")}`);
+    await coldPage.close();
+  }
+  await ctx.setOffline(false);
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await page.waitForSelector("canvas", { timeout: 15000 });
 

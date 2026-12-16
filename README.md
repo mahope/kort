@@ -70,6 +70,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 - **Search** addresses and place names (Danish and Norwegian).
 - **Share** a map view as a URL; bookmarks and print history in the browser.
 - **PWA:** installable, works offline with cached tiles, and can save an area for offline use.
+  After the first online map visit and worker installation, `/om` and `/topografisk-kort-print` also open offline without a prior visit.
 - **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on the two production domains.
 - Light and dark theme, desktop sidebar and mobile bottom sheet.
 

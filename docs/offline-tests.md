@@ -13,7 +13,7 @@ PLAYWRIGHT_DIR=/sti/til/node_modules node tests/e2e/offline.mjs
 `PLAYWRIGHT_DIR` skal pege på en `node_modules` med `playwright` (ikke en
 afhængighed i repoet). Fliskald til Dataforsyningen mockes, så der ikke kræves token.
 
-TODO: Afsnittet hører hjemme i README under "Tests"; README er ikke rørt her pga. den igangværende MGRS-gren.
+After visiting only `/` online, the test opens `/om` and `/topografisk-kort-print` in fresh offline tabs and checks the canonical route, heading and script errors.
 
 ## Gem området (issue #36)
 
