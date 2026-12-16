@@ -45,8 +45,11 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 
 ## Features
 
-- **Map layers:** Skærmkort in four styles, the 1:25,000 topographic map (DTK25),
-  orthophoto, OpenStreetMap, two series of historic maps (1842-1971) or no base map at all.
+- **Map layers:** the 1:25,000 topographic map (DTK25), orthophoto, OpenStreetMap,
+  two series of historic maps (1842-1971) or no base map at all. Skærmkort (four styles)
+  is switched off until Klimadatastyrelsen reopens it on Datafordeleren in Q1 2027
+  (`SKAERMKORT_AVAILABLE` in `src/lib/map/styles.ts`); `l=sk` links open DTK25.
+  Label glyphs (Open Sans) are served by the app from `public/glyphs`.
 - **Overlays:** contours (0.5 m to 10 m, with height labels), hillshade, cadastre,
   place names, our own depth layer *Søkort* (depth bands, contours and soundings
   for Danish waters and 80 lakes, in a classic style or a shallow-water style with a band and a numbered contour

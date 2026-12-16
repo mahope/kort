@@ -1,6 +1,6 @@
 import type { BaseLayer, MapStyle, OverlayId } from "@/types/map";
 import type { MapRegion } from "@/lib/geo/regions";
-import { DATAFORSYNINGEN_TOKEN, MAP_STYLES } from "./styles";
+import { DATAFORSYNINGEN_TOKEN, MAP_STYLES, SKAERMKORT_AVAILABLE } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
 import { SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
 import { getBrand } from "@/config/brand";
@@ -219,10 +219,20 @@ export function nordicPrintCredit(dataCredit: string, domain: string): string {
   return `${dataCredit} | Kilder: ${domain}${SOURCES_PAGE_PATH}`;
 }
 
+/**
+ * Open Sans Regular glyphs served by the app itself (public/glyphs), so labels
+ * do not depend on cdn.dataforsyningen.dk, which no longer resolves. MapLibre
+ * needs an absolute URL; outside a browser (tests) the path stays relative.
+ */
+export function glyphsUrl(): string {
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  return `${origin}/glyphs/{fontstack}/{range}.pbf`;
+}
+
 function blankStyle(backgroundColor: string) {
   return {
     version: 8 as const,
-    glyphs: "https://cdn.dataforsyningen.dk/assets/vector_tiles_assets/latest/glyphs/{fontstack}/{range}.pbf",
+    glyphs: glyphsUrl(),
     sources: {},
     layers: [
       {
@@ -240,7 +250,7 @@ const NO_BASE_STYLE = blankStyle("#ffffff");
 /** `nordic`: the Nordic topo replaces the base (see usesNordicTopo), drawn on the raster background. */
 export function getBaseMapStyle(baseLayer: BaseLayer, style: MapStyle, nordic = false) {
   if (nordic) return RASTER_STYLE;
-  if (baseLayer === "skaermkort") return MAP_STYLES[style].url;
+  if (baseLayer === "skaermkort" && SKAERMKORT_AVAILABLE) return MAP_STYLES[style].url;
   return baseLayer === "none" ? NO_BASE_STYLE : RASTER_STYLE;
 }
 

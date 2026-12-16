@@ -1,7 +1,7 @@
 import type { BaseLayer, MapStyle, OverlayId } from "@/types/map";
 import { isGridSystem, type GridSystem } from "@/lib/geo/coordinates";
 import type { PaperFormat, Orientation, DpiOption } from "@/types/print";
-import { MAP_BOUNDS } from "@/lib/map/styles";
+import { MAP_BOUNDS, availableBaseLayer } from "@/lib/map/styles";
 import { MIN_CUSTOM_SCALE, MAX_CUSTOM_SCALE } from "@/constants/scales";
 import { isGridSpacing, type GridSpacing, type GridLabelFormat, type UtmZoneMode } from "@/lib/geo/utmGrid";
 import { mapRegionAt } from "@/lib/geo/regions";
@@ -202,9 +202,9 @@ export function deserializeState(search: string): UrlState {
     // Accept a short code (sk, of, ...) or a full value; ignore anything else
     // so a manipulated URL can't inject an unknown layer id into the store.
     if (lookup(BASE_LAYER_CODES, l)) {
-      state.baseLayer = BASE_LAYER_CODES[l];
+      state.baseLayer = availableBaseLayer(BASE_LAYER_CODES[l]);
     } else if ((Object.values(BASE_LAYER_CODES) as string[]).includes(l)) {
-      state.baseLayer = l as BaseLayer;
+      state.baseLayer = availableBaseLayer(l as BaseLayer);
     }
   }
 
