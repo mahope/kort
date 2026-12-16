@@ -53,7 +53,7 @@ interface DataTier {
  */
 export const DATA_TIERS: readonly DataTier[] = [
   { from: 5, ddm: [2, 5, 10, 20, 50, 100, 200], emodnet: [10, 20, 50, 100, 200], lakes: false, soundings: false },
-  { from: 9, ddm: [1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: false },
+  { from: 9, ddm: [1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: true },
   { from: 12, ddm: [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: true },
 ];
 // NOVANA lake data is the same in every tier that has lakes.
@@ -86,8 +86,8 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
     safety: [2, 5],
     minorMinZoom: 12,
     labelColor: "#2d5d8c",
-    shoalMinZoom: 11.5,
-    gridMinZoom: 13.5,
+    shoalMinZoom: 10,
+    gridMinZoom: 11,
   },
   // Kayak, canoe and dinghy: the first five metres metre by metre, every line numbered.
   lavvande: {
@@ -97,8 +97,8 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
     safety: [1, 2, 3],
     minorMinZoom: 11,
     labelColor: "#2d5d8c",
-    shoalMinZoom: 11,
-    gridMinZoom: 12.5,
+    shoalMinZoom: 10,
+    gridMinZoom: 11,
   },
 };
 
@@ -168,7 +168,6 @@ export function soekortLayers(
       : shownBands[0][1];
   };
   const fill = bandFill(LAKE_LEVELS);
-  const lastBand = v.bands[v.bands.length - 1][0];
   const major = inList(v.major);
   const safety = inList(v.safety);
   const shown = [...new Set([...v.major, 1, 2, 3, 5, 10, 15, 20, 30, 50, 100, 200])];
@@ -228,11 +227,11 @@ export function soekortLayers(
       "text-field": ["to-string", ["get", "d"]],
       // Upright: the italic 1 reads as a 7 at print size.
       "text-font": FONT,
-      "text-size": size(1.75, 10.5),
+      "text-size": size(2.35, 13),
       "text-rotate": ["get", "a"],
       "text-rotation-alignment": "map",
       "text-pitch-alignment": "map",
-      "text-padding": 6 * mm,
+      "text-padding": 3 * mm,
       "symbol-sort-key": ["-", 0, ["to-number", ["in", ["get", "d"], ["literal", v.safety]]]],
     },
     paint: {
@@ -253,18 +252,18 @@ export function soekortLayers(
       source: sourceId,
       "source-layer": "depth_labels",
       minzoom: z(v.shoalMinZoom),
-      filter: ["all", ["==", ["get", "k"], "s"], ["<", ["get", "d"], lastBand]],
+      filter: ["==", ["get", "k"], "s"],
       layout: {
         "text-field": soundingText(),
         "text-font": FONT,
-        "text-size": size(1.6, 10),
+        "text-size": size(2.5, 14),
         "text-padding": 1.5 * mm,
         "symbol-sort-key": ["get", "d"],
       },
       paint: {
         "text-color": "#2b3f55",
-        "text-halo-color": "rgba(255,255,255,0.75)",
-        "text-halo-width": size(0.2, 0.8),
+        "text-halo-color": "rgba(255,255,255,0.95)",
+        "text-halo-width": size(0.35, 1.3),
         "text-opacity": opacity,
       },
     },
@@ -278,18 +277,22 @@ export function soekortLayers(
       layout: {
         "text-field": soundingText(),
         "text-font": FONT,
-        "text-size": size(1.45, 9),
+        "text-size": size(2.1, 12),
         "text-padding": 2.5 * mm,
         "symbol-sort-key": ["get", "d"],
       },
       paint: {
         "text-color": "#56697d",
-        "text-halo-color": "rgba(255,255,255,0.6)",
-        "text-halo-width": size(0.15, 0.6),
+        "text-halo-color": "rgba(255,255,255,0.9)",
+        "text-halo-width": size(0.3, 1.2),
         "text-opacity": opacity,
       },
     },
   ];
+
+  for (const label of labels) {
+    Object.assign(label.layout as object, { "symbol-placement": "point", "text-allow-overlap": false });
+  }
 
   // Sea (DDM, EMODnet) and lakes (NOVANA) go to different places in the base map.
   const split = (onlyLakes: boolean): Layer[] =>

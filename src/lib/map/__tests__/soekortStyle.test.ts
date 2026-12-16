@@ -156,9 +156,13 @@ describe("søkort style", () => {
   it("scales text and lines to millimetres on paper at print dpi and shifts the zooms", () => {
     const print = soekortLayers("d", { pxPerMm: PRINT_PX_PER_MM });
     const screen = soekortLayers("d", { pxPerMm: SCREEN_PX_PER_MM });
+    for (const layer of screen.labels) {
+      expect(layer).toMatchObject({ layout: { "symbol-placement": "point", "text-allow-overlap": false } });
+    }
+    expect(screen.labels.find((l) => l.id === "d-soundings-z9")?.minzoom).toBe(11);
     // The screen pixel floor does not apply at 300 dpi.
     const label = print.labels[0] as { layout: Record<string, unknown> };
-    expect(label.layout["text-size"]).toBeCloseTo(1.75 * PRINT_PX_PER_MM, 6);
+    expect(label.layout["text-size"]).toBeCloseTo(2.35 * PRINT_PX_PER_MM, 6);
     const safety = print.sea.find((l) => l.id.startsWith("d-safety-sea-")) as { paint: Record<string, unknown> };
     expect(safety.paint["line-width"]).toBeCloseTo(0.26 * PRINT_PX_PER_MM, 6);
     const shoals = (o: typeof print) => o.labels.find((l) => l.id.startsWith("d-shoals-"))!.minzoom!;
