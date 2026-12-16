@@ -78,9 +78,15 @@ export async function dropEvictedAreas(): Promise<string[]> {
 }
 
 /** Urls used by other saved areas must survive when one area is removed. */
-export function urlsOnlyIn(area: OfflineArea, others: OfflineArea[], allLegacy = false): string[] {
+export function urlsOnlyIn(
+  area: OfflineArea, others: OfflineArea[], legacyKeys?: ReadonlySet<string>, allLegacy = false
+): string[] {
   // Also the old keys of tiles outside the current bounds, which no current url reaches.
-  const urls = (a: OfflineArea) => [...areaTileUrls(a.bounds, a.layerIds), ...legacyOutsideTileUrls(a, allLegacy)];
+  const urls = (a: OfflineArea) => {
+    const current = areaTileUrls(a.bounds, a.layerIds);
+    if (!legacyKeys?.size) return current;
+    return current.concat(legacyOutsideTileUrls(a, legacyKeys, allLegacy));
+  };
   const keep = new Set(others.flatMap(urls));
   return urls(area).filter((u) => !keep.has(u));
 }
@@ -90,16 +96,23 @@ export async function deleteOfflineArea(area: OfflineArea, send?: WorkerSend): P
   await withAreaLock(async () => {
     const { areas, removeArea } = useOfflineStore.getState();
     const others = areas.filter((a) => a.id !== area.id);
-    const urls = urlsOnlyIn(area, others);
+    // Successful migration drops every outside key. Only an interrupted
+    // migration needs a cache listing, shared by the area and its neighbours.
+    const legacyKeys = migrated ? undefined : await savedKeys();
+    const urls = urlsOnlyIn(area, others, legacyKeys);
     const deleted = await deleteTiles(urls, send);
     if (!deleted && urls.length) {
-      const cache = await caches.open(OFFLINE_CACHE_NAME);
-      const present = new Set((await cache.keys()).map((r) => r.url));
-      const candidates = migrated ? urls : urlsOnlyIn(area, others, true);
+      const present = await savedKeys();
+      const candidates = migrated ? urls : urlsOnlyIn(area, others, present, true);
       if (candidates.some((u) => present.has(offlineCacheKey(u)))) {
         throw new Error("Der er stadig gemte fliser. Prøv igen.");
       }
     }
     removeArea(area.id);
   });
+}
+
+async function savedKeys(): Promise<Set<string>> {
+  const cache = await caches.open(OFFLINE_CACHE_NAME);
+  return new Set((await cache.keys()).map((r) => r.url));
 }

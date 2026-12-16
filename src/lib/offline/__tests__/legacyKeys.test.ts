@@ -170,6 +170,41 @@ describe("deleting an offline area", () => {
     localStorage.clear();
   });
 
+  it("sends only four batches for a modern DTK25 area mostly outside Denmark", async () => {
+    const wide = area("wide", { west: 8, east: 9, south: 53.1, north: 54.1 }, ["dtk25"]);
+    const cache = memoryCache();
+    const { deleteOfflineArea } = await setup(cache, [wide]);
+    localStorage.setItem("offline-tile-keys", "tile-route");
+    const sizes: number[] = [];
+    await deleteOfflineArea(wide, async ({ urls }) => {
+      const deleted = (urls as string[]).length;
+      sizes.push(deleted);
+      return { deleted };
+    });
+    expect(sizes).toEqual([2000, 2000, 2000, 377]);
+  });
+
+  it("sends only the remaining outside key after interrupted migration", async () => {
+    const g = area("g", gedser, ["dtk25"]);
+    const cache = memoryCache();
+    const tiles = areaTiles(gedser);
+    const old = (outside: boolean) => offlineCacheKey(expandTileUrl(LEGACY_TILE_TEMPLATES.dtk25,
+      tiles.find((t) => !layerTileUrl("dtk25", t) === outside)!));
+    const outside = old(true);
+    cache.store.set(old(false), new Response("inside"));
+    cache.store.set(outside, new Response("outside"));
+    const { deleteOfflineArea } = await setup(cache, [g]);
+    // Fail before any old key can be moved or dropped.
+    const keys = cache.keys;
+    cache.keys = vi.fn(keys).mockRejectedValueOnce(new Error("storage busy"));
+    const sent: string[] = [];
+    await deleteOfflineArea(g, async ({ urls }) => {
+      sent.push(...urls as string[]);
+      return { deleted: 2 };
+    });
+    expect(sent.map(offlineCacheKey)).toEqual([...areaTileUrls(gedser, g.layerIds).map(offlineCacheKey), outside]);
+  });
+
   it("waits for the pending move before sending a delete", async () => {
     const cache = savedBeforeRoute(a);
     const { ensureOfflineKeysMigrated, deleteOfflineArea, store } = await setup(cache);

@@ -42,14 +42,20 @@ export const LEGACY_TILE_TEMPLATES: Record<string, string> = {
  * worker maps each url to it), but these tiles have no current url. They stay
  * under the old key when the move stopped (storage full) before reaching them.
  */
-export function legacyOutsideTileUrls(area: Pick<OfflineArea, "bounds" | "layerIds">, allLegacy = false): string[] {
+export function legacyOutsideTileUrls(
+  area: Pick<OfflineArea, "bounds" | "layerIds">,
+  present?: ReadonlySet<string>,
+  includeInside = false
+): string[] {
   const tiles = areaTiles(area.bounds);
   const urls: string[] = [];
   for (const id of area.layerIds) {
     const legacy = LEGACY_TILE_TEMPLATES[id];
     if (!legacy) continue;
     for (const tile of tiles) {
-      if (allLegacy || !layerTileUrl(id, tile)) urls.push(expandTileUrl(legacy, tile));
+      if (!includeInside && layerTileUrl(id, tile)) continue;
+      const url = expandTileUrl(legacy, tile);
+      if (!present || present.has(offlineCacheKey(url))) urls.push(url);
     }
   }
   return urls;
