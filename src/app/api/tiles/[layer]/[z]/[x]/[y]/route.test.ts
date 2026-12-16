@@ -228,3 +228,20 @@ it("paces even fast MapAnt responses across screen and PDF requests", async () =
   await Promise.all([call("mapant", "10", "580", "282.png"), call("mapant", "10", "581", "282.png")]);
   expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(250);
 });
+
+it("keeps Swedish Basic credentials on the server and restricts the WMTS matrix", async () => {
+  vi.stubEnv("LANTMATERIET_API_KEY", "");
+  expect((await call("se", "10", "547", "302.png")).status).toBe(503);
+  vi.stubEnv("LANTMATERIET_API_KEY", "system:" + KEY);
+  expect((await call("se", "18", "140000", "78000.png")).status).toBe(400);
+  expect((await call("se", "10", "100", "300.png")).status).toBe(404);
+  expect(fetchMock).not.toHaveBeenCalled();
+  fetchMock.mockResolvedValue(image());
+  const res = await call("se", "10", "547", "302.png");
+  expect(res.status).toBe(200);
+  expect(res.headers.get("Cache-Control")).toContain("no-store");
+  const [url, options] = fetchMock.mock.calls[0];
+  expect(url).toBe("https://maps.lantmateriet.se/topowebb/v1.1/wmts/1.0.0/topowebb/default/3857/10/302/547.png");
+  expect(new Headers(options.headers).get("Authorization")).toBe("Basic " + btoa("system:" + KEY));
+  await expectNoKeyLeak(res);
+});

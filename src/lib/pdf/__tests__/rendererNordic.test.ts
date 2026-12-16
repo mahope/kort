@@ -151,3 +151,9 @@ it("prints IS 50V heights in metres over the Icelandic raster", async () => {
     expect(feature.geometry.coordinates[0][0][0]).toBeCloseTo(-19.06, 1);
   } finally { vi.unstubAllGlobals(); }
 });
+
+it("uses the Swedish proxy for a configured Swedish sheet", async () => {
+  expect(await run({ bounds: DALSLAND, lantmaterietEnabled: true })).toHaveProperty("v");
+  expect(ids()).toEqual(["nordic-se"]);
+  expect(addSource.mock.calls[0][1].tiles[0]).toContain("/api/tiles/se/{z}/{x}/{y}.png");
+});

@@ -3,7 +3,7 @@
 The map picks its source from the centre of the view (`src/lib/geo/regions.ts`,
 coarse country outlines from Natural Earth in `regionPolygons.ts`, built with
 `scripts/build-region-polygons.mjs`). If the centre is in Denmark, or closest to
-Denmark, nothing changes. In Norway or Sweden the Danish base maps are replaced
+Denmark, nothing changes. In Norway or unconfigured Sweden the Danish base maps are replaced
 by a Nordic topographic map: OpenTopoMap at the bottom and Kartverket on top,
 because Kartverket's tiles are transparent outside Norway. That gives a seamless
 map across the border. OpenStreetMap and "Intet basiskort" (no base map) stay as
@@ -12,7 +12,8 @@ the user chose them. A multi-page print uses one source for every sheet.
 | | Screen | PDF | Licence and credit |
 | --- | --- | --- | --- |
 | Norway | Kartverket WMTS cache `cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator` | Kartverket WMS `wms.geonorge.no/skwms1/wms.topo` with `MAP_RESOLUTION` = the paper's dpi, only Kartverket's own layers (`kd_*`, no FKB) | CC BY 4.0, "© Kartverket" |
-| Sweden | OpenTopoMap `tile.opentopomap.org` (up to zoom 17) | same tiles | CC-BY-SA, "Kortdata: © OpenStreetMap-bidragydere \| Højdedata: SRTM, Sonny \| Kortdesign: © OpenTopoMap" |
+| Sweden with credentials | Lantmäteriet topowebb WMTS via /api/tiles/se | same tiles | Contract, © Lantmäteriet |
+| Sweden without credentials | OpenTopoMap `tile.opentopomap.org` (up to zoom 17) | same tiles | CC-BY-SA, "Kortdata: © OpenStreetMap-bidragydere \| Højdedata: SRTM, Sonny \| Kortdesign: © OpenTopoMap" |
 | Contours, Norway | Kartverket WMS (`kd_hoydekurver,fkb_hoydekurver`) | `kd_hoydekurver` with `MAP_RESOLUTION` | CC BY 4.0 |
 | Place names, Norway | `api.kartverket.no/stedsnavn/v1/navn` (only when searching) | - | CC BY 4.0 |
 
@@ -50,21 +51,14 @@ which has contours built in.
 
 ## Limitations
 
-- **No Lantmäteriet maps for Sweden.** The only free web map, *Topografisk
-  webbkarta Visning, översiktlig* (CC0, needs a free API token from Geotorget),
-  stops at zoom 14 (about 10 m per pixel), is too coarse for 1:25,000 prints and
-  closes on 31 December 2026
-  ([Lantmäteriet, 20 May 2026](https://www.lantmateriet.se/sv/geodata/vara-produkter/Produktnyheter/Geografisk-information/avveckling-av-produkten-topografisk-webbkarta-visning-oversiktlig/)).
-  The detailed *Topografisk webbkarta Visning, cache* is paid. So no token proxy
-  has been built, and no token needs to be created. A possible route
-  is *Topografisk webbkarta Nedladdning, raster* (free under the high-value
-  datasets terms), served as PMTiles from `tiles.mahoje.dk` like the Danish
-  contours. But from 6 October 2026 it is only available through a STAC API,
-  access is ordered separately in [Geotorget](https://geotorget.lantmateriet.se),
-  and new terms of use must be accepted, because Lantmäteriet now treats parts of
-  the content as personal data
-  ([Lantmäteriet, 28 Sep 2026](https://www.lantmateriet.se/sv/geodata/vara-produkter/Produktnyheter/Geografisk-information/nytt-tillhandahallande-av-topografisk-webbkarta-nedladdning-raster/)).
-  Until those terms are checked (public tiles, printing, GDPR), it is not built.
+- **Sweden.** The detailed [WMTS](https://geotorget.lantmateriet.se/geodataprodukter/topografisk-webbkarta-visning-cache-api)
+  requires a paid agreement. [Setup](../README.md#swedish-maps). It serves
+  fixed raster tiles, not DPI-adjustable artwork. Its [matrix](https://www.lantmateriet.se/globalassets/geodata/geodatatjanster/tb_twk_visning_cache_v1.1.0.pdf)
+  ends at zoom 17. The free overview ends at zoom 14 and
+  [closes on 31 December 2026](https://www.lantmateriet.se/sv/geodata/vara-produkter/Produktnyheter/Geografisk-information/avveckling-av-produkten-topografisk-webbkarta-visning-oversiktlig/).
+  [Topografi 50 Nedladdning, vektor](https://geotorget.lantmateriet.se/dokumentation/GEODOK/76/latest/atkomst-och-leverans.html)
+  is CC0 and suitable for 1:15,000–1:50,000, but needs a download, styling
+  and tile hosting. It is not the licence for the WMTS.
 - **OpenTopoMap** runs on a small server and asks not to be used for bulk
   downloads. Its tiles are never stored offline, and a large multi-page print
   fetches many tiles. Kartverket's tiles are not stored offline either: zoom
@@ -76,15 +70,15 @@ which has contours built in.
 - **Search in Sweden:** Lantmäteriet's place names need an account and token,
   and Nominatim does not allow search-as-you-type. Swedish places are found by
   panning the map.
-- On screen the credit shows both Kartverket and OpenTopoMap outside Denmark,
+- On screen the fallback credits both Kartverket and OpenTopoMap,
   even where only one is visible. The PDF credits precisely.
 
 ## Greenland, Faroe Islands, Iceland and Finland
 
-The same Natural Earth lookup selects one national source for the screen
+As in configured Sweden, the same Natural Earth lookup selects one national source for the screen
 and all sheets. The Faroe Islands and Iceland use 1:10m outlines to retain
 small islands such as Mykines and Heimaey. The other countries use 1:50m.
-Beyond 8 km from the nearest of these four countries, an offshore centre
+Beyond 8 km from the nearest of these countries, an offshore centre
 falls back to OpenTopoMap when that country would otherwise supply the map.
 The layer pickers and print summary follow the same rule. Explicit OSM and blank backgrounds still win. The bounding
 boxes limit requests but do not guarantee coverage at sea, on the ice sheet

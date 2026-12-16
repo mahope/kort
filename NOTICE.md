@@ -34,6 +34,7 @@ The full, authoritative list with the exact credit text for each layer is
 | Finland: Maastokartta | [Maanmittauslaitos](https://www.maanmittauslaitos.fi/en) | CC BY 4.0 |
 | Finland: orienteering | [MapAnt.fi](https://www.mapant.fi/about.php), National Land Survey of Finland laser scanning and topographic database, 2016 | CC BY 4.0 |
 | North Atlantic and Finnish place names | [GeoNames](https://download.geonames.org/export/dump/), filtered and indexed | CC BY 4.0 |
+| Sweden: Topografisk webbkarta Visning, cache | © Lantmäteriet | [Contract terms and fees](https://www.lantmateriet.se/sv/geodata/vara-produkter/Villkor-och-avgifter/), optional |
 | Sweden and Finland: OpenTopoMap | [OpenTopoMap](https://opentopomap.org/about), OSM contributors, SRTM and [Sonny](https://sonny.4lima.de/) | Map style CC-BY-SA, data ODbL |
 | Magnetic declination (WMM2025) | NOAA/NCEI and British Geological Survey | Public domain (US government work) |
 | Country outlines for region detection | Natural Earth | Public domain |

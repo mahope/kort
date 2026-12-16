@@ -35,7 +35,7 @@ const ATLANTIC = [
 const PLACES = process.argv.includes("--atlantic") ? ATLANTIC : [
   { name: "jotunheimen", query: "c=61.6200,8.3300,12.40&s=25000&f=A4&o=p&d=300&g=1" },
   { name: "jotunheimen-kun-hoejdekurver", query: "c=61.6200,8.3300,12.40&s=25000&f=A4&o=p&d=300&g=1&l=n&ov=kn-100" },
-  { name: "kebnekaise", query: "c=67.9000,18.5600,11.40&s=50000&f=A4&o=l&d=200&g=1" },
+  { name: "kebnekaise", query: "c=67.9000,18.5600,11.40&s=50000&f=A4&o=l&d=300&g=1" },
   { name: "dalsland", query: "c=59.0700,12.3000,12.40&s=25000&f=A4&o=p&d=300&g=1" },
   { name: "svinesund", query: "c=59.1000,11.2600,11.40&s=50000&f=A4&o=l&d=200&g=1" },
   { name: "danmark-kontrol", query: "c=56.1040,9.6850,12.40&s=25000&f=A4&o=p&d=300&g=1" },

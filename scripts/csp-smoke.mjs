@@ -118,7 +118,7 @@ steps.push(`pdf download: ${d ? d.suggestedFilename() : "NONE"}`);
 await page.waitForTimeout(1000);
 await flush("pdf");
 
-for (const centre of ["64.18,-51.72", "62.01,-6.77", "64.258,-21.125", "60.31,24.48"]) {
+for (const centre of ["67.9,18.56", "64.18,-51.72", "62.01,-6.77", "64.258,-21.125", "60.31,24.48"]) {
   await page.goto(`${BASE}/?c=${centre},12${centre === "60.31,24.48" ? "&l=ma" : ""}`);
   await page.waitForTimeout(3000);
   await flush(centre);

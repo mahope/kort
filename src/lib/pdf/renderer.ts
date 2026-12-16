@@ -133,6 +133,7 @@ interface RenderOptions {
   region?: MapRegion;
   country?: ReturnType<typeof topoCountryAt>;
   nlsEnabled?: boolean;
+  lantmaterietEnabled?: boolean;
   soekortVariant?: SoekortVariant;
   /** Called with the `src` values (ddm, emodnet, novana) the søkort tiles of this print hold, for the credits. */
   onSoekortSources?: (sources: Set<string>) => void;
@@ -152,7 +153,7 @@ export async function renderMapToImage({
   pxPerMm = SCREEN_PX_PER_MM,
   onTileProgress,
   region,
-  country, nlsEnabled,
+  country, nlsEnabled, lantmaterietEnabled,
   soekortVariant = DEFAULT_SOEKORT_VARIANT,
   onSoekortSources,
 }: RenderOptions): Promise<Uint8Array> {
@@ -252,7 +253,7 @@ export async function renderMapToImage({
 
     // Add raster base layer if not skaermkort
     const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
-    const selected = nordic && printSource(baseLayer, { country, bounds, nlsEnabled });
+    const selected = nordic && printSource(baseLayer, { country, bounds, nlsEnabled, lantmaterietEnabled });
     // Bound the WFS query to detailed sheets. getBounds includes rotated corners.
     const drawContours = selected && selected.id === "nordic-is" &&
       (bounds.north - bounds.south) * 111320 * pxPerMm / canvasHeight <= 100;
