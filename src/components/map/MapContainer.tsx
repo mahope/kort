@@ -1,5 +1,8 @@
 "use client";
 
+import { useOkort } from "@/lib/hooks/useOkort";
+import { OKORT_URL, OKORT_CREDIT } from "@/lib/map/okort";
+
 import { useCallback, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { preconnect } from "react-dom";
@@ -75,11 +78,17 @@ export function MapContainer() {
   const viewState = useMapStore((s) => s.viewState);
   const setViewState = useMapStore((s) => s.setViewState);
   const style = useMapStore((s) => s.style);
-  const baseLayer = useMapStore((s) => s.baseLayer);
+  const flyToTarget = useMapStore((s) => s.flyToTarget);
+  const selected = useMapStore((s) => s.baseLayer);
+  const { available, loaded } = useOkort();
+  const baseLayer = selected === "okort" && !available ? "dtk25" : selected;
+  useEffect(() => {
+    if (!flyToTarget && loaded && selected === "okort" && !available) useMapStore.getState().setBaseLayer("dtk25");
+  }, [flyToTarget, selected, loaded, available]);
+  if (baseLayer === "okort") ensurePmtilesProtocol();
   const overlays = useMapStore((s) => s.overlays);
   const chart = overlays.some((o) => o.id === "soekort" && o.enabled);
   const soekortVariant = useMapStore((s) => s.soekortVariant);
-  const flyToTarget = useMapStore((s) => s.flyToTarget);
   const clearFlyTo = useMapStore((s) => s.clearFlyTo);
   // Below md the sheet covers the bottom of the map; padding moves the map
   // centre (and with it the print frame) into the visible part.
@@ -146,10 +155,14 @@ export function MapContainer() {
         zoom: flyToTarget.zoom,
         ...(flyToTarget.padding ? { padding: flyToTarget.padding } : {}),
         duration: 1500,
-      });
-      clearFlyTo();
+      }, { flyToTarget });
     }
-  }, [flyToTarget, clearFlyTo]);
+  }, [flyToTarget]);
+
+  // A replacement flight can end the previous one after the new target was set.
+  const onMoveEnd = useCallback((event: ViewStateChangeEvent) => {
+    if ("flyToTarget" in event && event.flyToTarget === useMapStore.getState().flyToTarget) clearFlyTo();
+  }, [clearFlyTo]);
 
   return (
     <Map
@@ -157,6 +170,7 @@ export function MapContainer() {
       {...viewState}
       padding={padding}
       onMove={onMove}
+      onMoveEnd={onMoveEnd}
       onLoad={collapseAttributionOnTouch}
       onError={tileRetry.onError}
       onSourceData={tileRetry.onSourceData}
@@ -199,6 +213,12 @@ export function MapContainer() {
       >
         <Layer id="base-raster-layer" type="raster" layout={{ visibility: rasterBase && !nordic ? "visible" : "none" }} />
       </Source>
+
+      {baseLayer === "okort" && !nordic && (
+        <Source id="okort" type="raster" url={OKORT_URL} tileSize={256} attribution={OKORT_CREDIT}>
+          <Layer id="okort-layer" type="raster" beforeId="base-raster-layer" />
+        </Source>
+      )}
 
       {/* Overlays (generic loop). Raster overlays are always mounted and only
           hidden when off (hidden layers request no tiles): MapLibre puts a

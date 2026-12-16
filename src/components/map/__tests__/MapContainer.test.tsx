@@ -1,14 +1,31 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { act, useEffect, type ReactNode } from "react";
+import { act, useEffect, useImperativeHandle, type Ref, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { useMapStore } from "@/stores/mapStore";
 import { KDS_MAP_ATTRIBUTION, NORDIC_MAP_ATTRIBUTION } from "@/lib/map/sources";
 import { MapContainer } from "../MapContainer";
 import { DENMARK_TILE_BOUNDS } from "@/lib/tiles/routeLayers";
 
+const flight = vi.hoisted(() => ({
+  flyTo: vi.fn(),
+  end: undefined as ((data: unknown) => void) | undefined,
+}));
+vi.mock("@/lib/map/okort", async (orig) => ({
+  ...await orig<typeof import("@/lib/map/okort")>(),
+  pilotCoverage: async () => ({
+    minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, cells: new Set(["551,6295"]),
+  }),
+}));
+
 vi.mock("maplibre-gl", () => ({ default: {}, setWorkerUrl: () => {} }));
 vi.mock("react-map-gl/maplibre", () => ({
-  default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  default: function Map({ children, ref, onMoveEnd }: {
+    children: ReactNode; ref: Ref<unknown>; onMoveEnd?: typeof flight.end;
+  }) {
+    useImperativeHandle(ref, () => ({ getMap: () => null, flyTo: flight.flyTo }), []);
+    useEffect(() => { flight.end = onMoveEnd; }, [onMoveEnd]);
+    return <div>{children}</div>;
+  },
   Source: ({ id, bounds, children }: { id: string; bounds?: number[]; children: ReactNode }) => (
     <div data-source={id} data-bounds={bounds?.join(",")}>{children}</div>
   ),
@@ -133,6 +150,38 @@ it("recreates the attribution control when the map moves to another region", () 
     // Oslo
     act(() => useMapStore.setState({ viewState: { ...useMapStore.getState().viewState, longitude: 10.75, latitude: 59.91 } }));
     expect(attributionsAtCreation).toEqual([KDS_MAP_ATTRIBUTION, NORDIC_MAP_ATTRIBUTION]);
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("keeps a saved pilot selection until arrival and falls back on leaving coverage", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const { flyTo, setBaseLayer, setViewState, viewState } = useMapStore.getState();
+  try {
+    setViewState({ ...viewState, longitude: 10.5, latitude: 56 });
+    await act(async () => root.render(<MapContainer />));
+    act(() => {
+      flyTo(9.85, 56.8, 15);
+      setBaseLayer("okort");
+    });
+    const first = flight.flyTo.mock.lastCall![1];
+    act(() => setViewState({ ...viewState, longitude: 10, latitude: 56.5 }));
+    expect(useMapStore.getState().baseLayer).toBe("okort");
+    act(() => {
+      setViewState({ ...viewState, longitude: 9.85, latitude: 56.8 });
+      flight.end!(first);
+    });
+    expect(container.querySelector('[data-source="okort"]')).not.toBeNull();
+    act(() => flyTo(10.5, 56, 14));
+    act(() => {
+      flight.end!(first);
+      setViewState({ ...viewState, longitude: 10.5, latitude: 56 });
+    });
+    expect(useMapStore.getState().baseLayer).toBe("okort");
+    act(() => flight.end!(flight.flyTo.mock.lastCall![1]));
+    expect(useMapStore.getState().baseLayer).toBe("dtk25");
   } finally {
     act(() => root.unmount());
   }

@@ -139,7 +139,11 @@ export const SOEKORT_OFFLINE_HOSTS = ["tiles.mahoje.dk"];
  * from its host, otherwise not offered offline (another NEXT_PUBLIC_SOEKORT_URL
  * host would only give the base map's tiles).
  */
-export function soekortOffline(url: string): { offlineFile: { url: string } } | { noOffline: true } {
+export function soekortOffline(url: string) {
+  return archiveOffline(url);
+}
+
+export function archiveOffline(url: string, bytes?: number) {
   let saved = false;
   try {
     const u = new URL(url);
@@ -147,7 +151,7 @@ export function soekortOffline(url: string): { offlineFile: { url: string } } | 
   } catch {
     // Not an absolute URL: nothing the service worker would save.
   }
-  return saved ? { offlineFile: { url } } : { noOffline: true };
+  return saved ? { offlineFile: { url, bytes } } : { noOffline: true as const };
 }
 
 const SOEKORT_DDM_TEXT =
@@ -285,7 +289,7 @@ export interface RasterSourceConfig {
    * One whole file the offline cache saves instead of tiles (a PMTiles archive
    * the service worker answers range requests from).
    */
-  offlineFile?: { url: string };
+  offlineFile?: { url: string; bytes?: number };
   /** [west, south, east, north]: MapLibre requests no tiles outside it. */
   bounds?: [number, number, number, number];
   /**

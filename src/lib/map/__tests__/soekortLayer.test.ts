@@ -166,6 +166,12 @@ describe("saving the søkort offline", () => {
     }
   });
 
+  it("counts the fixed pilot and measured chart once each", () => {
+    const plan = areaTilePlan(mols, ["okort", "soekort", "okort", "soekort"], 12345678);
+    expect(plan.bytes).toBe(106_010_220 + 12345678);
+    expect(plan.urls).toHaveLength(2);
+  });
+
   it("saves the one file instead of tiles, counted once with its size", () => {
     const ids = offlineLayerIds("dtk25", [{ id: "soekort", enabled: true }]);
     expect(ids).toEqual(["dtk25", "soekort"]);
