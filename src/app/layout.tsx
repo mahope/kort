@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/Analytics";
 import { getBrand, resolveBrandId } from "@/config/brand";
+import { mobileAppJsonLd } from "@/lib/appStore";
 import { brygada, schibsted } from "@/lib/fonts";
 import "./globals.css";
 
 const brand = getBrand();
+const mobileApp = mobileAppJsonLd(brand);
 
 export const metadata: Metadata = {
   title: {
@@ -35,6 +37,8 @@ export const metadata: Metadata = {
     icon: brand.logo.favicon,
     apple: brand.logo.icon192,
   },
+  // Smart app banner in iOS Safari (<meta name="apple-itunes-app">), only for the brand that has the app.
+  ...(brand.appStore ? { itunes: { appId: brand.appStore.appId } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -93,6 +97,12 @@ export default function RootLayout({
             }),
           }}
         />
+        {mobileApp && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(mobileApp) }}
+          />
+        )}
         <Analytics />
         {children}
       </body>

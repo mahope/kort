@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import { getBrand } from "@/config/brand";
 import { LINK_CLASS, LINK_MUTED_CLASS } from "@/lib/ui/linkClasses";
 
@@ -273,6 +274,12 @@ export default function LandingPage() {
           >
             Gå til kortet
           </Link>
+          {getBrand().appStore && (
+            <p className="mt-4 text-sm text-text-secondary">
+              Også som app til iPhone:{" "}
+              <AppStoreLink className={LINK_CLASS} />
+            </p>
+          )}
           <p className="mt-6 text-xs text-text-muted">
             <Link
               href="/om"
@@ -296,6 +303,12 @@ export default function LandingPage() {
             >
               Open source
             </a>
+            {getBrand().appStore && (
+              <>
+                {" "}&middot;{" "}
+                <AppStoreLink className={LINK_MUTED_CLASS} />
+              </>
+            )}
             {" "}&middot;{" "}
             <a
               href={getBrand().credit.url}

@@ -26,7 +26,7 @@ const KORT_TILES = [
   ]),
 ].join(" ");
 
-// The app has two inline <script>s (theme + JSON-LD), so script-src keeps
+// The app has three inline <script>s (theme + two JSON-LD blocks), so script-src keeps
 // 'unsafe-inline'. MapLibre runs its workers from blob: URLs. Network-facing
 // directives are limited to the origins above instead of any https: host.
 export const csp = [
