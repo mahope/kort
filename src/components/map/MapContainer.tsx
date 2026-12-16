@@ -1,5 +1,8 @@
 "use client";
 
+import { useOkort } from "@/lib/hooks/useOkort";
+import { OKORT_URL, OKORT_CREDIT } from "@/lib/map/okort";
+
 import { useCallback, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { preconnect } from "react-dom";
@@ -75,7 +78,13 @@ export function MapContainer() {
   const viewState = useMapStore((s) => s.viewState);
   const setViewState = useMapStore((s) => s.setViewState);
   const style = useMapStore((s) => s.style);
-  const baseLayer = useMapStore((s) => s.baseLayer);
+  const selected = useMapStore((s) => s.baseLayer);
+  const { available, loaded } = useOkort();
+  const baseLayer = selected === "okort" && !available ? "dtk25" : selected;
+  useEffect(() => {
+    if (loaded && selected === "okort" && !available) useMapStore.getState().setBaseLayer("dtk25");
+  }, [selected, loaded, available]);
+  if (baseLayer === "okort") ensurePmtilesProtocol();
   const overlays = useMapStore((s) => s.overlays);
   const flyToTarget = useMapStore((s) => s.flyToTarget);
   const clearFlyTo = useMapStore((s) => s.clearFlyTo);
@@ -197,6 +206,12 @@ export function MapContainer() {
       >
         <Layer id="base-raster-layer" type="raster" layout={{ visibility: rasterBase && !nordic ? "visible" : "none" }} />
       </Source>
+
+      {baseLayer === "okort" && !nordic && (
+        <Source id="okort" type="raster" url={OKORT_URL} tileSize={256} attribution={OKORT_CREDIT}>
+          <Layer id="okort-layer" type="raster" beforeId="base-raster-layer" />
+        </Source>
+      )}
 
       {/* Overlays (generic loop). Raster overlays are always mounted and only
           hidden when off (hidden layers request no tiles): MapLibre puts a

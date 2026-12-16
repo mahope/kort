@@ -19,6 +19,7 @@ const NORDIC = `${KARTVERKET_CACHE} ${KARTVERKET_WMS} ${OPENTOPOMAP}`;
 const KARTVERKET_API = "https://api.kartverket.no";
 // Our own 5/10 m contours (PMTiles, read with range requests; src/lib/map/contours.ts).
 // Host of the contour PMTiles; follows NEXT_PUBLIC_CONTOURS_URL like src/lib/map/contours.ts.
+const OKORT_TILES = new URL(process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles").origin;
 const KORT_TILES = new URL(process.env.NEXT_PUBLIC_CONTOURS_URL || "https://tiles.mahoje.dk/kurver-5m.pmtiles").origin;
 
 // The app has three inline <script>s (theme + two JSON-LD blocks), so script-src keeps
@@ -30,7 +31,7 @@ export const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${DATAFORSYNINGEN_API} ${DATAFORSYNINGEN_CDN} ${OSM_TILES} ${EMODNET} ${OPENSEAMAP} ${NORDIC}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${DATAFORSYNINGEN_API} ${DATAFORSYNINGEN_CDN} ${ADRESSEVAELGER} ${KARTVERKET_API} ${OSM_TILES} ${EMODNET} ${OPENSEAMAP} ${NORDIC} ${KORT_TILES} ${ANALYTICS}`,
+  `connect-src 'self' ${DATAFORSYNINGEN_API} ${DATAFORSYNINGEN_CDN} ${ADRESSEVAELGER} ${KARTVERKET_API} ${OSM_TILES} ${EMODNET} ${OPENSEAMAP} ${NORDIC} ${KORT_TILES} ${OKORT_TILES} ${ANALYTICS}`,
   "worker-src 'self' blob:",
   "frame-ancestors 'self'",
   "base-uri 'self'",

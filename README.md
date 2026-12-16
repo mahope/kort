@@ -47,6 +47,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 
 - **Map layers:** Skærmkort in four styles, the 1:25,000 topographic map (DTK25),
   orthophoto, OpenStreetMap, two series of historic maps (1842-1971) or no base map at all.
+- **Orienteering map (beta):** Rold Skov and Silkeborg Vesterskov, when the pilot archive is online. Requires a connection, like the PMTiles contours. Field mapping is required before competition use.
 - **Overlays:** contours (0.5 m to 10 m, with height labels), hillshade, cadastre,
   place names, sea depths in blue with the seabed relief underneath, sea marks
   (from about 1:50,000), lake depth contours, wrecks and historic lake charts
@@ -74,7 +75,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 | | |
 |---|---|
 | Framework | [Next.js 16](https://nextjs.org/) (App Router, Turbopack), [React 19](https://react.dev/), TypeScript |
-| Map | [MapLibre GL JS 6](https://maplibre.org/) via [react-map-gl](https://visgl.github.io/react-map-gl/), [PMTiles](https://github.com/protomaps/PMTiles) for our own contour tiles |
+| Map | [MapLibre GL JS 6](https://maplibre.org/) via [react-map-gl](https://visgl.github.io/react-map-gl/), [PMTiles](https://github.com/protomaps/PMTiles) for our contours and orienteering pilot |
 | PDF | [jsPDF](https://github.com/parallax/jsPDF), rendered in the browser |
 | State | [Zustand](https://zustand.docs.pmnd.rs/) with localStorage persistence |
 | Styling | [Tailwind CSS 4](https://tailwindcss.com/) (CSS-first config) |
@@ -123,6 +124,7 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN` | fallback in `src/lib/map/styles.ts` | Map tiles and WMS from Dataforsyningen. Get your own free token at [dataforsyningen.dk](https://dataforsyningen.dk/) if you deploy a copy |
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
+| `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering pilot](scripts/okort/README.md), visible inside covered cells only |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key

@@ -200,6 +200,8 @@ export function OfflinePanel() {
             ? "Kortene over Norge og Sverige (Kartverket, OpenTopoMap) må ikke hentes i bulk, så baggrundskortet gemmes ikke."
             : baseLayer === "osm"
             ? "OpenStreetMap-fliser må ikke hentes i bulk, så baggrundskortet gemmes ikke."
+            : baseLayer === "okort"
+            ? "Orienteringskortet kan ikke gemmes offline. Vælg fx Topografisk kort eller Ortofoto."
             : "Skærmkortet kan ikke gemmes offline. Vælg fx Topografisk kort eller Ortofoto."}
         </p>
       )}

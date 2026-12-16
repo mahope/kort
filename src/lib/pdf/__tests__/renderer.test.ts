@@ -245,6 +245,11 @@ describe("renderMapToImage tile errors", () => {
     expect(await run()).toHaveProperty("v");
   });
 
+  it("refuses a blank print when the pilot archive fails after selection", async () => {
+    ctl.errorsWithoutTile = [{ sourceId: "base-okort", error: new Error("header") }];
+    expect(await run()).toHaveProperty("error");
+  });
+
   it("refuses the PDF when a whole source fails to load (contour archive down)", async () => {
     // MapLibre marks the source loaded with no tiles, so the tile wait alone would pass.
     ctl.errorsWithoutTile = [{ sourceId: "kurver5-overlay", error: new Error("header") }];

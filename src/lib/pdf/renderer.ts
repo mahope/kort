@@ -24,6 +24,8 @@ import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverla
 import { timed } from "./timing";
 import { retryTiles, type FailedTile, type TileEvent } from "@/lib/map/tileRetry";
 
+import { covers, pilotCoverage, OKORT_URL } from "@/lib/map/okort";
+
 const PRINT_RASTER_BASE_LAYERS = getRasterBaseLayers("print");
 
 // JPEG quality for the rendered map image embedded in the PDF.
@@ -63,9 +65,9 @@ function trackFailedTiles(map: maplibregl.Map, failedSources: Set<string>) {
     // header) could not load. MapLibre then marks it loaded with no tiles, so the
     // tile wait would pass and the PDF would silently miss the layer.
     if (!ev.tile) {
-      // Only map overlays load from the net this way; a broken local import
+      // Remote archives can fail before the first tile; a broken local import
       // (GeoJSON worker error) is not "a layer that could not be fetched".
-      if (ev.sourceId.endsWith("-overlay")) failedSources.add(ev.sourceId);
+      if (ev.sourceId.endsWith("-overlay") || ev.sourceId === "base-okort") failedSources.add(ev.sourceId);
       return;
     }
     const tileKey = ev.tile.tileID?.key;
@@ -146,6 +148,13 @@ export async function renderMapToImage({
   region,
 }: RenderOptions): Promise<Uint8Array> {
   if (isOffline()) throw new Error(OFFLINE_MESSAGE);
+
+  if (baseLayer === "okort") {
+    const area = await pilotCoverage();
+    if (![bounds.west, bounds.east].every(lng => [bounds.south, bounds.north].every(lat => covers(area, lng, lat)))) {
+      throw new Error("Orienteringskortet dækker ikke hele udskriften. Vælg et mindre udsnit eller et andet basiskort.");
+    }
+  }
 
   const maxSize = getMaxCanvasSize();
   if (Math.max(canvasWidth, canvasHeight) > maxSize) {
@@ -235,6 +244,10 @@ export async function renderMapToImage({
         map.addSource(id, rasterSourceSpec(cfg));
         map.addLayer({ id: `${id}-layer`, type: "raster", source: id });
       }
+    } else if (baseLayer === "okort") {
+      ensurePmtilesProtocol();
+      map.addSource("base-okort", { type: "raster", url: OKORT_URL, tileSize: 256 });
+      map.addLayer({ id: "base-okort-layer", type: "raster", source: "base-okort" });
     } else if (rasterSource) {
       map.addSource(`base-${baseLayer}`, rasterSourceSpec(rasterSource));
       map.addLayer({ id: `base-${baseLayer}-layer`, type: "raster", source: `base-${baseLayer}` });
@@ -349,6 +362,7 @@ export async function renderMapToImage({
     // Wait for all tiles (including raster overlays) to load
     const tileMap = map;
     const vectorSources = activeOverlays.filter((o) => OVERLAY_SOURCES[o.id].vector).map((o) => `${o.id}-overlay`);
+    if (baseLayer === "okort") vectorSources.push("base-okort");
     await timed("tiles", async () => {
       // A GeoJSON source has no tiles until its file has arrived, so the tile
       // check alone would pass before the wrecks or lake depths are drawn.

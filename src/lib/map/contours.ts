@@ -29,7 +29,11 @@ export function ensurePmtilesProtocol(): void {
     try {
       return await protocol.tile(params, abort);
     } catch (err) {
-      if (!abort.signal.aborted) protocol.tiles.delete(CONTOURS_URL);
+      if (!abort.signal.aborted) {
+        for (const url of protocol.tiles.keys()) {
+          if (params.url.startsWith(`pmtiles://${url}`)) protocol.tiles.delete(url);
+        }
+      }
       throw err;
     }
   });

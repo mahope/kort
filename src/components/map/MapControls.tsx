@@ -1,5 +1,8 @@
 "use client";
 
+import { useOkort } from "@/lib/hooks/useOkort";
+import { OkortLegend } from "@/components/map/OkortLegend";
+
 import { useState, useRef, useEffect } from "react";
 import { useMapStore } from "@/stores/mapStore";
 import { MAP_STYLES } from "@/lib/map/styles";
@@ -23,6 +26,7 @@ export function MapControls() {
   const baseLayer = useMapStore((s) => s.baseLayer);
   const setBaseLayer = useMapStore((s) => s.setBaseLayer);
   const region = useMapRegion();
+  const { available } = useOkort();
   const overlays = useMapStore((s) => s.overlays);
   const toggleOverlay = useMapStore((s) => s.toggleOverlay);
   const setOverlayOpacity = useMapStore((s) => s.setOverlayOpacity);
@@ -60,7 +64,7 @@ export function MapControls() {
           <div className="mb-3">
             <h2 id="map-baseLayer-label" className="text-xs font-semibold text-text-secondary mb-2">Basiskort</h2>
             <div role="radiogroup" aria-labelledby="map-baseLayer-label" className="space-y-1">
-              {baseLayerOptions(region).map((layer) => (
+              {baseLayerOptions(region, available).map((layer) => (
                 <div key={layer.value}>
                   <label className="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11">
                     <input
@@ -72,6 +76,7 @@ export function MapControls() {
                     />
                     <span className="text-sm">{layer.label}</span>
                   </label>
+                  {layer.value === "okort" && baseLayer === "okort" && <OkortLegend />}
                   {layer.hasStyles && baseLayer === layer.value && (
                     <div className="ml-6 mt-1 flex gap-1 flex-wrap">
                       {STYLE_KEYS.map((key) => (
