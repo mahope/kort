@@ -17,8 +17,8 @@ import {
   confirmReason,
   MAX_TILE_COUNT,
 } from "@/lib/offline/tiles";
-import { dropEvictedAreas, savedChart, updateSavedCharts, urlsOnlyIn } from "@/lib/offline/areas";
-import { deleteTiles, downloadTiles, type DownloadProgress } from "@/lib/offline/download";
+import { CHART_KEY, dropEvictedAreas, removeOfflineArea, saveOfflineArea, savedChart, updateSavedCharts } from "@/lib/offline/areas";
+import { downloadTiles, type DownloadProgress } from "@/lib/offline/download";
 import { SOEKORT_URL } from "@/lib/map/soekortStyle";
 import { soekortOffline, usesNordicTopo } from "@/lib/map/sources";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
@@ -43,8 +43,6 @@ export function OfflinePanel() {
   const overlays = useMapStore((s) => s.overlays);
   const frameBounds = usePrintStore((s) => s.frameBounds);
   const areas = useOfflineStore((s) => s.areas);
-  const addArea = useOfflineStore((s) => s.addArea);
-  const removeArea = useOfflineStore((s) => s.removeArea);
   const addToast = useUiStore((s) => s.addToast);
 
   const [phase, setPhase] = useState<Phase>("idle");
@@ -82,7 +80,7 @@ export function OfflinePanel() {
   );
   const outdated = areas.some((area) => {
     const url = savedChart(area);
-    return url && url !== SOEKORT_URL;
+    return url && url !== CHART_KEY;
   });
   const hasArchive = layerIds.includes("soekort") || outdated;
   const [fileBytes, setFileBytes] = useState<number | null>(null);
@@ -140,36 +138,12 @@ export function OfflinePanel() {
           { cancelled: () => cancelledRef.current, paused: () => pausedRef.current },
           setProgress
         );
-      // One download at a time across tabs keeps us within 6 requests in flight.
-      const res = navigator.locks
-        ? await navigator.locks.request("offline-download", run)
-        : await run();
+      const res = await saveOfflineArea({ bounds: frameBounds, layerIds }, run);
       if (res.cancelled) {
-        const draft: OfflineArea = {
-          id: "",
-          createdAt: 0,
-          bounds: frameBounds,
-          layerIds,
-          soekortUrl: layerIds.includes("soekort") ? SOEKORT_URL : undefined,
-          tileCount: 0,
-          bytes: 0,
-        };
-        const removable = new Set(urlsOnlyIn(draft, useOfflineStore.getState().areas));
-        await deleteTiles(res.storedUrls.filter((u) => removable.has(u)));
         addToast("info", "Hentningen blev afbrudt, og de hentede fliser er fjernet");
       } else if (res.done === 0) {
         addToast("error", "Ingen fliser kunne hentes. Tjek forbindelsen og prøv igen");
       } else {
-        addArea({
-          id: `${Date.now()}`,
-          createdAt: Date.now(),
-          bounds: frameBounds,
-          layerIds,
-          soekortUrl: layerIds.includes("soekort") ? SOEKORT_URL : undefined,
-          tileCount: res.done,
-          bytes: res.bytes,
-          failedCount: res.failed,
-        });
         addToast(
           res.failed > 0 ? "error" : "success",
           res.rateLimited
@@ -191,8 +165,7 @@ export function OfflinePanel() {
   const update = async () => {
     setUpdating(true);
     try {
-      if (navigator.locks) await navigator.locks.request("offline-download", updateSavedCharts);
-      else await updateSavedCharts();
+      await updateSavedCharts();
       addToast("success", "Søkortet er opdateret for alle gemte områder");
     } catch (err) {
       addToast("error", (err as Error).message);
@@ -202,10 +175,8 @@ export function OfflinePanel() {
   };
 
   const remove = async (area: OfflineArea) => {
-    const others = areas.filter((a) => a.id !== area.id);
     try {
-      await deleteTiles(urlsOnlyIn(area, others));
-      removeArea(area.id);
+      await removeOfflineArea(area.id);
     } catch (err) {
       addToast("error", `Kunne ikke slette området: ${(err as Error).message}`);
     }

@@ -207,6 +207,9 @@ src/
   answers the map's range requests from it. Saved areas retain their archive URL
   (v1 for older entries). After a version change, use *Opdater søkort* in the
   offline panel to replace the shared archive without downloading base tiles again.
+  Saves, deletions, eviction checks and upgrades reload the stored list under a
+  shared Web Lock where supported. Areas store token-free archive keys and track
+  whether the download included the chart so upgrades can repair partial saves.
   PDF sheets and overviews use their own zoom and visible sources for the depth
   scale, with separate keys for EMODnet and Danish data on mixed sheets.
   Credits and their links sit in the side margins. See the [phase 3 comparison](docs/research/2026-12-soekort-fase3.md)
