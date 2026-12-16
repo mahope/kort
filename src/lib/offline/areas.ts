@@ -1,5 +1,7 @@
 import { useOfflineStore, type OfflineArea } from "@/stores/offlineStore";
-import { migrateLegacyTileKeys } from "./legacyKeys";
+import { depthArchive, SOEKORT_URL } from "@/lib/map/soekortStyle";
+import { deleteTiles, downloadTiles } from "./download";
+import { legacyOutsideTileUrls, migrateLegacyTileKeys } from "./legacyKeys";
 import { areaTileUrls, offlineCacheKey } from "./tiles";
 
 /**
@@ -8,6 +10,51 @@ import { areaTileUrls, offlineCacheKey } from "./tiles";
  * activate, so the token-keyed v1 entries do not linger as orphans.
  */
 export const OFFLINE_CACHE_NAME = "topoprint-offline-v2";
+
+export function savedChart(area: OfflineArea) {
+  return area.layerIds.includes("soekort") ? area.soekortUrl ?? depthArchive().url : undefined;
+}
+
+function savedUrls(area: OfflineArea) {
+  const urls = areaTileUrls(area.bounds, area.layerIds.filter((id) => id !== "soekort"));
+  const chart = savedChart(area);
+  if (chart) urls.push(chart);
+  return urls;
+}
+
+/** Keep files shared by other areas, including older archive versions. */
+export function urlsOnlyIn(area: OfflineArea, others: OfflineArea[]): string[] {
+  const urls = (a: OfflineArea) => [...savedUrls(a), ...legacyOutsideTileUrls(a)];
+  const keep = new Set(others.flatMap(urls));
+  return urls(area).filter((u) => !keep.has(u));
+}
+
+/** Switch all references to the shared file only after the worker stored its replacement. */
+export async function updateSavedCharts() {
+  const cache = await caches.open(OFFLINE_CACHE_NAME);
+  const old = new Set(useOfflineStore.getState().areas.map(savedChart).filter((u): u is string => !!u && u !== SOEKORT_URL));
+  if (!old.size) return;
+  const sizes = new Map<string, number>();
+  for (const url of old) {
+    const response = await cache.match(offlineCacheKey(url));
+    sizes.set(url, response ? (await response.blob()).size : 0);
+  }
+  const result = await downloadTiles([SOEKORT_URL], { cancelled: () => false, paused: () => false }, () => {});
+  if (!result.storedUrls.includes(SOEKORT_URL)) throw new Error("Hentningen mislykkedes. Prøv igen, når du har net og ledig plads.");
+  useOfflineStore.setState(({ areas }) => ({
+    areas: areas.map((area) => {
+      const url = savedChart(area);
+      if (!url || !old.has(url)) return area;
+      const previous = sizes.get(url) ?? 0;
+      return {
+        ...area,
+        soekortUrl: SOEKORT_URL,
+        bytes: Math.max(0, area.bytes - previous) + result.bytes,
+      };
+    }),
+  }));
+  await deleteTiles([...old]);
+}
 
 /**
  * Ids of saved areas whose tiles the browser has evicted or cleared: none of
@@ -22,7 +69,7 @@ export async function findMissingAreas(
   const present = new Set((await cache.keys()).map((r) => r.url));
   const missing: string[] = [];
   for (const area of areas) {
-    const urls = areaTileUrls(area.bounds, area.layerIds);
+    const urls = savedUrls(area);
     if (urls.length === 0) continue;
     if (!urls.some((u) => present.has(offlineCacheKey(u)))) missing.push(area.id);
   }

@@ -8,7 +8,6 @@ import { useUiStore } from "@/stores/uiStore";
 import {
   archiveSize,
   areaTilePlan,
-  areaTileUrls,
   checkStart,
   formatBytes,
   isBaseLayerSaveable,
@@ -18,11 +17,10 @@ import {
   confirmReason,
   MAX_TILE_COUNT,
 } from "@/lib/offline/tiles";
-import { dropEvictedAreas } from "@/lib/offline/areas";
-import { legacyOutsideTileUrls } from "@/lib/offline/legacyKeys";
+import { dropEvictedAreas, savedChart, updateSavedCharts, urlsOnlyIn } from "@/lib/offline/areas";
 import { deleteTiles, downloadTiles, type DownloadProgress } from "@/lib/offline/download";
 import { SOEKORT_URL } from "@/lib/map/soekortStyle";
-import { usesNordicTopo } from "@/lib/map/sources";
+import { soekortOffline, usesNordicTopo } from "@/lib/map/sources";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 
 const LAYER_LABELS: Record<string, string> = {
@@ -39,14 +37,6 @@ const LAYER_LABELS: Record<string, string> = {
 };
 
 type Phase = "idle" | "running" | "paused";
-
-/** Urls used by other saved areas must survive when one area is removed. */
-function urlsOnlyIn(area: OfflineArea, others: OfflineArea[]): string[] {
-  // Also the old keys of tiles outside the current bounds, which no current url reaches.
-  const urls = (a: OfflineArea) => [...areaTileUrls(a.bounds, a.layerIds), ...legacyOutsideTileUrls(a)];
-  const keep = new Set(others.flatMap(urls));
-  return urls(area).filter((u) => !keep.has(u));
-}
 
 export function OfflinePanel() {
   const baseLayer = useMapStore((s) => s.baseLayer);
@@ -90,7 +80,11 @@ export function OfflinePanel() {
     () => offlineLayerIds(baseLayer, overlays).filter((id) => !(nordic && id === baseLayer)),
     [baseLayer, overlays, nordic]
   );
-  const hasArchive = layerIds.includes("soekort");
+  const outdated = areas.some((area) => {
+    const url = savedChart(area);
+    return url && url !== SOEKORT_URL;
+  });
+  const hasArchive = layerIds.includes("soekort") || outdated;
   const [fileBytes, setFileBytes] = useState<number | null>(null);
   useEffect(() => {
     if (!hasArchive) return;
@@ -100,7 +94,7 @@ export function OfflinePanel() {
     });
     return () => controller.abort();
   }, [hasArchive]);
-  const unknownSize = hasArchive && fileBytes === null;
+  const unknownSize = layerIds.includes("soekort") && fileBytes === null;
   const { urls, bytes: estimated } = useMemo(
     () => (frameBounds ? areaTilePlan(frameBounds, layerIds, fileBytes ?? 0) : { urls: [], bytes: 0 }),
     [frameBounds, layerIds, fileBytes]
@@ -156,6 +150,7 @@ export function OfflinePanel() {
           createdAt: 0,
           bounds: frameBounds,
           layerIds,
+          soekortUrl: layerIds.includes("soekort") ? SOEKORT_URL : undefined,
           tileCount: 0,
           bytes: 0,
         };
@@ -170,6 +165,7 @@ export function OfflinePanel() {
           createdAt: Date.now(),
           bounds: frameBounds,
           layerIds,
+          soekortUrl: layerIds.includes("soekort") ? SOEKORT_URL : undefined,
           tileCount: res.done,
           bytes: res.bytes,
           failedCount: res.failed,
@@ -188,6 +184,20 @@ export function OfflinePanel() {
     } finally {
       setPhase("idle");
       setProgress(null);
+    }
+  };
+
+  const [updating, setUpdating] = useState(false);
+  const update = async () => {
+    setUpdating(true);
+    try {
+      if (navigator.locks) await navigator.locks.request("offline-download", updateSavedCharts);
+      else await updateSavedCharts();
+      addToast("success", "Søkortet er opdateret for alle gemte områder");
+    } catch (err) {
+      addToast("error", (err as Error).message);
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -268,7 +278,7 @@ export function OfflinePanel() {
       {phase === "idle" ? (
         <button
           type="button"
-          disabled={!canStart}
+          disabled={!canStart || updating}
           onClick={start}
           className="px-3 py-1.5 rounded text-xs bg-primary text-on-primary hover:bg-primary-hover transition-colors disabled:opacity-50 pointer-coarse:min-h-11"
         >
@@ -311,6 +321,18 @@ export function OfflinePanel() {
         </div>
       )}
 
+      {outdated && (
+        <div className="space-y-2 text-xs">
+          <p>Gamle søkort skal opdateres, før du kan se dybderne offline. Opdateringen gælder alle gemte områder.</p>
+          {soekortOffline(SOEKORT_URL).offlineFile && (
+            <button type="button" onClick={update} disabled={!supported || updating || phase !== "idle"}
+              className="px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-50 pointer-coarse:min-h-11">
+              {updating ? "Henter søkort…" : `Opdater søkort (${fileBytes ? formatBytes(fileBytes) : "ukendt størrelse"})`}
+            </button>
+          )}
+        </div>
+      )}
+
       {areas.length > 0 && (
         <ul className="space-y-1" aria-label="Gemte områder">
           {areas.map((a) => (
@@ -321,14 +343,14 @@ export function OfflinePanel() {
                 {a.layerIds.map((id) => LAYER_LABELS[id] ?? id).join(", ")}
                 <span className="text-text-muted">
                   {" · "}
-                  {a.tileCount.toLocaleString("da-DK")} fliser, {formatBytes(a.bytes)}
+                  {a.tileCount === 1 ? "1 fil" : `${a.tileCount.toLocaleString("da-DK")} fliser`}, {formatBytes(a.bytes)}
                   {a.failedCount ? ` · ${a.failedCount.toLocaleString("da-DK")} mangler` : ""}
                 </span>
               </span>
               <button
                 type="button"
                 onClick={() => remove(a)}
-                disabled={phase !== "idle"}
+                disabled={phase !== "idle" || updating}
                 className="px-2 py-1 rounded border border-border hover:border-text-muted transition-colors disabled:opacity-50 pointer-coarse:min-h-11"
               >
                 Slet

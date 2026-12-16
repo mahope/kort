@@ -136,7 +136,7 @@ describe("søkort style", () => {
 
   it("has no insertion points without a skærmkort, and then leaves the bands out", () => {
     expect(soekortAnchors([{ id: "background", type: "background" }])).toBeNull();
-    const layers = soekortLayersWithAnchors("d", null);
+    const layers = soekortLayersWithAnchors("d", null, { clipped: false });
     expect(layers.length).toBeGreaterThan(0);
     expect(layers.some(({ layer }) => layer.type === "fill")).toBe(false);
     expect(layers.every(({ beforeId }) => beforeId === undefined)).toBe(true);

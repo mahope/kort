@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { DDM_TERMS_PAGE_URL, DDM_TERMS_URL, NAVIGATION_WARNING, OVERLAY_LABELS, OVERLAY_SOURCES, REPLACED_BY_SOEKORT, SEA_OVERLAYS, kdsPrintCredit, layerMinzoom, sourceZoomLimit } from "../sources";
 import { offlineLayerIds } from "@/lib/offline/tiles";
 import { upstreamTileUrl } from "@/lib/tiles/upstream";
@@ -98,6 +98,30 @@ describe("overlay layers", () => {
 describe("PDF credits", () => {
   const initial = useMapStore.getState();
   afterEach(() => useMapStore.setState({ baseLayer: initial.baseLayer, overlays: initial.overlays }));
+
+  it("reserves the printed Kartverket column even without overlays", () => {
+    useMapStore.setState({ baseLayer: "dtk25", overlays: [] });
+    const pdf = new jsPDF();
+    const layout = calculatePdfLayout("A4", "portrait");
+    const text = vi.spyOn(pdf, "text");
+    expect(drawThirdPartyCredits(pdf, layout, {
+      region: "nordic", bounds: { west: 5.2, east: 5.4, south: 60.3, north: 60.5 },
+    })).toEqual({ left: 1, right: 4.3 });
+    expect(text.mock.calls[0][0]).toContain("Kartverket");
+  });
+
+  it("links only the printed Dybdemodel and /kilder spans on a shared line", () => {
+    useMapStore.setState({ baseLayer: "none", overlays: initial.overlays.map((o) => ({ ...o, enabled: o.id === "soekort" })) });
+    const pdf = new jsPDF();
+    const link = vi.spyOn(pdf, "link");
+    drawThirdPartyCredits(pdf, calculatePdfLayout("A4", "portrait"), undefined, new Set(["ddm"]));
+    expect(link.mock.calls).toHaveLength(2);
+    const [terms, sources] = link.mock.calls;
+    expect(terms[4].url).toBe(DDM_TERMS_PAGE_URL);
+    expect(sources[4].url).toMatch(/\/kilder$/);
+    expect(terms[0]).toBe(sources[0]);
+    expect(terms[1] + terms[3]).toBeLessThan(sources[1]);
+  });
 
   it("is empty for Klimadatastyrelsen-only maps", () => {
     expect(thirdPartyCredits()).toEqual({ credits: [], notForNavigation: false });

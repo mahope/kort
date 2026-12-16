@@ -7,6 +7,18 @@ map. The old source box covered part of the upper left corner. The new warning
 and credits run down the sides, with the colour key above the map. This leaves
 more space for the map but the rotated credits are small on A4.
 
+## Review checks
+
+At 1:500,000 off Anholt, the [printed key](../screenshots/soekort-fase3/kattegat-legende.webp)
+shows the darkest blue as 0–2 m for DDM and 0–10 m for EMODnet.
+A two-sheet print at 1:250,000 showed those same ranges on the overview,
+then 0–1 m for DDM on both sheets and 0–5 m for EMODnet on the eastern sheet.
+
+The [offline panel](../screenshots/soekort-fase3/offline-opdatering.webp)
+keeps areas saved with v1. In a local browser test a failed update left the
+old cache entry in place. Retrying with the local v2 file replaced it, and
+deleting the last area removed the file.
+
 ## Screen and print comparisons
 
 The first link in each row is the earlier review's A4 page. The new pairs

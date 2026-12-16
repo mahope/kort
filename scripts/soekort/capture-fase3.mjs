@@ -61,20 +61,33 @@ try {
       const page = await ctx.newPage();
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.name));
-      page.on("response", (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+      const failed = new Map();
+      page.on("response", (r) => {
+        const key = [r.request().method(), r.url(), r.request().headers().range].join(" ");
+        if (r.status() >= 400) failed.set(key, `${r.status()} ${new URL(r.url()).pathname}`);
+        else if (r.ok()) failed.delete(key);
+      });
+      const checkCapture = () => {
+        const unresolved = [...errors, ...failed.values()];
+        if (unresolved.length) throw new Error(`${name}: ${unresolved.slice(0, 3).join(", ")}`);
+      };
       await page.goto(`${origin}/?c=${lat},${lng},${zoom.toFixed(2)}&l=${base}&s=${scale}&f=A4&o=p&d=300&ov=sk-100,sm-100`);
       await page.getByTestId("sea-badge").waitFor();
       await page.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
       await page.waitForTimeout(2000);
       if (!ranges) throw new Error("No local archive ranges requested");
-      await writeFile(join(out, name + "-skaerm.webp"), await sharp(await page.screenshot()).webp({ quality: 90 }).toBuffer());
+      const screen = await sharp(await page.screenshot()).webp({ quality: 90 }).toBuffer();
+      checkCapture();
       const download = page.waitForEvent("download", { timeout: 120000 });
       await page.getByRole("button", { name: /Download PDF/ }).first().click();
-      await (await download).saveAs(join(work, "pdf", name + ".pdf"));
+      const pdf = await download;
+      checkCapture();
+      await pdf.saveAs(join(work, "pdf", name + ".pdf"));
       const png = execFileSync("docker", ["run", "--rm", "-v", `${work}/pdf:/pdf:ro`, "kort-ddm",
         "pdftoppm", "-singlefile", "-r", "300", "-png", `/pdf/${name}.pdf`], { maxBuffer: 45000000 });
+      await writeFile(join(out, name + "-skaerm.webp"), screen);
       await writeFile(join(out, name + "-a4-300dpi.webp"), await sharp(png).webp({ quality: 90 }).toBuffer());
-      console.log(name, ranges, "ranges", errors.slice(0, 3));
+      console.log(name, ranges, "ranges");
       await ctx.close();
     }
   }

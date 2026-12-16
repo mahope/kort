@@ -27,6 +27,7 @@ import {
   DEFAULT_SOEKORT_VARIANT,
   SOEKORT_URL,
   soekortAnchors,
+  depthZoomOffset,
   soekortLayersWithAnchors,
   type SoekortVariant,
 } from "@/lib/map/soekortStyle";
@@ -141,7 +142,7 @@ interface RenderOptions {
   region?: MapRegion;
   soekortVariant?: SoekortVariant;
   /** Called with the `src` values (ddm, emodnet, novana) the søkort tiles of this print hold, for the credits. */
-  onSoekortSources?: (sources: Set<string>) => void;
+  onSoekortSources?: (sources: Set<string>, screenZoom: number) => void;
 }
 
 /** Renders the map at target resolution and returns it as JPEG bytes. */
@@ -420,7 +421,7 @@ export async function renderMapToImage({
     }
 
     if (onSoekortSources && soekortOn) {
-      onSoekortSources(soekortSourcesIn(map, soekortLayerIds));
+      onSoekortSources(soekortSourcesIn(map, soekortLayerIds), map.getZoom() - depthZoomOffset(pxPerMm));
     }
 
     // WebGL silently clamps oversized canvases; never deliver a downscaled map.

@@ -112,6 +112,20 @@ describe("PDF grid labels", () => {
     if (horizontal) expect(labels[1][1]).toBeGreaterThan((offsets[1] + offsets[2]) / 2);
   });
 
+  it("keeps a full coordinate inside the space left by the right credit column", () => {
+    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const ends: number[] = [];
+    vi.spyOn(pdf, "text").mockImplementation((label, x) => {
+      ends.push(x + pdf.getTextWidth(String(label)));
+      return pdf;
+    });
+    drawGridLabels(pdf, { toMm: (x, y) => ({ x, y }) }, rect, 10, [
+      { axis: "N", value: 6251000, zone: 32, cls: "major", coords: [[190, 80], [210, 80]] },
+    ], { system: "utm", labelFormat: "full" }, { left: 1, right: 4.3 });
+    expect(ends.length).toBeGreaterThan(0);
+    expect(Math.max(...ends)).toBeCloseTo(210 - 4.3);
+  });
+
   it("labels a diagonal line once where it meets a shared corner", () => {
     const pdf = new jsPDF({ unit: "mm", format: "a4" });
     const text = vi.spyOn(pdf, "text");

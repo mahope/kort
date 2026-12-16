@@ -204,8 +204,12 @@ src/
   except under vector land. Old links to the depth layers it replaces
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
   saved offline: the service worker stores the whole file (sized via HEAD) and
-  answers the map's range requests from it. Chart PDFs show the depth scale in
-  the top margin and credits on the sides. See the [phase 3 comparison](docs/research/2026-12-soekort-fase3.md)
+  answers the map's range requests from it. Saved areas retain their archive URL
+  (v1 for older entries). After a version change, use *Opdater søkort* in the
+  offline panel to replace the shared archive without downloading base tiles again.
+  PDF sheets and overviews use their own zoom and visible sources for the depth
+  scale, with separate keys for EMODnet and Danish data on mixed sheets.
+  Credits and their links sit in the side margins. See the [phase 3 comparison](docs/research/2026-12-soekort-fase3.md)
   for coverage gaps and examples on both topographic and blank bases.
   The optional [orienteering pilot](scripts/okort/README.md) uses
   `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS

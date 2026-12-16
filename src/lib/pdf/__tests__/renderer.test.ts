@@ -41,6 +41,7 @@ function fakeGl() {
 }
 
 class FakeMap {
+  getZoom() { return 11; }
   handlers: Record<string, Handler[]> = {};
   loadedTiles = false;
   style = {
@@ -115,6 +116,7 @@ vi.mock("../limits", async (orig) => ({
 
 import { groundExtentToBounds } from "@/lib/geo/calculations";
 import { calculatePdfLayout } from "../layout";
+import { SOEKORT_CLIPPED, SOEKORT_URL } from "@/lib/map/soekortStyle";
 import { OKORT_URL } from "@/lib/map/okort";
 
 vi.mock("@/lib/map/okort", async (orig) => ({
@@ -208,20 +210,27 @@ describe("renderMapToImage søkort", () => {
     expect(await run({ ...base, baseLayer: "skaermkort", style: "klassisk", overlays })).toHaveProperty("v");
     const [id, spec] = addSource.mock.calls.find(([sid]) => sid === "soekort-overlay")!;
     expect(id).toBe("soekort-overlay");
-    expect(spec).toEqual({ type: "vector", url: "pmtiles://https://tiles.mahoje.dk/soekort.pmtiles" });
+    expect(spec).toEqual({ type: "vector", url: `pmtiles://${SOEKORT_URL}` });
     const before = Object.fromEntries(ctl.added);
     expect(before["soekort-overlay-areas-sea-z5"]).toBe("linje_færgerute");
     expect(before["soekort-overlay-areas-lake-z9"]).toBe("veje");
     expect(before["soekort-overlay-soundings-z12"]).toBe("tekst_by");
   });
 
-  it("draws only lines and numbers, on top, over a raster base map", async () => {
+  it("draws bands over raster only with a clipped archive", async () => {
     ctl.styleLayers = [{ id: "background", type: "background" }];
     expect(await run({ ...base, baseLayer: "dtk25", overlays })).toHaveProperty("v");
     const ids = ctl.added.filter(([lid]) => lid.startsWith("soekort-"));
     expect(ids.length).toBeGreaterThan(0);
-    expect(ids.some(([lid]) => lid.includes("-areas-"))).toBe(false);
+    expect(ids.some(([lid]) => lid.includes("-areas-"))).toBe(SOEKORT_CLIPPED);
     expect(ids.every(([, b]) => b === undefined)).toBe(true);
+  });
+
+  it.each([100, 300])("reports screen-equivalent zoom at %i dpi for the legend", async (dpi) => {
+    const report = vi.fn();
+    const result = await run({ ...base, overlays, pxPerMm: dpi / 25.4, onSoekortSources: report });
+    expect(result).toHaveProperty("v");
+    expect(report.mock.calls[0][1]).toBeCloseTo(11 - Math.log2(dpi / 96));
   });
 
   it("reports which depth sources the print draws, for the credits", async () => {
@@ -233,12 +242,12 @@ describe("renderMapToImage søkort", () => {
   });
 
   it("does not credit a source only in layers the style leaves out", async () => {
-    // Over DTK25 the bands are not drawn, so a lake band in the tiles shows nothing.
+    // Only the clipped archive can show lake bands above DTK25.
     ctl.styleLayers = [{ id: "background", type: "background" }];
     ctl.depthDrawn = [["-major-", "ddm"], ["-areas-lake-", "novana"]];
     let found: Set<string> | undefined;
     await run({ ...base, baseLayer: "dtk25", overlays, onSoekortSources: (s: Set<string>) => (found = s) } as typeof base);
-    expect(found).toEqual(new Set(["ddm"]));
+    expect(found).toEqual(new Set(SOEKORT_CLIPPED ? ["ddm", "novana"] : ["ddm"]));
   });
 
   it("credits no depth source when Søkort is at 0 %", async () => {

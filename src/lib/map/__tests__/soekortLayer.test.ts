@@ -18,6 +18,30 @@ import { archiveSize, areaTilePlan, layerTileUrl, offlineLayerIds } from "@/lib/
 import { DATA_SOURCES } from "@/constants/dataSources";
 import { useMapStore } from "@/stores/mapStore";
 
+const archive = process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort.pmtiles";
+const coast = archive.endsWith("/soekort-v2.pmtiles") ? ["Kyst og søer © OpenStreetMap-bidragydere (ODbL)"] : [];
+
+describe.each([
+  ["soekort.pmtiles", false],
+  ["soekort-v2.pmtiles", true],
+] as const)("archive %s", (file, clipped) => {
+  it("uses the configured file for offline saving, attribution and raster fills", async () => {
+    const url = "https://tiles.mahoje.dk/" + file;
+    vi.stubEnv("NEXT_PUBLIC_SOEKORT_URL", url);
+    vi.resetModules();
+    try {
+      const sources = await import("../sources");
+      const style = await import("../soekortStyle");
+      expect(sources.OVERLAY_SOURCES.soekort.offlineFile?.url).toBe(url);
+      expect(sources.soekortCredits(new Set(["ddm"])).join(" ").includes("Kyst og søer")).toBe(clipped);
+      expect(style.soekortLayersWithAnchors("d", null).some(({ layer }) => layer.type === "fill")).toBe(clipped);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+});
+
 describe("søkort layer", () => {
   it("credits Dybdemodellen with the download date, not the WMS, plus the terms and not for navigation", () => {
     const ddm = SOEKORT_CREDITS.ddm;
@@ -37,12 +61,12 @@ describe("søkort layer", () => {
   });
 
   it("prints only the credits of the sources in the frame", () => {
-    expect(soekortCredits(new Set(["ddm"]))).toEqual([SOEKORT_CREDITS.ddm]);
+    expect(soekortCredits(new Set(["ddm"]))).toEqual([SOEKORT_CREDITS.ddm, ...coast]);
     expect(soekortCredits(new Set(["novana"]))[0]).toMatch(/NOVANA.*vilkår for brug af danske offentlige data/);
-    expect(soekortCredits(new Set(["emodnet", "ddm"]))).toEqual([SOEKORT_CREDITS.ddm, SOEKORT_CREDITS.emodnet]);
+    expect(soekortCredits(new Set(["emodnet", "ddm"]))).toEqual([SOEKORT_CREDITS.ddm, SOEKORT_CREDITS.emodnet, ...coast]);
     expect(soekortCredits(new Set())).toEqual([]);
     // Unknown (nothing reported): all three.
-    expect(soekortCredits()).toHaveLength(3);
+    expect(soekortCredits()).toHaveLength(3 + coast.length);
   });
 
   it("lists the depth tiles on /kilder with the download date", () => {
@@ -63,7 +87,7 @@ describe("søkort in the PDF credit box", () => {
     useMapStore.setState({ overlays: only("soekort") });
     const c = thirdPartyCredits(undefined, new Set(["novana"]));
     expect(c.notForNavigation).toBe(true);
-    expect(c.credits).toEqual([SOEKORT_CREDITS.novana]);
+    expect(c.credits).toEqual([SOEKORT_CREDITS.novana, ...coast]);
   });
 
   it("still says not for navigation when the frame holds no depth data", () => {
@@ -177,7 +201,7 @@ describe("saving the søkort offline", () => {
     expect(ids).toEqual(["dtk25", "soekort"]);
     const withFile = areaTilePlan(mols, [...ids, "soekort"], 12345678);
     const without = areaTilePlan(mols, ["dtk25"]);
-    expect(withFile.urls.filter((u) => u.endsWith(".pmtiles"))).toEqual(["https://tiles.mahoje.dk/soekort.pmtiles"]);
+    expect(withFile.urls.filter((u) => u.endsWith(".pmtiles"))).toEqual([archive]);
     expect(withFile.urls.length).toBe(without.urls.length + 1);
     expect(withFile.bytes - without.bytes).toBe(12345678);
     expect(layerTileUrl("soekort", { z: 14, x: 8672, y: 5084 })).toBeNull();

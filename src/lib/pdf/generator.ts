@@ -149,6 +149,7 @@ export async function generatePdf({
   const region = mapRegionForBounds(bounds);
   // The søkort sources in the frame, from the rendered tiles (see thirdPartyCredits).
   let depthSources: Set<string> | undefined;
+  let depthZoom: number | undefined;
 
   // Render map at target resolution (returns JPEG bytes)
   onProgress?.({ stage: "render", tilesLoaded: 0, tilesTotal: 0 });
@@ -166,7 +167,7 @@ export async function generatePdf({
     bearing,
     region,
     soekortVariant: mapState.soekortVariant,
-    onSoekortSources: (found) => (depthSources = found),
+    onSoekortSources: (found, zoom) => { depthSources = found; depthZoom = zoom; },
   }));
 
   onProgress?.({ stage: "assemble", tilesLoaded: 0, tilesTotal: 0 });
@@ -185,12 +186,15 @@ export async function generatePdf({
     pdf.addImage(imgData, "JPEG", layout.marginMm, layout.marginMm, layout.mapWidthMm, layout.mapHeightMm)
   );
 
+  const where = { region, bounds };
+  const margins = drawThirdPartyCredits(pdf, layout, where, depthSources);
+
   // Draw UTM grid lines + margin labels if enabled
   await yieldToMain();
   let gridInfo: GridInfo | null = null;
   if (showUtmGrid) {
     const opts = gridOptionsFromStore((bounds.west + bounds.east) / 2, (bounds.north + bounds.south) / 2, bearing, region);
-    gridInfo = { ...gridInfoBase(opts, bounds), spacing: drawUtmGrid(pdf, layout, bounds, scale, opts) };
+    gridInfo = { ...gridInfoBase(opts, bounds), spacing: drawUtmGrid(pdf, layout, bounds, scale, opts, (draw) => draw(margins)) };
   }
 
   // Draw decorations
@@ -198,10 +202,8 @@ export async function generatePdf({
   if (printState.showScaleBar ?? (baseLayer !== "none")) drawScaleBar(pdf, layout, scale);
   if (printState.showNorthArrow ?? (baseLayer !== "none")) drawNorthArrow(pdf, layout, bearing);
   drawControlLine(pdf, layout);
-  const where = { region, bounds };
   drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, where));
-  drawDepthLegend(pdf, layout, legend, depthSources);
-  drawThirdPartyCredits(pdf, layout, where, depthSources);
+  drawDepthLegend(pdf, layout, legend, depthSources, depthZoom);
   drawDeclination(declinationDiagram, pdf, layout, bounds, gridInfo, bearing);
   if (lakeChartsOn(overlays)) await addLakeChartPages(pdf, layout, orientation, bounds);
 
@@ -353,7 +355,8 @@ function drawUtmGrid(
   layout: PdfLayout,
   bounds: PrintFrameBounds,
   scale: number,
-  opts: GridOptions
+  opts: GridOptions,
+  placeLabels: (draw: (margins: CreditMargins) => void) => void
 ): number | null {
   const { spacing } = resolvePrintSpacing(opts.spacing, scale);
   if (!spacing) return null;
@@ -405,7 +408,7 @@ function drawUtmGrid(
   pdf.setDrawColor(0, 0, 0);
 
   if (opts.showLabels) {
-    drawGridLabels(pdf, proj, { left, top, right, bottom }, layout.marginMm, lines, opts);
+    placeLabels((margins) => drawGridLabels(pdf, proj, { left, top, right, bottom }, layout.marginMm, lines, opts, margins));
   }
   return spacing;
 }
@@ -416,7 +419,8 @@ export function drawGridLabels(
   rect: { left: number; top: number; right: number; bottom: number },
   marginMm: number,
   lines: ZonedGridLine[],
-  opts: Pick<GridOptions, "system" | "labelFormat">
+  opts: Pick<GridOptions, "system" | "labelFormat">,
+  margins: CreditMargins = { left: 1, right: 1 }
 ) {
   pdf.setTextColor(0, 0, 0);
   pdf.setFont("helvetica", "bold");
@@ -467,10 +471,6 @@ export function drawGridLabels(
     { from: [rect.right, rect.top], to: [rect.right, rect.bottom], side: "right" },
   ] as const;
 
-  const extra = thirdPartyCredits();
-  const sideSpace = extra.credits.length || extra.notForNavigation
-    ? (extra.credits.join(" ").length > (rect.bottom - rect.top) || marginMm < 10 ? 6.5 : 4.3)
-    : 1;
   const cornerLabels = new Set<string>();
   for (const { from, to, side } of edges) {
     const horizontal = side === "top" || side === "bottom";
@@ -489,7 +489,7 @@ export function drawGridLabels(
       const { wp, wm } = measure(label, 1);
       const width = wp + wm;
       const labelHeight = !mgrs && label.prefix ? (LABEL_PT * 0.3 + PREFIX_PT * 0.72) * PT_TO_MM : height;
-      const scale = horizontal ? 1 : Math.min(1, (marginMm - 1 - sideSpace) / width);
+      const scale = horizontal ? 1 : Math.min(1, (marginMm - 1 - margins[side]) / width);
       const extent = (horizontal ? width : labelHeight) * scale;
       return { t, label, labelHeight, scale, extent };
     });
@@ -577,15 +577,18 @@ export function drawAttribution(
   });
 }
 
+type CreditMargins = { left: number; right: number };
+
 /** Outside the frame, leaving the top and bottom for the legend, grid and scale. */
 export function drawThirdPartyCredits(
   pdf: jsPDF,
   layout: PdfLayout,
   where?: PrintPlace,
   depthSources?: ReadonlySet<string>
-): void {
+): CreditMargins {
+  const margins = { left: 1, right: 1 };
   const { credits, notForNavigation } = thirdPartyCredits(where, depthSources);
-  if (!credits.length && !notForNavigation) return;
+  if (!credits.length && !notForNavigation) return margins;
   const link = `${getBrand().credit.short}/kilder`;
   const terms = `Vilkår: ${DDM_TERMS_PAGE_URL}`;
   const compact = credits.map((c) => {
@@ -611,15 +614,23 @@ export function drawThirdPartyCredits(
     const left = notForNavigation ? i === 0 || i === 3 : i >= 2;
     const inner = notForNavigation ? i >= 2 : i % 2 === 1;
     const inset = inner ? 6.3 : 4;
+    margins[left ? "left" : "right"] = inset + 0.3;
     const x = left ? inset : pageWidthMm - inset;
     const y = marginMm + (left ? mapHeightMm - 1 : 1);
     const warning = notForNavigation && i === 0;
     pdf.setFont("helvetica", warning ? "bold" : "normal");
     pdf.setFontSize(warning ? 6.5 : size);
     pdf.text(line, x, y, { angle: left ? 90 : -90 });
-    pdf.link(left ? x - 2 : x, marginMm, 2, mapHeightMm, { url: line.includes("Dybdemodel") ? DDM_TERMS_PAGE_URL : `https://${link}` });
+    for (const [label, url] of [["Dybdemodel", DDM_TERMS_PAGE_URL], [link, `https://${link}`]]) {
+      const start = line.indexOf(label);
+      if (start < 0) continue;
+      const offset = pdf.getTextWidth(line.slice(0, start));
+      const length = pdf.getTextWidth(label);
+      pdf.link(left ? x - 2 : x, left ? y - offset - length : y + offset, 2, length, { url });
+    }
   });
   pdf.setFont("helvetica", "normal");
+  return margins;
 }
 
 /** Where a print is: the source family and the area its credits are for. */
@@ -759,7 +770,14 @@ async function generateMultiPagePdf({
   let declinationDiagram: DeclinationDiagram | null = null;
   // The søkort sources on any sheet; the credit boxes are drawn once all sheets are rendered.
   let depthSources: Set<string> | undefined;
-  const addDepthSources = (found: Set<string>) => (depthSources = new Set([...(depthSources ?? []), ...found]));
+  let pageSources: Set<string> | undefined;
+  let pageZoom: number | undefined;
+  const addDepthSources = (found: Set<string>, zoom: number) => {
+    pageSources = found;
+    pageZoom = zoom;
+    depthSources = new Set([...(depthSources ?? []), ...found]);
+  };
+  let firstSheetLabels: ((margins: CreditMargins) => void) | undefined;
   const creditBoxes: { page: number; where: PrintPlace }[] = [];
   try {
     declinationDiagram = await loadDeclinationDiagram(printState.showDeclination ?? (baseLayer !== "none"));
@@ -800,7 +818,7 @@ async function generateMultiPagePdf({
       });
       const overviewPlace = { region, bounds: totalBounds };
       drawAttribution(pdf, layout, scale, null, "Oversigt, ikke i målestok", mapDataCredit(baseLayer, overviewPlace));
-      drawDepthLegend(pdf, layout, legend);
+      drawDepthLegend(pdf, layout, legend, pageSources, pageZoom);
       creditBoxes.push({ page: 1, where: overviewPlace });
     }
 
@@ -849,7 +867,12 @@ async function generateMultiPagePdf({
       let gridInfo: GridInfo | null = null;
       if (showUtmGrid) {
         const opts = gridOptionsFromStore((cell.bounds.west + cell.bounds.east) / 2, (cell.bounds.south + cell.bounds.north) / 2, bearing, region);
-        gridInfo = { ...gridInfoBase(opts, cell.bounds), spacing: drawUtmGrid(pdf, layout, cell.bounds, scale, opts) };
+        const spacing = drawUtmGrid(pdf, layout, cell.bounds, scale, opts, (draw) => {
+          // A1's credits depend on all sheets. Delay its labels until the columns are known.
+          if (i === 0) firstSheetLabels = draw;
+          else draw({ left: 1, right: 1 });
+        });
+        gridInfo = { ...gridInfoBase(opts, cell.bounds), spacing };
       }
       const neighbours = sheetNeighbours(cell, gridCols, gridRows);
       // After the grid, so the white box keeps grid lines off the hint.
@@ -863,7 +886,7 @@ async function generateMultiPagePdf({
 
       const sheetPlace = { region, bounds: cell.bounds };
       drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, sheetPlace));
-      drawDepthLegend(pdf, layout, legend);
+      drawDepthLegend(pdf, layout, legend, pageSources, pageZoom);
       // Once on the assembled map (sheet A1), not a white box on every sheet.
       // Its credits cover every sheet, since the box speaks for the whole map.
       if (i === 0) {
@@ -876,7 +899,8 @@ async function generateMultiPagePdf({
     const lastPage = pdf.getNumberOfPages();
     for (const box of creditBoxes) {
       pdf.setPage(box.page);
-      drawThirdPartyCredits(pdf, layout, box.where, depthSources);
+      const margins = drawThirdPartyCredits(pdf, layout, box.where, depthSources);
+      if (box.page === (withOverview ? 2 : 1)) firstSheetLabels?.(margins);
     }
     pdf.setPage(lastPage);
     if (lakeChartsOn(overlays)) {

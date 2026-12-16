@@ -57,7 +57,7 @@ export const DATA_TIERS: readonly DataTier[] = [
   { from: 12, ddm: [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 30, 50, 100, 200], lakes: true, soundings: true },
 ];
 // NOVANA lake data is the same in every tier that has lakes.
-const LAKE_LEVELS = [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200];
+export const LAKE_LEVELS = [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200];
 
 export type SoekortVariant = "klassisk" | "lavvande";
 
@@ -101,6 +101,14 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
     gridMinZoom: 11,
   },
 };
+
+export function depthBands(variant: SoekortVariant, levels: number[]) {
+  return SOEKORT_VARIANTS[variant].bands.filter(([from], i) => i === 0 || levels.includes(from));
+}
+
+export function depthZoomOffset(pxPerMm: number) {
+  return Math.log2(pxPerMm / SCREEN_PX_PER_MM);
+}
 
 /** Labels for the sidebar; the default comes first. */
 export const SOEKORT_VARIANT_LABELS: Record<SoekortVariant, string> = {
@@ -158,10 +166,10 @@ export function soekortLayers(
   // Millimetres on paper, but never below a readable pixel size on screen
   // (1.75 mm is only 6.6 px at 96 dpi; at 300 dpi it is 20.7 px and the floor never applies).
   const size = (millimetres: number, minPx: number) => Math.max(millimetres * mm, minPx);
-  const z = (screenZoom: number) => screenZoom + Math.log2(pxPerMm / SCREEN_PX_PER_MM);
+  const z = (screenZoom: number) => screenZoom + depthZoomOffset(pxPerMm);
   // Only the bands whose upper depths are levels of the tier; finer bands take the colour of the band around them.
   const bandFill = (levels: number[]): ExpressionSpecification | string => {
-    const shownBands = v.bands.filter(([from], i) => i === 0 || levels.includes(from));
+    const shownBands = depthBands(variant, levels);
     return shownBands.length > 1
       ? (["step", ["get", "d0"], shownBands[0][1], ...shownBands.slice(1).flat()] as ExpressionSpecification)
       : shownBands[0][1];

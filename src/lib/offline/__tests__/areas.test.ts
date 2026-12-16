@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { findMissingAreas, OFFLINE_CACHE_NAME } from "../areas";
+import { urlsOnlyIn, findMissingAreas, OFFLINE_CACHE_NAME } from "../areas";
 import { areaTileUrls, offlineCacheKey } from "../tiles";
 import type { OfflineArea } from "@/stores/offlineStore";
 
@@ -19,6 +19,18 @@ function cacheWith(keys: Set<string>) {
 }
 
 describe("findMissingAreas", () => {
+  it("keeps pre-versioned charts separate from v2 during eviction and deletion", async () => {
+    const v1 = "https://tiles.mahoje.dk/soekort.pmtiles";
+    const v2 = "https://tiles.mahoje.dk/soekort-v2.pmtiles";
+    const old = area("old", ["soekort"]);
+    const current = { ...area("new", ["soekort"]), soekortUrl: v2 };
+    expect(await findMissingAreas([old, current], cacheWith(new Set([v1])))).toEqual(["new"]);
+    expect(await findMissingAreas([old, current], cacheWith(new Set([v2])))).toEqual(["old"]);
+    expect(urlsOnlyIn(old, [current])).toEqual([v1]);
+    expect(urlsOnlyIn(current, [old])).toEqual([v2]);
+    expect(urlsOnlyIn(old, [area("mixed", ["dtk25", "soekort"])])).toEqual([]);
+  });
+
   it("flags an area whose tiles are all gone", async () => {
     expect(await findMissingAreas([area("a", ["dtk25"])], cacheWith(new Set()))).toEqual(["a"]);
   });
