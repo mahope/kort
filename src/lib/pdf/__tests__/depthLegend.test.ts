@@ -20,6 +20,13 @@ describe("depth legend", () => {
     expect(text.mock.calls.map(([label]) => label)).toContain(variant === "lavvande" ? "10+" : "20+");
   });
 
+  it("explains an empty lake frame instead of suggesting a measured depth", () => {
+    const pdf = new jsPDF();
+    const text = vi.spyOn(pdf, "text");
+    drawDepthLegend(pdf, calculatePdfLayout("A4", "portrait"), "lavvande", new Set());
+    expect(text.mock.calls[0][0]).toBe("Ingen dybdedata i udsnittet");
+  });
+
   it("omits the legend without a visible band layer", () => {
     const pdf = new jsPDF();
     const text = vi.spyOn(pdf, "text");

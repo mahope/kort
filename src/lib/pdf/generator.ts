@@ -1,5 +1,5 @@
 import { drawDepthLegend } from "./depthLegend";
-import { SOEKORT_CLIPPED } from "@/lib/map/soekortStyle";
+import { SOEKORT_CLIPPED, type SoekortVariant } from "@/lib/map/soekortStyle";
 import { jsPDF } from "jspdf";
 import type { PaperFormat, Orientation, DpiOption, PrintFrameBounds } from "@/types/print";
 import type { MapStyle, BaseLayer, OverlayState } from "@/types/map";
@@ -53,6 +53,11 @@ import { DKTM_PARAMS } from "@/lib/geo/dktm";
 import { utmCentralMeridian } from "@/lib/geo/utm";
 import { createPaperProjector, type PaperProjector } from "./gridProjection";
 import { addLakeChartPages } from "./lakeChartPages";
+
+function depthLegendVariant(overlays: OverlayState[], variant: SoekortVariant) {
+  return SOEKORT_CLIPPED && overlays.some((o) => o.id === "soekort" && o.enabled && o.opacity > 0)
+    ? variant : undefined;
+}
 
 /** The historical lake charts are on: the PDF gets them as extra pages. */
 function lakeChartsOn(overlays: OverlayState[]): boolean {
@@ -133,8 +138,7 @@ export async function generatePdf({
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
-  const legend = SOEKORT_CLIPPED && overlays.some((o) => o.id === "soekort" && o.enabled && o.opacity > 0)
-    ? mapState.soekortVariant : undefined;
+  const legend = depthLegendVariant(overlays, mapState.soekortVariant);
   const importedLayers = useImportStore.getState().layers;
   const drawnFeatures = useDrawStore.getState().features;
   const layout = calculatePdfLayout(paperFormat, orientation, dpi);
@@ -195,7 +199,7 @@ export async function generatePdf({
   drawControlLine(pdf, layout);
   const where = { region, bounds };
   drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, where));
-  drawDepthLegend(pdf, layout, legend);
+  drawDepthLegend(pdf, layout, legend, depthSources);
   drawThirdPartyCredits(pdf, layout, where, depthSources);
   drawDeclination(declinationDiagram, pdf, layout, bounds, gridInfo, bearing);
   if (lakeChartsOn(overlays)) await addLakeChartPages(pdf, layout, orientation, bounds);
@@ -463,7 +467,9 @@ export function drawGridLabels(
   ] as const;
 
   const extra = thirdPartyCredits();
-  const sideSpace = extra.credits.length || extra.notForNavigation ? 6.5 : 1;
+  const sideSpace = extra.credits.length || extra.notForNavigation
+    ? (extra.credits.join(" ").length > (rect.bottom - rect.top) || marginMm < 10 ? 6.5 : 4.3)
+    : 1;
   const cornerLabels = new Set<string>();
   for (const { from, to, side } of edges) {
     const horizontal = side === "top" || side === "bottom";
@@ -581,7 +587,10 @@ export function drawThirdPartyCredits(
   if (!credits.length && !notForNavigation) return;
   const link = `${getBrand().credit.short}/kilder`;
   const terms = `Vilkår: ${DDM_TERMS_PAGE_URL}`;
-  const compact = credits.map((c) => c.replace(terms, "").replace(". .", ".").trim());
+  const compact = credits.map((c) => {
+    if (c.startsWith("Kyst og søer ©") || c.startsWith("Bøjer og fyr: ©")) return "© OpenStreetMap-bidragydere (ODbL)";
+    return c.replace(terms, "").replace("Dybdekurver og -tal beregnet af kort.mahoje.dk", "").trim();
+  });
   const text = [...new Set(compact), link].join("  |  ");
   const { marginMm, mapHeightMm, pageWidthMm } = layout;
   pdf.setTextColor(65);
@@ -597,8 +606,10 @@ export function drawThirdPartyCredits(
   } while (size > 0);
   if (notForNavigation) lines.unshift(NAVIGATION_WARNING);
   lines.forEach((line, i) => {
-    const left = i % 2 === 0;
-    const inset = 3.8 + Math.floor(i / 2) * 2.4;
+    // A wrapped source continues alongside its first line, on the same edge.
+    const left = notForNavigation ? i === 0 || i === 3 : i >= 2;
+    const inner = notForNavigation ? i >= 2 : i % 2 === 1;
+    const inset = inner ? 6.3 : 4;
     const x = left ? inset : pageWidthMm - inset;
     const y = marginMm + (left ? mapHeightMm - 1 : 1);
     const warning = notForNavigation && i === 0;
@@ -701,8 +712,7 @@ async function generateMultiPagePdf({
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
-  const legend = SOEKORT_CLIPPED && overlays.some((o) => o.id === "soekort" && o.enabled && o.opacity > 0)
-    ? mapState.soekortVariant : undefined;
+  const legend = depthLegendVariant(overlays, mapState.soekortVariant);
   const importedLayers = useImportStore.getState().layers;
   const drawnFeatures = useDrawStore.getState().features;
   const showUtmGrid = mapState.showUtmGrid;

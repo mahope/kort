@@ -24,12 +24,12 @@ const SCREEN_PX_PER_MM = 96 / 25.4;
 const FONT = ["Open Sans Regular"];
 
 const LEGACY_URL = "https://tiles.mahoje.dk/soekort.pmtiles";
-export const SOEKORT_V2_URL = "https://tiles.mahoje.dk/soekort-v2.pmtiles";
+const CLIPPED_ARCHIVE = "/soekort-v2.pmtiles";
 
 // Opt in at build time after upload. Unknown archives keep the legacy land mask.
 export function depthArchive(configured?: string) {
   const url = configured || LEGACY_URL;
-  return { url, clipped: url.split(/[?#]/)[0].endsWith("/soekort-v2.pmtiles") };
+  return { url, clipped: url.split(/[?#]/)[0].endsWith(CLIPPED_ARCHIVE) };
 }
 
 export const { url: SOEKORT_URL, clipped: SOEKORT_CLIPPED } = depthArchive(process.env.NEXT_PUBLIC_SOEKORT_URL);
@@ -104,7 +104,6 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
 
 /** Labels for the sidebar; the default comes first. */
 export const SOEKORT_VARIANT_LABELS: Record<SoekortVariant, string> = {
-
   lavvande: "Lavt vand",
   klassisk: "Klassisk søkort",
 };
@@ -215,6 +214,7 @@ export function soekortLayers(
     },
   ];
 
+  const placement = { "symbol-placement": "point", "text-allow-overlap": false };
   // Contour numbers; the minor ones only where their lines show.
   const contourLabels = (suffix: string, filter: unknown, minzoom?: number): Layer => ({
     id: `${sourceId}-contour-labels-${suffix}`,
@@ -224,6 +224,7 @@ export function soekortLayers(
     ...(minzoom ? { minzoom } : {}),
     filter: ["all", ["==", ["get", "k"], "c"], inList(shown), filter],
     layout: {
+      ...placement,
       "text-field": ["to-string", ["get", "d"]],
       // Upright: the italic 1 reads as a 7 at print size.
       "text-font": FONT,
@@ -254,6 +255,7 @@ export function soekortLayers(
       minzoom: z(v.shoalMinZoom),
       filter: ["==", ["get", "k"], "s"],
       layout: {
+        ...placement,
         "text-field": soundingText(),
         "text-font": FONT,
         "text-size": size(2.5, 14),
@@ -275,6 +277,7 @@ export function soekortLayers(
       minzoom: z(v.gridMinZoom),
       filter: ["==", ["get", "k"], "g"],
       layout: {
+        ...placement,
         "text-field": soundingText(),
         "text-font": FONT,
         "text-size": size(2.1, 12),
@@ -289,10 +292,6 @@ export function soekortLayers(
       },
     },
   ];
-
-  for (const label of labels) {
-    Object.assign(label.layout as object, { "symbol-placement": "point", "text-allow-overlap": false });
-  }
 
   // Sea (DDM, EMODnet) and lakes (NOVANA) go to different places in the base map.
   const split = (onlyLakes: boolean): Layer[] =>

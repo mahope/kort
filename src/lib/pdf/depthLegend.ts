@@ -3,7 +3,7 @@ import { SOEKORT_VARIANTS, type SoekortVariant } from "@/lib/map/soekortStyle";
 import type { PdfLayout } from "@/types/print";
 
 /** Leave the inner half of the top margin for coordinate labels. */
-export function drawDepthLegend(pdf: jsPDF, layout: PdfLayout, variant?: SoekortVariant) {
+export function drawDepthLegend(pdf: jsPDF, layout: PdfLayout, variant?: SoekortVariant, sources?: ReadonlySet<string>) {
   if (!variant) return;
   const { bands } = SOEKORT_VARIANTS[variant];
   const step = 10;
@@ -11,6 +11,7 @@ export function drawDepthLegend(pdf: jsPDF, layout: PdfLayout, variant?: Soekort
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(6);
   pdf.setTextColor(65);
+  if (sources?.size === 0) pdf.text("Ingen dybdedata i udsnittet", layout.marginMm, 4.6);
   pdf.text("Dybde (m)", left - 2, 4.6, { align: "right" });
   pdf.setDrawColor(135, 157, 175);
   pdf.setLineWidth(0.1);
