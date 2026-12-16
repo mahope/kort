@@ -45,8 +45,8 @@ export function contourSourceUrl(): string {
   return `pmtiles://${CONTOURS_URL}`;
 }
 
-/** Every 5th line is an index contour: 25 m for the 5 m set, 50 m for the 10 m set. */
-function contourSteps(interval: 5 | 10): { interval: number; index: number } {
+/** Every 5th line is an index contour: 25 m for the 5 m set, 50 m for 10 m, 100 m for Iceland. */
+function contourSteps(interval: 5 | 10 | 20): { interval: number; index: number } {
   return { interval, index: interval * 5 };
 }
 
@@ -61,19 +61,20 @@ function everyMetres(step: number): ExpressionSpecification {
  */
 export function contourLayers(
   sourceId: string,
-  interval: 5 | 10,
+  interval: 5 | 10 | 20,
   opacity: number,
   pxPerMm: number = SCREEN_PX_PER_MM
 ): LayerSpecification[] {
   const { index } = contourSteps(interval);
   const base = everyMetres(interval);
   const isIndex = everyMetres(index);
+  const sourceLayer = interval === 20 ? {} : { "source-layer": CONTOURS_SOURCE_LAYER };
   return [
     {
       id: `${sourceId}-line`,
       type: "line",
       source: sourceId,
-      "source-layer": CONTOURS_SOURCE_LAYER,
+      ...sourceLayer,
       filter: ["all", base, ["!", isIndex]],
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": COLOR, "line-width": 0.13 * pxPerMm, "line-opacity": opacity },
@@ -82,7 +83,7 @@ export function contourLayers(
       id: `${sourceId}-index`,
       type: "line",
       source: sourceId,
-      "source-layer": CONTOURS_SOURCE_LAYER,
+      ...sourceLayer,
       filter: isIndex,
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": COLOR, "line-width": 0.26 * pxPerMm, "line-opacity": opacity },
@@ -91,7 +92,7 @@ export function contourLayers(
       id: `${sourceId}-label`,
       type: "symbol",
       source: sourceId,
-      "source-layer": CONTOURS_SOURCE_LAYER,
+      ...sourceLayer,
       filter: isIndex,
       // Zoom 12 = about 1:25.000 on screen and 1:50.000 in a 150 dpi PDF.
       minzoom: 12,
@@ -100,7 +101,7 @@ export function contourLayers(
         "text-field": ["to-string", ["get", "h"]],
         "text-font": ["Open Sans Regular"],
         "text-size": 2.1 * pxPerMm,
-        "symbol-spacing": 90 * pxPerMm,
+        "symbol-spacing": (interval === 20 ? 32 : 90) * pxPerMm,
         "text-keep-upright": true,
       },
       paint: {

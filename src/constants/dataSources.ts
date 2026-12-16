@@ -59,7 +59,7 @@ export const DATA_SOURCES: DataSource[] = [
   {
     id: "is", name: "Island (IS 50V)", provider: "Náttúrufræðistofnun Íslands",
     usedFor: "Topografisk kort over Island med relief og højdekurver.",
-    delivery: "WMS (gis.lmi.is, LMI_Kort).", licence: "CC BY 4.0",
+    delivery: "WMS (LMI_Kort) og WFS (IS 50V Hæðarlínur) til brune højdekurver med tal i PDF.", licence: "CC BY 4.0",
     licenceUrl: "https://www.natt.is/is/midlun/opin-gogn", credit: ICELAND_CREDIT,
   },
   {

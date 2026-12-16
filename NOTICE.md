@@ -30,7 +30,7 @@ The full, authoritative list with the exact credit text for each layer is
 | Norway: topographic map, contours, place names (SSR) | [Kartverket](https://www.kartverket.no/api-og-data/vilkar-for-bruk) | CC BY 4.0 |
 | Greenland: Åbent land | Klimadatastyrelsen via Dataforsyningen | CC BY 4.0 |
 | Faroe Islands | Data from the Faroese Environment Agency, Umhvørvisstovan: topo_20, webservice | [Terms](https://www.foroyakort.fo/um-foeroyakort/terms-and-conditions-in-english) |
-| Iceland: IS 50V | © Náttúrufræðistofnun Íslands | CC BY 4.0 |
+| Iceland: IS 50V, including [Hæðarlínur](https://www.natt.is/is/midlun/opin-gogn) restyled for print | © Náttúrufræðistofnun Íslands | CC BY 4.0 |
 | Finland: Maastokartta | [Maanmittauslaitos](https://www.maanmittauslaitos.fi/en) | CC BY 4.0 |
 | Finland: orienteering | [MapAnt.fi](https://www.mapant.fi/about.php), National Land Survey of Finland laser scanning and topographic database, 2016 | CC BY 4.0 |
 | North Atlantic and Finnish place names | [GeoNames](https://download.geonames.org/export/dump/), filtered and indexed | CC BY 4.0 |

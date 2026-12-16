@@ -31,6 +31,7 @@ import {
   soekortLayersWithAnchors,
   type SoekortVariant,
 } from "@/lib/map/soekortStyle";
+import { icelandContours } from "./iceland";
 import { timed } from "./timing";
 import { retryTiles, type FailedTile, type TileEvent } from "@/lib/map/tileRetry";
 
@@ -252,9 +253,16 @@ export async function renderMapToImage({
     // Add raster base layer if not skaermkort
     const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
     const selected = nordic && printSource(baseLayer, { country, bounds, nlsEnabled });
+    // Bound the WFS query to detailed sheets. getBounds includes rotated corners.
+    const drawContours = selected && selected.id === "nordic-is" &&
+      (bounds.north - bounds.south) * 111320 * pxPerMm / canvasHeight <= 100;
     if (selected) {
       map.addSource(selected.id, rasterSourceSpec(selected.cfg));
       map.addLayer({ id: `${selected.id}-layer`, type: "raster", source: selected.id });
+      if (drawContours) {
+        map.addSource("is-contours", { type: "geojson", data: await icelandContours(map.getBounds()) });
+        for (const layer of contourLayers("is-contours", 20, 1, pxPerMm)) map.addLayer(layer);
+      }
     } else if (nordic) {
       // Only the sources this print can show: no Kartverket requests for a
       // print in Sweden, no OpenTopoMap ones inside Norway. Padded, since a
@@ -398,6 +406,7 @@ export async function renderMapToImage({
     const vectorSources = activeOverlays.filter((o) => OVERLAY_SOURCES[o.id].vector).map((o) => `${o.id}-overlay`);
     // A paced MapAnt sheet can exceed the normal minute even with no failures.
     const tileTimeout = selected && selected.paced ? 180000 : 60000;
+    if (drawContours) vectorSources.push("is-contours");
     if (baseLayer === "okort") vectorSources.push("base-okort");
     await timed("tiles", async () => {
       // A GeoJSON source has no tiles until its file has arrived, so the tile

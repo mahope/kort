@@ -98,7 +98,11 @@ or beyond a border. A 300 dpi canvas cannot add detail to a scanned sheet.
   350 ms apart. Responses allow one day of
   browser and shared HTTP caching. No offline downloads.
 - Iceland uses the Web Mercator WMS LMI_Kort directly with MapLibre's
-  bbox-epsg-3857 template. Its WMTS grid is not assumed to be XYZ.
+  bbox-epsg-3857 template. For prints up to 100 metres per mm (1:100,000),
+  one [WFS](https://gis.lmi.is/geoserver/ows?service=WFS&request=GetCapabilities)
+  request per sheet adds IS 50V Hæðarlínur in brown every 20 m, with heights
+  on 100 m lines. Larger scales do not increase the survey accuracy. The
+  screen retains the original raster. Incomplete WFS results stop the print.
 - Finland uses [WMTS](https://www.maanmittauslaitos.fi/kartat-ja-paikkatieto/aineistot-ja-rajapinnat/karttojen-rajapintapalvelut/karttakuvapalvelu-wms-1)
   when configured (README), otherwise OpenTopoMap. MapAnt is optional.
   Its automatically classified vegetation can be outdated.

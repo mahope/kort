@@ -17,6 +17,8 @@ const { ctl, FakeMap, addSource } = vi.hoisted(() => {
       return this.on(n, w);
     }
     emit(n: string, e: unknown) { [...(this.handlers[n] ?? [])].forEach((h) => h(e)); }
+    getBounds() { return { toArray: () => ctl.lastOptions!.bounds }; }
+    isSourceLoaded() { return true; }
     isStyleLoaded() { return true; }
     areTilesLoaded() { return true; }
     addSource = addSource;
@@ -123,7 +125,6 @@ describe("renderMapToImage in Norway and Sweden", () => {
 it.each([
   ["gl", -51.72, 64.18, "dtk25", false],
   ["fo", -6.77, 62.01, "dtk25", false],
-  ["is", -21.94, 64.15, "dtk25", false],
   ["fi-open", 24.94, 60.17, "dtk25", false],
   ["fi", 24.94, 60.17, "dtk25", true],
   ["mapant", 24.94, 60.17, "mapant", true],
@@ -131,4 +132,22 @@ it.each([
   const bounds = { west, south, east: west + 0.01, north: south + 0.01 };
   expect(await run({ bounds, baseLayer, nlsEnabled })).toHaveProperty("v");
   expect(ids()).toEqual([`nordic-${id}`]);
+});
+
+it("prints IS 50V heights in metres over the Icelandic raster", async () => {
+  const request = vi.fn().mockResolvedValue(Response.json({
+    numberMatched: 1, features: [{
+      properties: { haeddypimetrar: 600 },
+      geometry: { type: "MultiLineString", coordinates: [[[-2121800, 9349000], [-2121700, 9349100]]] },
+    }],
+  }));
+  vi.stubGlobal("fetch", request);
+  try {
+    expect(await run({ bounds: { west: -19.065, east: -19.055, south: 63.99, north: 63.994 } })).toHaveProperty("v");
+    expect(ids()).toEqual(["nordic-is", "is-contours"]);
+    expect(decodeURIComponent(request.mock.calls[0][0])).toContain("IS_50V:haedarlinur");
+    const feature = addSource.mock.calls[1][1].data.features[0];
+    expect(feature.properties.h).toBe(600);
+    expect(feature.geometry.coordinates[0][0][0]).toBeCloseTo(-19.06, 1);
+  } finally { vi.unstubAllGlobals(); }
 });

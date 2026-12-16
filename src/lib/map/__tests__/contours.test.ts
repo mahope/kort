@@ -66,3 +66,12 @@ describe("contour layers", () => {
     }
   });
 });
+
+it("labels every fifth Icelandic contour without a vector tile source layer", () => {
+  const layers = contourLayers("is-contours", 20, 1, 10);
+  const label = layers.find(layer => layer.type === "symbol")!;
+  expect(label).not.toHaveProperty("source-layer");
+  expect(evalFilter(label.filter, 600)).toBe(true);
+  expect(evalFilter(label.filter, 620)).toBe(false);
+  expect(label.layout?.["text-size"]).toBe(21);
+});

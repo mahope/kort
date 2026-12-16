@@ -143,7 +143,7 @@ export default function SourcesPage() {
             </p>
             <p className="text-text-secondary mb-3">
               I Grønland bruger vi Klimadatastyrelsens Åbent land, på Færøerne Umhvørvisstovans kort i 1:20.000
-              og i Island IS 50V. I Finland bruger vi Maastokartta fra Maanmittauslaitos, når serveren har en
+              og i Island IS 50V. På detaljerede udskrifter af Island tegner vi brune højdekurver for hver 20 meter med højdetal på 100-meterkurverne. I Finland bruger vi Maastokartta fra Maanmittauslaitos, når serveren har en
               API-nøgle, og ellers OpenTopoMap. Du kan også vælge MapAnts orienteringskort i Finland.
             </p>
             <p className="text-text-secondary">

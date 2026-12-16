@@ -68,7 +68,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 - **Norway and Sweden:** the map switches to Kartverket and OpenTopoMap when you
   pan across the border.
 - **North Atlantic and Finland:** the centre selects Greenland's Åbent land,
-  Faroese topo_20, Iceland's LMI_Kort or Finland's Maastokartta. Finland uses
+  Faroese topo_20, Iceland's LMI_Kort with labelled IS 50V contours in detailed PDFs or Finland's Maastokartta. Finland uses
   OpenTopoMap without a key. MapAnt Finland is offered only where the centre selects Finland.
   Panning offshore switches both the map and print summary to standard topography.
 - **Import and draw:** GPX, GeoJSON and KML files; draw routes and measure distances.
