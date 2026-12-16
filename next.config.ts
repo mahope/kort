@@ -21,6 +21,7 @@ const KARTVERKET_API = "https://api.kartverket.no";
 // and the søkort (src/lib/map/soekortStyle.ts). Hosts follow their NEXT_PUBLIC_ URLs; one entry when they match.
 const KORT_TILES = [
   ...new Set([
+    new URL(process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles").origin,
     new URL(process.env.NEXT_PUBLIC_CONTOURS_URL || "https://tiles.mahoje.dk/kurver-5m.pmtiles").origin,
     new URL(process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort.pmtiles").origin,
   ]),

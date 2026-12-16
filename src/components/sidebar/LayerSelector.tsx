@@ -1,5 +1,8 @@
 "use client";
 
+import { useOkort } from "@/lib/hooks/useOkort";
+import { OkortLegend } from "@/components/map/OkortLegend";
+
 import { useMapStore } from "@/stores/mapStore";
 import { MAP_STYLES } from "@/lib/map/styles";
 import { baseLayerOptions, isBaseLayerSelected } from "@/constants/baseLayers";
@@ -14,13 +17,14 @@ export function LayerSelector() {
   const currentStyle = useMapStore((s) => s.style);
   const setStyle = useMapStore((s) => s.setStyle);
   const region = useMapRegion();
+  const { available } = useOkort();
   const nordic = region === "nordic";
 
   return (
     <div>
       <span id="sidebar-baseLayer-label" className="block text-sm font-medium mb-1">Basiskort</span>
       <div role="radiogroup" aria-labelledby="sidebar-baseLayer-label" className="space-y-2">
-        {baseLayerOptions(region).map((layer) => (
+        {baseLayerOptions(region, available).map((layer) => (
           <div key={layer.value}>
             <label className="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11">
               <input
@@ -32,6 +36,7 @@ export function LayerSelector() {
               />
               <span className="text-sm">{layer.label}</span>
             </label>
+            {layer.value === "okort" && baseLayer === "okort" && <OkortLegend />}
             {layer.hasStyles && baseLayer === layer.value && (
               <select
                 aria-label="Kortstil"

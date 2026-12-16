@@ -37,9 +37,11 @@ export const BASE_LAYERS: BaseLayerOption[] = ALL_BASE_LAYERS.filter((l) => avai
  */
 export const NORDIC_TOPO_OPTION: BaseLayerOption = { value: "dtk25", label: "Topografisk kort (Kartverket / OpenTopoMap)" };
 
+const pilot: BaseLayerOption = { value: "okort", label: "Orienteringskort (beta)" };
+
 /** The base maps a picker offers in this region. */
-export function baseLayerOptions(region: MapRegion): BaseLayerOption[] {
-  if (region !== "nordic") return BASE_LAYERS;
+export function baseLayerOptions(region: MapRegion, showPilot = false): BaseLayerOption[] {
+  if (region !== "nordic") return showPilot ? [...BASE_LAYERS.slice(0, 2), pilot, ...BASE_LAYERS.slice(2)] : BASE_LAYERS;
   return [NORDIC_TOPO_OPTION, ...BASE_LAYERS.filter((l) => !usesNordicTopo(l.value, region))];
 }
 
@@ -52,5 +54,6 @@ export function isBaseLayerSelected(option: BaseLayerOption, baseLayer: BaseLaye
 /** Label of the map actually shown for `baseLayer` in this region. */
 export function baseLayerLabel(baseLayer: BaseLayer, region: MapRegion): string {
   if (usesNordicTopo(baseLayer, region)) return NORDIC_TOPO_OPTION.label;
+  if (baseLayer === "okort") return pilot.label;
   return ALL_BASE_LAYERS.find((l) => l.value === baseLayer)?.label ?? baseLayer;
 }

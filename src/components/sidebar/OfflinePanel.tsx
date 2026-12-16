@@ -33,6 +33,7 @@ const LAYER_LABELS: Record<string, string> = {
   stednavne: "Stednavne",
   matrikel: "Matrikelskel",
   soekort: "Søkort",
+  okort: "Orienteringskort (beta)",
 };
 
 type Phase = "idle" | "running" | "paused";
@@ -201,6 +202,8 @@ export function OfflinePanel() {
             ? "Kortene over Norge og Sverige (Kartverket, OpenTopoMap) må ikke hentes i bulk, så baggrundskortet gemmes ikke."
             : baseLayer === "osm"
             ? "OpenStreetMap-fliser må ikke hentes i bulk, så baggrundskortet gemmes ikke."
+            : baseLayer === "okort"
+            ? "Orienteringskortet kan ikke gemmes offline. Vælg fx Topografisk kort eller Ortofoto."
             : "Skærmkortet kan ikke gemmes offline. Vælg fx Topografisk kort eller Ortofoto."}
         </p>
       )}
@@ -212,6 +215,7 @@ export function OfflinePanel() {
             <span className="font-medium text-foreground">{urls.length.toLocaleString("da-DK")} fliser</span>,
             ca. <span className="font-medium text-foreground">{formatBytes(estimated)}</span>
           </p>
+          {layerIds.includes("okort") && <p>Begge skove gemmes i én fil (ca. 101 MB), der tælles som én flise.</p>}
           {layerIds.includes("soekort") && (
             <p>Søkortet gemmes som én fil for hele Danmark (ca. 65 MB) og tælles som én flise.</p>
           )}
