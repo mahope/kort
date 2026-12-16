@@ -231,7 +231,9 @@ describe("service worker and the tile route", () => {
     // Across 54.3° N south of Gedser: the move stopped (storage full) before
     // dropping these, and they have no current url to reach them by.
     const a = { bounds: { north: 54.32, south: 54.28, east: 11.98, west: 11.95 }, layerIds: ["dtk25"] };
-    const outside = legacyOutsideTileUrls(a);
+    const saved = areaTiles(a.bounds).map((tile) =>
+      offlineCacheKey(expandTileUrl(LEGACY_TILE_TEMPLATES.dtk25, tile)));
+    const outside = legacyOutsideTileUrls(a, new Set(saved));
     expect(outside.length).toBeGreaterThan(0);
     const sw = loadWorker(network);
     const offline = await sw.caches.api.open(OFFLINE_CACHE_NAME);

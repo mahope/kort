@@ -1,6 +1,11 @@
 import type { OfflineArea } from "@/stores/offlineStore";
 import { DATAFORSYNINGEN_TOKEN } from "@/lib/map/styles";
-import { areaTiles, expandTileUrl, layerTileUrl, offlineCacheKey } from "./tiles";
+import { padBounds } from "@/lib/geo/bounds";
+import { tileFromBBox3857 } from "@/lib/tiles/bbox";
+import {
+  expandTileUrl, layerTileUrl, lngLatToTile, offlineCacheKey,
+  OFFLINE_MIN_ZOOM, OFFLINE_MAX_ZOOM, OFFLINE_PADDING,
+} from "./tiles";
 
 /**
  * Areas saved before the tile route hold their tiles under the Dataforsyningen URLs the
@@ -36,27 +41,43 @@ export const LEGACY_TILE_TEMPLATES: Record<string, string> = {
   hillshade: `${DHM}&LAYERS=dhm_terraen_skyggekort&BBOX={bbox-epsg-3857}`,
 };
 
-/**
- * Old-key urls of an area's tiles outside the layers' current bounds. Deleting
- * by the current urls finds the old key of every other tile (the service
- * worker maps each url to it), but these tiles have no current url. They stay
- * under the old key when the move stopped (storage full) before reaching them.
- */
-export function legacyOutsideTileUrls(
-  area: Pick<OfflineArea, "bounds" | "layerIds">,
-  present?: ReadonlySet<string>,
-  includeInside = false
-): string[] {
-  const tiles = areaTiles(area.bounds);
-  const urls: string[] = [];
-  for (const id of area.layerIds) {
-    const legacy = LEGACY_TILE_TEMPLATES[id];
-    if (!legacy) continue;
-    for (const tile of tiles) {
-      if (!includeInside && layerTileUrl(id, tile)) continue;
-      const url = expandTileUrl(legacy, tile);
-      if (!present || present.has(offlineCacheKey(url))) urls.push(url);
+type Area = Pick<OfflineArea, "bounds" | "layerIds">;
+
+// Inspect saved keys, never the potentially much larger unbounded tile grid.
+// Coordinates narrow the search. Only an exact template match permits deletion.
+function* cachedLegacyTiles(area: Area, present: ReadonlySet<string>) {
+  const bounds = padBounds(area.bounds, OFFLINE_PADDING);
+  for (const key of present) {
+    if (!key.startsWith("https://api.dataforsyningen.dk/")) continue;
+    const params = new URL(key).searchParams;
+    const bbox = params.get("BBOX");
+    const tile = bbox ? tileFromBBox3857(bbox) : {
+      z: Number(params.get("TileMatrix")),
+      x: Number(params.get("TileCol")),
+      y: Number(params.get("TileRow")),
+    };
+    const { z, x, y } = tile;
+    if (!(z >= OFFLINE_MIN_ZOOM && z <= OFFLINE_MAX_ZOOM)) continue;
+    const nw = lngLatToTile(bounds.west, bounds.north, z);
+    const se = lngLatToTile(bounds.east, bounds.south, z);
+    if (x < nw.x || x > se.x || y < nw.y || y > se.y) continue;
+    for (const id of area.layerIds) {
+      const template = LEGACY_TILE_TEMPLATES[id];
+      if (template && offlineCacheKey(expandTileUrl(template, tile)) === key) {
+        yield { key, current: layerTileUrl(id, tile) };
+        break;
+      }
     }
+  }
+}
+
+/** Outside tiles have no current URL for the worker to map to their old key. */
+export function legacyOutsideTileUrls(
+  area: Area, present: ReadonlySet<string>, includeInside = false
+): string[] {
+  const urls: string[] = [];
+  for (const { key, current } of cachedLegacyTiles(area, present)) {
+    if (includeInside || !current) urls.push(key);
   }
   return urls;
 }
@@ -73,23 +94,16 @@ export async function migrateLegacyTileKeys(areas: OfflineArea[], cache: TileCac
   const present = new Set((await cache.keys()).map((r) => r.url));
   let moved = 0;
   for (const area of areas) {
-    const tiles = areaTiles(area.bounds);
-    for (const id of area.layerIds) {
-      const legacy = LEGACY_TILE_TEMPLATES[id];
-      if (!legacy) continue;
-      for (let i = 0; i < tiles.length; i++) {
-        const key = offlineCacheKey(expandTileUrl(legacy, tiles[i]));
-        if (!present.has(key)) continue;
-        const saved = await cache.match(key);
-        if (!saved) continue;
-        const url = layerTileUrl(id, tiles[i]);
-        if (url) {
-          const newKey = offlineCacheKey(url);
-          if (!(await cache.match(newKey))) await cache.put(newKey, saved);
-          moved++;
-        }
-        await cache.delete(key);
+    for (const { key, current } of cachedLegacyTiles(area, present)) {
+      const saved = await cache.match(key);
+      if (!saved) continue;
+      if (current) {
+        const newKey = offlineCacheKey(current);
+        if (!(await cache.match(newKey))) await cache.put(newKey, saved);
+        moved++;
       }
+      await cache.delete(key);
+      present.delete(key);
     }
   }
   return moved;

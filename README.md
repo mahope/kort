@@ -73,6 +73,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   After the first online map visit and worker installation, `/om` and `/topografisk-kort-print` also open offline without a prior visit.
   Updates keep the previous offline page until its replacement assets are cached.
   Deletion waits for cache key migration and keeps the entry if the worker removes nothing and exclusive tiles remain.
+  If migration stops, deletion checks only legacy keys listed in the cache.
 - **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on the two production domains.
 - Light and dark theme, desktop sidebar and mobile bottom sheet.
 

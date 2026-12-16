@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LEGACY_TILE_TEMPLATES, migrateLegacyTileKeys } from "../legacyKeys";
-import { findMissingAreas } from "../areas";
-import { areaTiles, areaTileUrls, expandTileUrl, layerTileUrl, offlineCacheKey } from "../tiles";
+import { findMissingAreas, urlsOnlyIn } from "../areas";
+import * as tileHelpers from "../tiles";
+import { areaTiles, areaTileUrls, expandTileUrl, layerTileUrl, lngLatToTile, offlineCacheKey } from "../tiles";
 import { useOfflineStore, type OfflineArea } from "@/stores/offlineStore";
 
 const mols = { north: 56.22, south: 56.21, east: 10.57, west: 10.56 };
@@ -182,6 +183,25 @@ describe("deleting an offline area", () => {
       return { deleted };
     });
     expect(sizes).toEqual([2000, 2000, 2000, 377]);
+  });
+
+  it("only checks cached legacy keys across a large area and its neighbour", () => {
+    const wide = area("wide", { west: 8, east: 9, south: 53.1, north: 54.1 }, ["dtk25"]);
+    const neighbour = area("next", { west: 9, east: 10, south: 53.1, north: 54.1 }, ["dtk25"]);
+    const keyAt = (lng: number) => offlineCacheKey(expandTileUrl(
+      LEGACY_TILE_TEMPLATES.dtk25, lngLatToTile(lng, 54, 16)
+    ));
+    const exclusive = keyAt(8.5);
+    const present = new Set([exclusive, keyAt(9), keyAt(9.5)]);
+    const normalize = vi.spyOn(tileHelpers, "offlineCacheKey");
+    let urls: string[];
+    try {
+      urls = urlsOnlyIn(wide, [neighbour], present);
+      expect(normalize.mock.calls.length).toBeLessThanOrEqual(present.size * 2);
+    } finally {
+      normalize.mockRestore();
+    }
+    expect(urls.filter((url) => url.includes("_DAF")).map(offlineCacheKey)).toEqual([exclusive]);
   });
 
   it("sends only the remaining outside key after interrupted migration", async () => {
