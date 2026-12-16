@@ -153,3 +153,66 @@ describe("ensureOfflineKeysMigrated", () => {
     expect(store.getState().areas.map((x) => x.id)).toEqual(["p"]);
   });
 });
+
+describe("deleting an offline area", () => {
+  const a = area("a", mols, ["dtk25"]);
+  async function setup(cache: ReturnType<typeof memoryCache>, areas = [a]) {
+    vi.stubGlobal("caches", { open: async () => cache });
+    vi.resetModules();
+    const mod = await import("../areas");
+    const { useOfflineStore: store } = await import("@/stores/offlineStore");
+    store.setState({ areas });
+    return { ...mod, store };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("waits for the pending move before sending a delete", async () => {
+    const cache = savedBeforeRoute(a);
+    const { ensureOfflineKeysMigrated, deleteOfflineArea, store } = await setup(cache);
+    const migrating = ensureOfflineKeysMigrated();
+    const send = vi.fn(async () => {
+      expect(localStorage.getItem("offline-tile-keys")).toBe("tile-route");
+      const deleted = cache.store.size;
+      cache.store.clear();
+      return { deleted };
+    });
+    await Promise.all([migrating, deleteOfflineArea(a, send)]);
+    expect(send).toHaveBeenCalledOnce();
+    expect(cache.store.size).toBe(0);
+    expect(store.getState().areas).toEqual([]);
+  });
+
+  it("keeps the entry on a zero reply until its exclusive tiles are gone", async () => {
+    const cache = savedBeforeRoute(a);
+    const { deleteOfflineArea, store } = await setup(cache);
+    const send = async () => ({ deleted: 0 });
+    await expect(deleteOfflineArea(a, send)).rejects.toThrow(/fliser/);
+    expect(store.getState().areas).toEqual([a]);
+    cache.store.clear();
+    await deleteOfflineArea(a, send);
+    expect(store.getState().areas).toEqual([]);
+  });
+
+  it("checks old keys too when storage pressure stopped migration", async () => {
+    const cache = savedBeforeRoute(a);
+    cache.put = async () => { throw new DOMException("full", "QuotaExceededError"); };
+    const { deleteOfflineArea, store } = await setup(cache);
+    await expect(deleteOfflineArea(a, async () => ({ deleted: 0 }))).rejects.toThrow(/fliser/);
+    expect(store.getState().areas).toEqual([a]);
+  });
+
+  it("removes a fully shared area without deleting the other area's tiles", async () => {
+    const other = { ...a, id: "b" };
+    const cache = savedBeforeRoute(a);
+    const { deleteOfflineArea, store } = await setup(cache, [a, other]);
+    const send = vi.fn();
+    await deleteOfflineArea(a, send);
+    expect(send).not.toHaveBeenCalled();
+    expect(store.getState().areas).toEqual([other]);
+    expect(cache.store.size).toBeGreaterThan(0);
+  });
+});

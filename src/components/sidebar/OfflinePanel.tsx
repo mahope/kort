@@ -7,7 +7,6 @@ import { useOfflineStore, type OfflineArea } from "@/stores/offlineStore";
 import { useUiStore } from "@/stores/uiStore";
 import {
   areaTilePlan,
-  areaTileUrls,
   checkStart,
   formatBytes,
   isBaseLayerSaveable,
@@ -17,8 +16,7 @@ import {
   confirmReason,
   MAX_TILE_COUNT,
 } from "@/lib/offline/tiles";
-import { dropEvictedAreas } from "@/lib/offline/areas";
-import { legacyOutsideTileUrls } from "@/lib/offline/legacyKeys";
+import { deleteOfflineArea, dropEvictedAreas, urlsOnlyIn } from "@/lib/offline/areas";
 import { deleteTiles, downloadTiles, type DownloadProgress } from "@/lib/offline/download";
 import { usesNordicTopo } from "@/lib/map/sources";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
@@ -37,21 +35,12 @@ const LAYER_LABELS: Record<string, string> = {
 
 type Phase = "idle" | "running" | "paused";
 
-/** Urls used by other saved areas must survive when one area is removed. */
-function urlsOnlyIn(area: OfflineArea, others: OfflineArea[]): string[] {
-  // Also the old keys of tiles outside the current bounds, which no current url reaches.
-  const urls = (a: OfflineArea) => [...areaTileUrls(a.bounds, a.layerIds), ...legacyOutsideTileUrls(a)];
-  const keep = new Set(others.flatMap(urls));
-  return urls(area).filter((u) => !keep.has(u));
-}
-
 export function OfflinePanel() {
   const baseLayer = useMapStore((s) => s.baseLayer);
   const overlays = useMapStore((s) => s.overlays);
   const frameBounds = usePrintStore((s) => s.frameBounds);
   const areas = useOfflineStore((s) => s.areas);
   const addArea = useOfflineStore((s) => s.addArea);
-  const removeArea = useOfflineStore((s) => s.removeArea);
   const addToast = useUiStore((s) => s.addToast);
 
   const [phase, setPhase] = useState<Phase>("idle");
@@ -178,10 +167,8 @@ export function OfflinePanel() {
   };
 
   const remove = async (area: OfflineArea) => {
-    const others = areas.filter((a) => a.id !== area.id);
     try {
-      await deleteTiles(urlsOnlyIn(area, others));
-      removeArea(area.id);
+      await deleteOfflineArea(area);
     } catch (err) {
       addToast("error", `Kunne ikke slette området: ${(err as Error).message}`);
     }
