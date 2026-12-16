@@ -68,11 +68,13 @@ await page.waitForTimeout(3000);
 await flush("load");
 
 for (const label of BASE_LAYERS) {
-  await page.getByText(label, { exact: false }).first().click();
+  const radio = page.getByRole("radio", { name: label }).first();
+  if (label === "Skærmkort" && !(await radio.count())) continue; // Temporarily unavailable on main.
+  await radio.check();
   await page.waitForTimeout(3000);
   await flush(`layer ${label}`);
 }
-await page.getByText("Skærmkort", { exact: false }).first().click();
+await page.getByRole("radio", { name: "Topografisk kort 1:25.000" }).first().check();
 await page.waitForTimeout(1500);
 
 await page.getByRole("button", { name: /^Alle indstillinger/ }).click();
@@ -82,8 +84,8 @@ for (const label of OVERLAYS) {
   await flush(`overlay ${label}`);
 }
 
-const search = page.getByPlaceholder(/Søg efter adresse/);
-for (const q of ["Rådhuspladsen 1", "Rold Skov"]) {
+const search = page.getByPlaceholder(/Søg adresse eller sted/);
+for (const q of ["Rådhuspladsen 1", "Rold Skov", "Tórshavn"]) {
   await search.fill("");
   await search.fill(q);
   await page.waitForTimeout(3000);
