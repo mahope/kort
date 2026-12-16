@@ -176,3 +176,8 @@ it("credits the Finnish source selected for the print and shares MapAnt links", 
   expect(mapDataCredit("mapant", where)).toContain("MapAnt.fi");
   expect(deserializeState("l=ma").baseLayer).toBe("mapant");
 });
+
+it("does not print an empty island layer in the open Atlantic", () => {
+  const bounds = { west: -12, east: -11.9, south: 62, north: 62.1 };
+  expect(mapDataCredit("dtk25", { region: "nordic", bounds })).toContain("OpenTopoMap");
+});

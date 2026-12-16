@@ -44,5 +44,5 @@ export const DEFAULT_ZOOM = 7;
 /** How far the map pans: Nordic coverage including northern Greenland. */
 export const MAP_BOUNDS: [[number, number], [number, number]] = [
   [-75, 54],
-  [33, 84.5],
+  [33, 84],
 ];

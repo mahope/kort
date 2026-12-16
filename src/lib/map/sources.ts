@@ -1,5 +1,6 @@
 import type { BaseLayer, MapStyle, OverlayId } from "@/types/map";
-import { countryForBounds, type CountryCode, type MapRegion } from "@/lib/geo/regions";
+import { topoCountryAt, type MapRegion } from "@/lib/geo/regions";
+import type { LngLatBounds } from "@/lib/geo/utmGrid";
 import { DATAFORSYNINGEN_TOKEN, MAP_STYLES } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
 import { getBrand } from "@/config/brand";
@@ -437,15 +438,17 @@ const FINLAND_FALLBACK: NationalTopo = {
 
 export const NATIONAL_TOPOS = [GREENLAND, FAROES, ICELAND, MAPANT, FINLAND, FINLAND_FALLBACK];
 
-export function nationalSource(country: CountryCode, baseLayer: BaseLayer, nlsEnabled = false): NationalTopo | undefined {
+export function nationalSource(country: ReturnType<typeof topoCountryAt>, baseLayer: BaseLayer, nlsEnabled = false): NationalTopo | undefined {
   if (country === "fi") return baseLayer === "mapant" ? MAPANT : nlsEnabled ? FINLAND : FINLAND_FALLBACK;
   if (country === "fo") return FAROES;
   if (country === "is") return ICELAND;
   if (country === "gl") return GREENLAND;
 }
 
-export function printSource(baseLayer: BaseLayer, where: { nlsEnabled?: boolean; country?: CountryCode; bounds: Parameters<typeof countryForBounds>[0] }) {
-  return nationalSource(where.country ?? countryForBounds(where.bounds), baseLayer, where.nlsEnabled);
+export function printSource(baseLayer: BaseLayer, where: { nlsEnabled?: boolean; country?: ReturnType<typeof topoCountryAt>; bounds: LngLatBounds }) {
+  const { west, east, north, south } = where.bounds;
+  const country = where.country ?? topoCountryAt((west + east) / 2, (north + south) / 2);
+  return nationalSource(country, baseLayer, where.nlsEnabled);
 }
 
 export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {

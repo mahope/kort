@@ -78,6 +78,15 @@ async function readCapped(stream: ReadableStream<Uint8Array> | null, max: number
 // directly to the oldest waiter and hold it until the body has been consumed.
 const waiting: (() => void)[] = [];
 let available = 3;
+let nextMapAntStart = 0;
+
+// The provider asks for delays even when individual tiles return quickly.
+async function paceMapAnt() {
+  const now = Date.now();
+  const start = Math.max(now, nextMapAntStart);
+  nextMapAntStart = start + 350;
+  if (start > now) await new Promise((resolve) => setTimeout(resolve, start - now));
+}
 async function acquire() {
   if (available > 0) available--;
   else await new Promise<void>((resolve) => waiting.push(resolve));
@@ -119,6 +128,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   if (limited) await acquire();
   let body: Uint8Array<ArrayBuffer> | null;
   try {
+    if (layer === "mapant") await paceMapAnt();
+    if (req.signal.aborted) return fail(499, "Afbrudt");
     // The timeout covers the body too: a stall mid-tile lands in the catch.
     const url = isTileRouteLayer(layer) ? upstreamTileUrl(layer, tile, format, apiKey) : nordicTileUrl(layer, tile);
     const upstream = await uninstrumentedFetch()(url, {

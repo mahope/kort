@@ -90,7 +90,8 @@ or beyond a border. A 300 dpi canvas cannot add detail to a scanned sheet.
   The server uses the existing Dataforsyningen token, never the Danish
   Datafordeler key. The WMS advertises the layer as gl_aabent_land.
 - Faroese topo_20 uses ArcGIS export. Three slots per server process are
-  shared with MapAnt, including PDF requests. Responses allow one day of
+  shared with MapAnt, including PDF requests. MapAnt requests start at least
+  350 ms apart. Responses allow one day of
   browser and shared HTTP caching. No offline downloads.
 - Iceland uses the Web Mercator WMS LMI_Kort directly with MapLibre's
   bbox-epsg-3857 template. Its WMTS grid is not assumed to be XYZ.

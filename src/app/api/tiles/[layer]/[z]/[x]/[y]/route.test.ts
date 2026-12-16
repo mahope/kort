@@ -207,7 +207,7 @@ it("keeps the Finnish key server side and uses WMTS row before column", async ()
   await expectNoKeyLeak(res);
 });
 
-it("limits MapAnt requests and rejects tiles outside Finland", async () => {
+it("limits concurrent Faroese requests and rejects MapAnt tiles outside Finland", async () => {
   expect((await call("mapant", MOLS.z, MOLS.x, MOLS.y + ".png")).status).toBe(404);
   let peak = 0;
   let active = 0;
@@ -217,7 +217,14 @@ it("limits MapAnt requests and rejects tiles outside Finland", async () => {
     active--;
     return image();
   });
-  const results = await Promise.all(Array.from({ length: 8 }, () => call("mapant", "10", "580", "282.png")));
+  const results = await Promise.all(Array.from({ length: 8 }, () => call("fo", "0", "0", "0.png")));
   expect(results.every((r) => r.ok)).toBe(true);
   expect(peak).toBe(3);
+});
+
+it("paces even fast MapAnt responses across screen and PDF requests", async () => {
+  const starts: number[] = [];
+  fetchMock.mockImplementation(() => { starts.push(Date.now()); return image(); });
+  await Promise.all([call("mapant", "10", "580", "282.png"), call("mapant", "10", "581", "282.png")]);
+  expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(250);
 });

@@ -21,7 +21,7 @@ import {
   printSource,
   usesNordicTopo,
 } from "@/lib/map/sources";
-import { countryAt, type CountryCode, boundsTouchSweden, mapRegionAt, mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
+import { countryForBounds, topoCountryAt, boundsTouchSweden, mapRegionAt, mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
 import { timed, yieldToMain } from "./timing";
 import { applyPrintPreferences, drawControlLine, drawPrintBox } from "./controlLine";
 import { calculateMultiPageGrid, calculatePrintArea } from "@/lib/geo/calculations";
@@ -37,7 +37,7 @@ import {
   sheetNeighbours,
 } from "./assembly";
 import { computeZonedGrid, computeDktmGrid, gridIntersections, type ZonedGridLine } from "@/lib/geo/zoneGrid";
-import { mgrsSquare, isDktmSystem, dktmZoneOf, type GridSystem } from "@/lib/geo/coordinates";
+import { gridForRegion, mgrsSquare, isDktmSystem, dktmZoneOf, type GridSystem } from "@/lib/geo/coordinates";
 import {
   formatSpacing,
   resolvePrintSpacing,
@@ -308,10 +308,11 @@ interface GridOptions {
 function gridOptionsFromStore(zoneLng: number, zoneLat: number, bearing: number, region: MapRegion = "dk"): GridOptions {
   const m = useMapStore.getState();
   // Outside Denmark the grid follows the GPS zones; "32 for all of Denmark" is Danish only.
-  const zoneMode = m.gridSystem === "mgrs" || region === "nordic" ? "std" : m.utmZoneMode;
-  const dktm = isDktmSystem(m.gridSystem) ? dktmZoneOf(m.gridSystem) : null;
+  const system = gridForRegion(m.gridSystem, region);
+  const zoneMode = system === "mgrs" || region === "nordic" ? "std" : m.utmZoneMode;
+  const dktm = isDktmSystem(system) ? dktmZoneOf(system) : null;
   return {
-    system: m.gridSystem,
+    system,
     zoneMode,
     square: mgrsSquare(zoneLat, zoneLng),
     spacing: m.gridSpacing,
@@ -515,6 +516,7 @@ export function drawGridLabels(
 }
 
 interface GridInfo {
+  greenland?: boolean;
   system: GridSystem;
   square: string;
   zone: number;
@@ -525,7 +527,7 @@ interface GridInfo {
 
 function gridInfoBase(opts: GridOptions, bounds: PrintFrameBounds): Omit<GridInfo, "spacing"> {
   const sweref = opts.system === "utm" && opts.zone === 33 && boundsTouchSweden(bounds);
-  return { system: opts.system, square: opts.square, zone: opts.zone, ...(sweref ? { sweref } : {}) };
+  return { greenland: countryForBounds(bounds) === "gl", system: opts.system, square: opts.square, zone: opts.zone, ...(sweref ? { sweref } : {}) };
 }
 
 export function drawAttribution(
@@ -546,7 +548,7 @@ export function drawAttribution(
   // Scale text on left
   let scaleText = `1:${scale.toLocaleString("da-DK")}`;
   if (grid) {
-    scaleText += grid.system === "mgrs" ? ` | MGRS ${grid.square} / WGS84` : isDktmSystem(grid.system) ? ` | DKTM${grid.zone} / ETRS89` : ` | UTM ${grid.zone}N / ETRS89`;
+    scaleText += grid.system === "mgrs" ? ` | MGRS ${grid.square} / WGS84` : isDktmSystem(grid.system) ? ` | DKTM${grid.zone} / ETRS89` : ` | UTM ${grid.zone}N / ${grid.greenland ? "WGS84" : "ETRS89"}`;
     if (grid.sweref) scaleText += " (= SWEREF 99 TM)";
     if (grid.spacing) scaleText += ` | Gitter ${formatSpacing(grid.spacing)}`;
   }
@@ -631,7 +633,7 @@ export function overviewCreditsBox(
 
 /** Where a print is: the source family and the area its credits are for. */
 interface PrintPlace {
-  country?: CountryCode;
+  country?: ReturnType<typeof topoCountryAt>;
   nlsEnabled?: boolean;
   region: MapRegion;
   bounds: PrintFrameBounds;
@@ -728,7 +730,7 @@ async function generateMultiPagePdf({
   const bearing = 0;
   const layout = calculatePdfLayout(paperFormat, orientation, dpi);
   // One source family for the whole sheet set, from its centre: sheets must fit together.
-  const country = countryAt(mapState.viewState.longitude, mapState.viewState.latitude);
+  const country = topoCountryAt(mapState.viewState.longitude, mapState.viewState.latitude);
   const region = mapRegionAt(mapState.viewState.longitude, mapState.viewState.latitude);
 
   const { cells } = calculateMultiPageGrid(

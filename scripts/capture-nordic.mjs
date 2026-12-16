@@ -1,4 +1,4 @@
-// Screenshots and PDFs of print frames in Norway and Sweden (feat/norge-sverige).
+// Screenshots and PDFs for Norway and Sweden, or --atlantic for the North Atlantic and Finland.
 // Runs against a local `next start` after `npm run build`:
 //
 //   KORT_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/capture-nordic.mjs <outdir>
@@ -16,7 +16,23 @@ mkdirSync(outDir, { recursive: true });
 const port = Number(process.env.PORT || 3000 + Math.floor(Math.random() * 2000) + 1000);
 const base = `http://localhost:${port}`;
 
-const PLACES = [
+const ATLANTIC = [
+  ["nuuk", 64.181, -51.721, 25000],
+  ["kangerlussuaq", 67.009, -50.69, 50000],
+  ["torshavn", 62.01, -6.772, 25000],
+  ["thingvellir", 64.258, -21.125, 50000],
+  ["landmannalaugar", 63.994, -19.061, 25000],
+  ["nuuksio", 60.312, 24.48, 25000],
+  ["koli", 63.095, 29.805, 50000],
+  ["nuuksio-mapant", 60.312, 24.48, 25000],
+  ["danmark-kontrol", 56.104, 9.685, 25000],
+].map(([name, lat, lng, scale]) => ({
+  name,
+  query: `c=${lat},${lng},${scale === 25000 ? 12 : 11}&s=${scale}&f=A4&o=p&d=300&g=1` +
+    (name.endsWith("mapant") ? "&l=ma" : ""),
+}));
+
+const PLACES = process.argv.includes("--atlantic") ? ATLANTIC : [
   { name: "jotunheimen", query: "c=61.6200,8.3300,12.40&s=25000&f=A4&o=p&d=300&g=1" },
   { name: "jotunheimen-kun-hoejdekurver", query: "c=61.6200,8.3300,12.40&s=25000&f=A4&o=p&d=300&g=1&l=n&ov=kn-100" },
   { name: "kebnekaise", query: "c=67.9000,18.5600,11.40&s=50000&f=A4&o=l&d=200&g=1" },
@@ -44,6 +60,7 @@ try {
   browser = await chromium.launch({ headless: true, chromiumSandbox: true });
 
   for (const place of PLACES) {
+    if (process.env.PLACE && !place.name.match(process.env.PLACE)) continue;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     const page = await context.newPage();
     const hosts = {};
@@ -54,32 +71,37 @@ try {
     });
     page.on("request", (req) => {
       const u = new URL(req.url());
-      if (u.origin === base) return;
-      const key = `${phase}:${u.host}`;
+      if (u.origin === base && !u.pathname.startsWith("/api/tiles/")) return;
+      const key = `${phase}:${u.origin === base ? u.pathname.split("/")[3] : u.host}`;
       hosts[key] = (hosts[key] || 0) + 1;
     });
     const failed = [];
     page.on("requestfailed", (req) => failed.push(`${phase}:${new URL(req.url()).host}`));
 
+    page.on("response", (r) => { if (r.status() >= 400) failed.push(`${phase}:${new URL(r.url()).hostname}:${r.status()}`); });
     await page.goto(`${base}/?${place.query}`, { waitUntil: "domcontentloaded" });
     const button = page.getByRole("button", { name: "Download PDF" });
     await button.waitFor({ timeout: 60000 });
-    await page.waitForTimeout(6000); // let tiles settle
+    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle", { timeout: 45000 }).catch(() => {});
+    await page.waitForTimeout(2000); // let tiles settle
     await page.screenshot({ path: join(outDir, `${place.name}-skaerm.png`) });
 
     phase = "pdf";
-    const downloadPromise = page.waitForEvent("download", { timeout: 180000 });
+    const downloadPromise = page.waitForEvent("download", { timeout: 210000 }).catch(() => null);
     await button.click();
     const toast = page.locator('[role="alert"], [role="status"]').filter({ hasText: /PDF downloadet|Fejl/ }).first();
-    await toast.waitFor({ timeout: 180000 });
+    await toast.waitFor({ timeout: 210000 });
     const toastText = (await toast.innerText()).trim();
     let pdfPath = null;
     if (/PDF downloadet/.test(toastText)) {
       const download = await downloadPromise;
+      if (!download) throw new Error("Missing PDF");
       pdfPath = join(outDir, `${place.name}.pdf`);
       await download.saveAs(pdfPath);
     }
     console.log(JSON.stringify({ place: place.name, toast: toastText, pdf: pdfPath, hosts, failed: [...new Set(failed)], csp: cspViolations }));
+    if (!pdfPath || cspViolations.length) process.exitCode = 1;
     await context.close();
   }
 } finally {

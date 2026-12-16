@@ -29,7 +29,7 @@ import {
   sourceZoomLimit,
   usesNordicTopo,
 } from "@/lib/map/sources";
-import { countryAt } from "@/lib/geo/regions";
+import { topoCountryAt } from "@/lib/geo/regions";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
@@ -100,7 +100,7 @@ export function MapContainer() {
       .catch(() => {}); // OpenTopoMap remains available if the probe fails.
     return () => controller.abort();
   }, []);
-  const selected = nordic ? nationalSource(countryAt(viewState.longitude, viewState.latitude), baseLayer, nlsEnabled) : undefined;
+  const selected = nordic ? nationalSource(topoCountryAt(viewState.longitude, viewState.latitude), baseLayer, nlsEnabled) : undefined;
   const mapStyle = getBaseMapStyle(baseLayer, style, nordic);
   const rasterBase = RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
   // What the always-mounted base-raster source is created with. It is hidden

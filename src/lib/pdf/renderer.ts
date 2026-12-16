@@ -17,7 +17,7 @@ import {
   usesNordicTopo,
   type RasterSourceConfig,
 } from "@/lib/map/sources";
-import { type CountryCode, mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
+import { type topoCountryAt, mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
 import { padBounds } from "@/lib/geo/bounds";
 import { getMaxCanvasSize, canvasLimitMessage } from "./limits";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol, SCREEN_PX_PER_MM } from "@/lib/map/contours";
@@ -129,7 +129,7 @@ interface RenderOptions {
   onTileProgress?: TileProgress;
   /** Source family; defaults to the one at the centre of `bounds` (multi-page passes one for all sheets). */
   region?: MapRegion;
-  country?: CountryCode;
+  country?: ReturnType<typeof topoCountryAt>;
   nlsEnabled?: boolean;
 }
 
@@ -357,16 +357,18 @@ export async function renderMapToImage({
     // Wait for all tiles (including raster overlays) to load
     const tileMap = map;
     const vectorSources = activeOverlays.filter((o) => OVERLAY_SOURCES[o.id].vector).map((o) => `${o.id}-overlay`);
+    // A paced MapAnt sheet can exceed the normal minute even with no failures.
+    const tileTimeout = selected && (selected.id === "nordic-mapant" || selected.id === "nordic-fo") ? 180000 : 60000;
     await timed("tiles", async () => {
       // A GeoJSON source has no tiles until its file has arrived, so the tile
       // check alone would pass before the wrecks or lake depths are drawn.
       await waitForSourcesLoaded(tileMap, vectorSources, failedSources);
-      await waitForTilesLoaded(tileMap);
+      await waitForTilesLoaded(tileMap, tileTimeout);
       for (let attempt = 1; failedTiles.size > 0 && attempt <= TILE_RETRIES; attempt++) {
         if (isOffline()) break;
         await sleep(TILE_RETRY_PAUSE_MS * attempt);
         retryTiles(tileMap, failedTiles);
-        await waitForTilesLoaded(tileMap);
+        await waitForTilesLoaded(tileMap, tileTimeout);
       }
     });
     if (failedTiles.size > 0) {
@@ -467,12 +469,12 @@ function waitForSourcesLoaded(map: maplibregl.Map, sourceIds: string[], failed: 
   });
 }
 
-function waitForTilesLoaded(map: maplibregl.Map): Promise<void> {
+function waitForTilesLoaded(map: maplibregl.Map, timeoutMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       clearInterval(checkInterval);
-      reject(new Error("Tile-loading timeout (60s)"));
-    }, 60000);
+      reject(new Error(`Tile-loading timeout (${timeoutMs / 1000}s)`));
+    }, timeoutMs);
 
     const checkInterval = setInterval(() => {
       if (map.isStyleLoaded() && map.areTilesLoaded()) {
