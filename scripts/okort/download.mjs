@@ -22,45 +22,99 @@ async function request(endpoint, params, consume) {
       status = response.status;
       if (response.ok) return await consume(response);
       await response.body?.cancel();
-    } catch { /* retry without leaking the request URL */ }
+    } catch {
+      /* retry without leaking the request URL */
+    }
     await wait(1000 * (attempt + 1));
   }
   throw Error((params.typeNames || endpoint.split("/").pop()) + " failed, HTTP " + (status || "unavailable"));
 }
 
-await eachCell(async (x, y, id) => {
-  const base = dir + "/" + id;
-  if (!existsSync(base + ".laz")) {
-    const catalog = await request(files + "GetAvailablePointCloudFileDownloads", {
-      Version: 1, DataSetName: "Punktsky2023", MinX: x+1, MinY: y+1, MaxX: x+999, MaxY: y+999,
-    }, r => r.json());
-    const matches = catalog.availableFileDownloads.filter(f => f.fileName.toLowerCase() === "punktsky_1km_" + id + ".laz");
-    if (matches.length !== 1) throw Error("Expected one DHM sheet");
-    const sheet = matches[0];
-    await request(files + "GetPointCloudFile", { Id: sheet.id }, async r => {
-      const tmp = base + ".part";
-      await pipeline(r.body, createWriteStream(tmp));
-      const handle = await open(tmp);
-      try {
-        const { buffer } = await handle.read(Buffer.alloc(4));
-        if (buffer.toString() !== "LASF" || (await handle.stat()).size !== sheet.fileSizeInBytes)
-          throw Error("Invalid LAZ");
-      } finally { await handle.close(); }
-      await rename(tmp, base + ".laz");
-    });
+if (process.argv.includes("--catalog")) {
+  const grid = [];
+  for (let page = 1; ; page++) {
+    const result = await request(
+      files + "GetAvailablePointCloudFileDownloads",
+      {
+        Version: 1,
+        DataSetName: "Punktsky2023",
+        PageNumber: page,
+      },
+      (r) => r.json(),
+    );
+    const meta = result.paginationMetadata;
+    if (meta.currentPage !== page) throw Error("Unexpected catalog page");
+    for (const sheet of result.availableFileDownloads) {
+      const [, y, x] = sheet.fileName.match(/^punktsky_1km_(\d+)_(\d+)\.laz$/i);
+      grid.push([Number(x), Number(y)]);
+    }
+    console.log(page, "/", meta.totalPages);
+    if (page === meta.totalPages) {
+      if (new Set(grid.map(String)).size !== meta.totalCount) throw Error("Incomplete national grid");
+      break;
+    }
   }
-  for (const layer of ["vejmidte", "bygning", "soe", "vandloebsmidte", "hegn"]) {
-    const path = base + "." + layer + ".json";
-    if (existsSync(path)) continue;
-    const features = await request(wfs, {
-      service: "WFS", version: "2.0.0", request: "GetFeature", typeNames: "geodkv_v001:" + layer + "_current",
-      bbox: [x-5,y-5,x+1005,y+1005,"EPSG:25832"].join(","), srsName: "EPSG:25832", outputFormat: "application/json",
-    }, async r => {
-      const data = await r.json();
-      if (Number(data.numberMatched ?? data.totalFeatures) !== data.features.length) throw Error("Partial WFS response");
-      return data.features.map(({geometry, properties}) => ({geometry, path: properties.vejmidtetype === "Sti"}));
-    });
-    await writeFile(path + ".part", JSON.stringify(features));
-    await rename(path + ".part", path);
-  }
-});
+  await writeFile(root + "/denmark.json", JSON.stringify(grid));
+} else
+  await eachCell(async (x, y, id) => {
+    const base = dir + "/" + id;
+    if (!existsSync(base + ".laz")) {
+      const catalog = await request(
+        files + "GetAvailablePointCloudFileDownloads",
+        {
+          Version: 1,
+          DataSetName: "Punktsky2023",
+          MinX: x + 1,
+          MinY: y + 1,
+          MaxX: x + 999,
+          MaxY: y + 999,
+        },
+        (r) => r.json(),
+      );
+      const matches = catalog.availableFileDownloads.filter(
+        (f) => f.fileName.toLowerCase() === "punktsky_1km_" + id + ".laz",
+      );
+      if (matches.length !== 1) throw Error("Expected one DHM sheet");
+      const sheet = matches[0];
+      await request(files + "GetPointCloudFile", { Id: sheet.id }, async (r) => {
+        const tmp = base + ".part";
+        await pipeline(r.body, createWriteStream(tmp));
+        const handle = await open(tmp);
+        try {
+          const { buffer } = await handle.read(Buffer.alloc(4));
+          if (buffer.toString() !== "LASF" || (await handle.stat()).size !== sheet.fileSizeInBytes)
+            throw Error("Invalid LAZ");
+        } finally {
+          await handle.close();
+        }
+        await rename(tmp, base + ".laz");
+      });
+    }
+    for (const layer of ["vejmidte", "bygning", "soe", "vandloebsmidte", "hegn"]) {
+      const path = base + "." + layer + ".json";
+      if (existsSync(path)) continue;
+      const features = await request(
+        wfs,
+        {
+          service: "WFS",
+          version: "2.0.0",
+          request: "GetFeature",
+          typeNames: "geodkv_v001:" + layer + "_current",
+          bbox: [x - 5, y - 5, x + 1005, y + 1005, "EPSG:25832"].join(","),
+          srsName: "EPSG:25832",
+          outputFormat: "application/json",
+        },
+        async (r) => {
+          const data = await r.json();
+          if (Number(data.numberMatched ?? data.totalFeatures) !== data.features.length)
+            throw Error("Partial WFS response");
+          return data.features.map(({ geometry, properties }) => ({
+            geometry,
+            path: properties.vejmidtetype === "Sti",
+          }));
+        },
+      );
+      await writeFile(path + ".part", JSON.stringify(features));
+      await rename(path + ".part", path);
+    }
+  });
