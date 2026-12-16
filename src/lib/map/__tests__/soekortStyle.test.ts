@@ -143,6 +143,15 @@ describe("søkort style", () => {
     expect(soekortLayersWithAnchors("d", soekortAnchors(BASE_LAYERS)).some(({ layer }) => layer.type === "fill")).toBe(true);
   });
 
+  it.each(variants)("%s draws and labels both deep contours even at overview zoom", (variant) => {
+    const features = [...visible(all(soekortLayers("d", { variant })), 8)];
+    for (const src of ["ddm", "emodnet"]) for (const d of [30, 50]) {
+      for (const layer of ["depth_labels", "depth_contours"]) {
+        expect(features.some((f) => f.includes(`"layer":"${layer}","src":"${src}","d":${d}`))).toBe(true);
+      }
+    }
+  });
+
   it("hides minor contour numbers wherever their lines are hidden", () => {
     for (const variant of variants) {
       const { sea, labels } = soekortLayers("d", { variant });

@@ -510,7 +510,7 @@ def lakes(work, repo, bbox_ll, out):
 # ---------------------------------------------------------------------------
 
 STEPS = (["grids"]
-         + [f"{t}-{p}" for t in TIERS for p in ("areas", "lines", "emod")] + ["t1-sound", "lakes"]
+         + [f"{t}-{p}" for t in TIERS for p in ("areas", "lines", "emod", "deep")] + ["t1-sound", "lakes"]
          + [f"tiles-{t}" for t in TIERS] + ["join"])
 
 
@@ -621,6 +621,15 @@ class Build:
                 _ds, lyr = contour(g, lv, True)
                 n = write_areas(lyr, lv, max(cfg["min_area"], 200_000), "emodnet", seq)
                 _ds, lyr = contour(g, lv, False)
+                n += write_lines(lyr, max(cfg["min_len"], 2_000), "emodnet", seq, seq,
+                                 cfg["label_spacing"] * 1.5, cfg["label_half"] * 1.5)
+        elif part == "deep":
+            # 30 m is a line only where the underlying bands go from 20 to 50.
+            if tier == "t3":
+                _ds, lyr = contour(self.grid("t3_lines"), [30], False)
+                n = write_lines(lyr, cfg["min_len"], "ddm", seq, seq, cfg["label_spacing"], cfg["label_half"])
+            if not self.args.no_emodnet:
+                _ds, lyr = contour(self.grid(f"{tier}_emod"), [30], False)
                 n += write_lines(lyr, max(cfg["min_len"], 2_000), "emodnet", seq, seq,
                                  cfg["label_spacing"] * 1.5, cfg["label_half"] * 1.5)
         elif part == "sound":

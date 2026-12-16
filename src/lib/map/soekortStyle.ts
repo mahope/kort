@@ -52,9 +52,9 @@ interface DataTier {
  * ratio 1) the tile zoom is the screen zoom rounded down.
  */
 export const DATA_TIERS: readonly DataTier[] = [
-  { from: 5, ddm: [2, 5, 10, 20, 50, 100, 200], emodnet: [10, 20, 50, 100, 200], lakes: false, soundings: false },
-  { from: 9, ddm: [1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: true },
-  { from: 12, ddm: [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: true },
+  { from: 5, ddm: [2, 5, 10, 20, 30, 50, 100, 200], emodnet: [10, 20, 30, 50, 100, 200], lakes: false, soundings: false },
+  { from: 9, ddm: [1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 30, 50, 100, 200], lakes: true, soundings: true },
+  { from: 12, ddm: [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 30, 50, 100, 200], lakes: true, soundings: true },
 ];
 // NOVANA lake data is the same in every tier that has lakes.
 const LAKE_LEVELS = [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200];
@@ -69,7 +69,7 @@ interface VariantStyle {
   major: number[];
   /** The heaviest contours. */
   safety: number[];
-  /** Screen zoom from which the in-between lines (1, 3, 15, 30 m) show. */
+  /** Screen zoom from which the in-between lines (1, 3, 15 m) show. */
   minorMinZoom: number;
   labelColor: string;
   /** Screen zooms from which shoal soundings and the regular grid of soundings show. */
@@ -82,7 +82,7 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
   klassisk: {
     bands: [[0, "#8fc1e6"], [2, "#aed2ee"], [5, "#cce3f5"], [10, "#e3f0fa"], [20, "#f5f9fd"]],
     line: "#4f7fae",
-    major: [2, 5, 10, 20, 50, 100, 200],
+    major: [2, 5, 10, 20, 30, 50, 100, 200],
     safety: [2, 5],
     minorMinZoom: 12,
     labelColor: "#2d5d8c",
@@ -93,7 +93,7 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
   lavvande: {
     bands: [[0, "#7fb6e0"], [1, "#96c4e8"], [2, "#add3ee"], [3, "#c2def3"], [4, "#d4e8f7"], [5, "#e5f1fa"], [10, "#f6fafd"]],
     line: "#4f7fae",
-    major: [1, 2, 3, 4, 5, 10, 20, 50],
+    major: [1, 2, 3, 4, 5, 10, 20, 30, 50],
     safety: [1, 2, 3],
     minorMinZoom: 11,
     labelColor: "#2d5d8c",
