@@ -425,8 +425,8 @@ def write_soundings(raw, smooth, gt, block_m, out):
     ys, xs = np.nonzero(shoal)
     for y, x in zip(ys, xs):
         n += sounding(raw[y, x], gt, x, y, "s", out)
-    # Keep narrow channels. Require a full 3x3 neighbourhood of measured
-    # cells around the candidate, not an entire offshore block.
+    # Keep narrow channels. Require a measured cell and its four direct
+    # neighbours instead of an entire offshore block.
     del s, mn, ring, valid_all
     interior = ndimage.binary_erosion(np.isfinite(raw))
     candidates = np.where(interior, raw, np.inf)

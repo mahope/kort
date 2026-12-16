@@ -170,7 +170,7 @@ export const DATA_SOURCES: DataSource[] = [
     provider:
       "Beregnet af kort.mahoje.dk fra Danmarks Dybdemodel 50 m (Geodatastyrelsen), EMODnet Bathymetry og dybdekortene over danske søer (Miljøstyrelsen, NOVANA)",
     usedFor:
-      "Laget Søkort: dybdebånd, dybdekurver og dybdetal i danske farvande (Dybdemodellen), grovere uden for dem (EMODnet, til 59° N) og i 80 søer (NOVANA). To stile: klassisk søkort og lavt vand (bånd ved 1, 2, 3 og 5 m) til kano, kajak og jolle. I version 2 er dybderne klippet til kysten og søerne med data fra © OpenStreetMap-bidragydere (ODbL).",
+      "Laget Søkort: dybdebånd, dybdekurver og dybdetal i danske farvande (Dybdemodellen), grovere uden for dem (EMODnet, til 59° N) og i 80 søer (NOVANA). To stile: klassisk søkort og lavt vand (bånd ved 1, 2, 3, 4 og 5 m) til kano, kajak og jolle. I version 2 er dybderne klippet til kysten og søerne med data fra © OpenStreetMap-bidragydere (ODbL).",
     delivery: `Én PMTiles-fil med vektorfliser (tiles.mahoje.dk), bygget af vores script scripts/soekort/ddm-pmtiles af Dybdemodellens GeoTIFF fra Geodatastyrelsens åbne download, hentet ${SOEKORT_DDM_RETRIEVED}. Filen må gemmes offline.`,
     licence:
       "Geodatastyrelsens vilkår for DDM50 (maj 2024): gratis og i øvrigt ubegrænset brugsret, også kommercielt, men ikke til navigation; EMODnet CC BY 4.0; NOVANA efter vilkår for brug af danske offentlige data",
@@ -198,7 +198,7 @@ export const DATA_SOURCES: DataSource[] = [
     provider: "OpenSeaMap og OpenStreetMap-bidragydere",
     usedFor:
       "På danske søkort vises bøjer og fyr som prikker og ringe fra OpenStreetMap via Geofabrik. Uden søkort og uden for Danmark vises OpenSeaMaps fliser fra ca. 1:50.000.",
-    delivery: "Gennemsigtige PNG-fliser (tiles.openseamap.org). Gemmes aldrig offline, fordi værtens vilkår ikke dækker masse-download.",
+    delivery: "Lokal GeoJSON på danske søkort. Ellers gennemsigtige PNG-fliser fra tiles.openseamap.org, som ikke gemmes offline.",
     licence: "Kortfliser CC BY-SA 2.0, data ODbL (OpenStreetMap)",
     licenceUrl: "https://www.openstreetmap.org/copyright",
     credit: "\"Sømærker: © OpenSeaMap, © OpenStreetMap-bidragydere\" på kortet og PDF'en.",

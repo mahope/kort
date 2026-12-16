@@ -54,7 +54,8 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 - **Overlays:** contours (0.5 m to 10 m, with height labels), hillshade, cadastre,
   place names, our own depth layer *Søkort* (depth bands, contours and soundings
   for Danish waters and 80 lakes, in a classic style or a shallow-water style with a band and a numbered contour
-  for each metre down to 5 m for canoe, kayak and dinghy), seabed relief, sea marks (from about 1:50,000),
+  for each metre down to 5 m for canoe, kayak and dinghy), seabed relief, sea marks (local vector buoys and lights on Danish charts,
+  OpenSeaMap tiles otherwise),
   wrecks and historic lake charts (marked *not for navigation*).
 - **Scales** 1:5,000 to 1:500,000, or any custom scale from 1:1,000 to 1:1,000,000.
 - **Paper sizes** A5 to A2 in portrait or landscape, plus A1 and A0 as one sheet for a print shop.
@@ -203,7 +204,9 @@ src/
   except under vector land. Old links to the depth layers it replaces
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
   saved offline: the service worker stores the whole file (sized via HEAD) and
-  answers the map's range requests from it.
+  answers the map's range requests from it. Chart PDFs show the depth scale in
+  the top margin and credits on the sides. See the [phase 3 comparison](docs/research/2026-12-soekort-fase3.md)
+  for coverage gaps and examples on both topographic and blank bases.
   The optional [orienteering pilot](scripts/okort/README.md) uses
   `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS
   for both app origins. The layer picker retries unavailable coverage when
