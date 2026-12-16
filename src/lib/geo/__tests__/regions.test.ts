@@ -19,6 +19,7 @@ describe("countryAt", () => {
     ["København", 12.57, 55.68, "dk"],
     ["Rønne, Bornholm", 14.7, 55.1, "dk"],
     ["Skagen", 10.59, 57.72, "dk"],
+    ["Kattegat off Anholt", 11.65, 56.7, "dk"],
     ["Galdhøpiggen, Jotunheimen", 8.31, 61.64, "no"],
     ["Hardangervidda", 7.5, 60.1, "no"],
     ["Tromsø", 18.96, 69.65, "no"],

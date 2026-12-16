@@ -89,7 +89,7 @@ def clip(work, source, target, lakes, fetch):
                         masks.AddGeometry(p)
                 area = masks.UnionCascaded()
             if kind == "POLYGON" and not g.IsValid():
-                g = g.MakeValid()
+                g = g.Buffer(0)  # Repair self-touching contour rings before overlay.
             result = g.Intersection(area) if lakes else g.Difference(area)
             for geom in parts(result, kind):
                 feature["geometry"] = json.loads(geom.ExportToJson(["COORDINATE_PRECISION=6"]))

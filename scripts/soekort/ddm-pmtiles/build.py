@@ -425,12 +425,16 @@ def write_soundings(raw, smooth, gt, block_m, out):
     ys, xs = np.nonzero(shoal)
     for y, x in zip(ys, xs):
         n += sounding(raw[y, x], gt, x, y, "s", out)
-    # Grid: one sounding per block (the shallowest cell), only where the block is all water.
+    # Keep narrow channels. Require a full 3x3 neighbourhood of measured
+    # cells around the candidate, not an entire offshore block.
+    del s, mn, ring, valid_all
+    interior = ndimage.binary_erosion(np.isfinite(raw))
+    candidates = np.where(interior, raw, np.inf)
     b = int(round(block_m / cell))
     h, w = (raw.shape[0] // b) * b, (raw.shape[1] // b) * b
-    blocks = raw[:h, :w].reshape(h // b, b, w // b, b).transpose(0, 2, 1, 3).reshape(h // b, w // b, b * b)
-    full = np.isfinite(blocks).all(axis=2)
-    for by, bx in zip(*np.nonzero(full)):
+    blocks = candidates[:h, :w].reshape(h // b, b, w // b, b).transpose(0, 2, 1, 3).reshape(h // b, w // b, b * b)
+    usable = np.isfinite(blocks).any(axis=2)
+    for by, bx in zip(*np.nonzero(usable)):
         cells = blocks[by, bx]
         i = int(np.argmin(cells))
         y, x = by * b + i // b, bx * b + i % b
