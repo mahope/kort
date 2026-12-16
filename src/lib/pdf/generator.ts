@@ -149,6 +149,7 @@ export async function generatePdf({
   const imgData = await timed("render", () => renderMapToImage({
     onTileProgress: (tilesLoaded, tilesTotal) => onProgress?.({ stage: "render", tilesLoaded, tilesTotal }),
     bounds,
+    scale,
     canvasWidth: layout.canvasWidth,
     canvasHeight: layout.canvasHeight,
     pxPerMm: layout.canvasWidth / layout.mapWidthMm,
@@ -806,6 +807,7 @@ async function generateMultiPagePdf({
       const overviewImg = await renderMapToImage({
         onTileProgress: (tilesLoaded, tilesTotal) => onProgress?.({ stage: "render", tilesLoaded, tilesTotal }),
         bounds: totalBounds,
+        scale: (groundW * 1000) / place.w,
         canvasWidth: Math.round((place.w / 25.4) * 100),
         canvasHeight: Math.round((place.h / 25.4) * 100),
         pxPerMm: 100 / 25.4,
@@ -848,6 +850,7 @@ async function generateMultiPagePdf({
       const imgData = await renderMapToImage({
         onTileProgress: (tilesLoaded, tilesTotal) => onProgress?.({ stage: "render", tilesLoaded, tilesTotal }),
         bounds: cell.bounds,
+        scale,
         canvasWidth: layout.canvasWidth,
         canvasHeight: layout.canvasHeight,
         pxPerMm: layout.canvasWidth / layout.mapWidthMm,

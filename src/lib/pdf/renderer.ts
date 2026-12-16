@@ -117,6 +117,8 @@ function getDashArray(lineStyle: string): number[] | undefined {
 }
 
 interface RenderOptions {
+  /** Scale denominator on paper, before rounding the canvas dimensions. */
+  scale: number;
   bounds: PrintFrameBounds;
   canvasWidth: number;
   canvasHeight: number;
@@ -141,6 +143,7 @@ interface RenderOptions {
 
 /** Renders the map at target resolution and returns it as JPEG bytes. */
 export async function renderMapToImage({
+  scale,
   bounds,
   canvasWidth,
   canvasHeight,
@@ -255,8 +258,7 @@ export async function renderMapToImage({
     const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
     const selected = nordic && printSource(baseLayer, { country, bounds, nlsEnabled, lantmaterietEnabled });
     // Bound the WFS query to detailed sheets. getBounds includes rotated corners.
-    const drawContours = selected && selected.id === "nordic-is" &&
-      (bounds.north - bounds.south) * 111320 * pxPerMm / canvasHeight <= 100;
+    const drawContours = selected && selected.id === "nordic-is" && scale <= 100000;
     if (selected) {
       map.addSource(selected.id, rasterSourceSpec(selected.cfg));
       map.addLayer({ id: `${selected.id}-layer`, type: "raster", source: selected.id });

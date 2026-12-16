@@ -25,7 +25,8 @@ const { ctl, FakeMap, addSource } = vi.hoisted(() => {
     addLayer() {}
     remove() {}
     getCanvas() {
-      return { width: 100, height: 100, toBlob: (cb: (b: Blob | null) => void) => cb(new Blob([new Uint8Array([1])])) };
+      const { width, height } = (ctl.lastOptions!.container as HTMLElement).style;
+      return { width: parseInt(width), height: parseInt(height), toBlob: (cb: (b: Blob | null) => void) => cb(new Blob([new Uint8Array([1])])) };
     }
   }
   return { ctl, FakeMap, addSource };
@@ -34,6 +35,8 @@ const { ctl, FakeMap, addSource } = vi.hoisted(() => {
 vi.mock("maplibre-gl", () => ({ default: { Map: FakeMap }, Map: FakeMap, setWorkerUrl: () => {}, addProtocol: () => {} }));
 vi.mock("../limits", async (orig) => ({ ...(await orig<typeof import("../limits")>()), getMaxCanvasSize: () => 8192 }));
 
+import { calculatePrintArea, groundExtentToBounds } from "@/lib/geo/calculations";
+import { calculatePdfLayout } from "../layout";
 import { renderMapToImage } from "../renderer";
 
 type Opts = Parameters<typeof renderMapToImage>[0];
@@ -45,6 +48,7 @@ const DALSLAND = { west: 12.64, east: 12.76, south: 59.01, north: 59.09 };
 
 const base = {
   bounds: JOTUNHEIMEN,
+  scale: 25000,
   canvasWidth: 100,
   canvasHeight: 100,
   style: "klassisk",
@@ -132,6 +136,24 @@ it.each([
   const bounds = { west, south, east: west + 0.01, north: south + 0.01 };
   expect(await run({ bounds, baseLayer, nlsEnabled })).toHaveProperty("v");
   expect(ids()).toEqual([`nordic-${id}`]);
+});
+
+it.each([
+  ["portrait", 100000, true],
+  ["landscape", 100000, true],
+  ["portrait", 100001, false],
+  ["landscape", 100001, false],
+] as const)("limits Icelandic contours on A4 %s at 1:%i", async (orientation, scale, detailed) => {
+  const { groundWidthM, groundHeightM } = calculatePrintArea("A4", orientation, scale);
+  const bounds = groundExtentToBounds(-19.06, 64, groundWidthM, groundHeightM);
+  const { canvasWidth, canvasHeight, mapWidthMm } = calculatePdfLayout("A4", orientation, 300);
+  const request = vi.fn().mockResolvedValue(Response.json({ numberMatched: 0, features: [] }));
+  vi.stubGlobal("fetch", request);
+  try {
+    expect(await run({ bounds, scale, canvasWidth, canvasHeight, pxPerMm: canvasWidth / mapWidthMm })).toHaveProperty("v");
+    expect(ids()).toEqual(detailed ? ["nordic-is", "is-contours"] : ["nordic-is"]);
+    expect(request).toHaveBeenCalledTimes(detailed ? 1 : 0);
+  } finally { vi.unstubAllGlobals(); }
 });
 
 it("prints IS 50V heights in metres over the Icelandic raster", async () => {

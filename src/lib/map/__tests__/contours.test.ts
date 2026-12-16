@@ -71,7 +71,7 @@ it("labels every fifth Icelandic contour without a vector tile source layer", ()
   const layers = contourLayers("is-contours", 20, 1, 10);
   const label = layers.find(layer => layer.type === "symbol")!;
   expect(label).not.toHaveProperty("source-layer");
-  expect(evalFilter(label.filter, 600)).toBe(true);
-  expect(evalFilter(label.filter, 620)).toBe(false);
+  const heights = [600, 620, 640, 660, 680, 700];
+  expect(heights.filter(h => evalFilter(label.filter, h))).toEqual([600, 700]);
   expect(label.layout?.["text-size"]).toBe(21);
 });

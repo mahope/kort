@@ -282,7 +282,7 @@ The map data is **not** covered by the MIT License. Danish map data comes from
 [Datafordeleren](https://datafordeler.dk/) and [Dataforsyningen](https://dataforsyningen.dk/) under CC BY 4.0, which requires
 credit. The app shows it on the map, in the PDF footer and on the
 [/kilder](https://kort.mahoje.dk/kilder) page, and so must your copy. Outside
-Denmark: © [Kartverket](https://www.kartverket.no/) (CC BY 4.0) and ©
+Denmark: © [Kartverket](https://www.kartverket.no/) (CC BY 4.0) and
 © Lantmäteriet (when licensed), [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA) with data from ©
 OpenStreetMap contributors and elevation data from SRTM and
 [Sonny](https://sonny.4lima.de/).
