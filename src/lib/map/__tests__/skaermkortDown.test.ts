@@ -3,6 +3,16 @@ import { availableBaseLayer, SKAERMKORT_AVAILABLE } from "../styles";
 import { getBaseMapStyle, glyphsUrl } from "../sources";
 import { BASE_LAYERS, baseLayerLabel } from "@/constants/baseLayers";
 import { deserializeState as parseState } from "@/lib/url/urlState";
+import { useMapStore } from "@/stores/mapStore";
+
+describe("setBaseLayer", () => {
+  it("turns a saved Skærmkort bookmark into the topographic map", () => {
+    useMapStore.getState().setBaseLayer("skaermkort");
+    expect(useMapStore.getState().baseLayer).toBe("dtk25");
+    useMapStore.getState().setBaseLayer("ortofoto");
+    expect(useMapStore.getState().baseLayer).toBe("ortofoto");
+  });
+});
 
 // cdn.dataforsyningen.dk stopped resolving in December 2026; Skærmkort
 // returns on Datafordeleren in Q1 2027. Flip SKAERMKORT_AVAILABLE then.
