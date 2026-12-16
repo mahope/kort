@@ -12,11 +12,12 @@ import {
   NORDIC_TOPO_SOURCES,
   OVERLAY_SOURCES,
   printTilesFor,
+  printSource,
   printZoomLimit,
   usesNordicTopo,
   type RasterSourceConfig,
 } from "@/lib/map/sources";
-import { mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
+import { type topoCountryAt, mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
 import { padBounds } from "@/lib/geo/bounds";
 import { createPaperProjector } from "./gridProjection";
 import { getMaxCanvasSize, canvasLimitMessage } from "./limits";
@@ -138,6 +139,8 @@ interface RenderOptions {
   onTileProgress?: TileProgress;
   /** Source family; defaults to the one at the centre of `bounds` (multi-page passes one for all sheets). */
   region?: MapRegion;
+  country?: ReturnType<typeof topoCountryAt>;
+  nlsEnabled?: boolean;
   soekortVariant?: SoekortVariant;
   /** Called with the `src` values (ddm, emodnet, novana) the søkort tiles of this print hold, for the credits. */
   onSoekortSources?: (sources: Set<string>) => void;
@@ -157,6 +160,7 @@ export async function renderMapToImage({
   pxPerMm = SCREEN_PX_PER_MM,
   onTileProgress,
   region,
+  country, nlsEnabled,
   soekortVariant = DEFAULT_SOEKORT_VARIANT,
   onSoekortSources,
 }: RenderOptions): Promise<Uint8Array> {
@@ -255,8 +259,12 @@ export async function renderMapToImage({
     const anchors = soekortOn ? soekortAnchors(map.getStyle().layers) : null;
 
     // Add raster base layer if not skaermkort
-    const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer];
-    if (nordic) {
+    const rasterSource = PRINT_RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
+    const selected = nordic && printSource(baseLayer, { country, bounds, nlsEnabled });
+    if (selected) {
+      map.addSource(selected.id, rasterSourceSpec(selected.cfg));
+      map.addLayer({ id: `${selected.id}-layer`, type: "raster", source: selected.id });
+    } else if (nordic) {
       // Only the sources this print can show: no Kartverket requests for a
       // print in Sweden, no OpenTopoMap ones inside Norway. Padded, since a
       // rotated map shows more than the frame's bounding box.
@@ -397,17 +405,19 @@ export async function renderMapToImage({
     // Wait for all tiles (including raster overlays) to load
     const tileMap = map;
     const vectorSources = activeOverlays.filter((o) => OVERLAY_SOURCES[o.id].vector).map((o) => `${o.id}-overlay`);
+    // A paced MapAnt sheet can exceed the normal minute even with no failures.
+    const tileTimeout = selected && selected.paced ? 180000 : 60000;
     if (baseLayer === "okort") vectorSources.push("base-okort");
     await timed("tiles", async () => {
       // A GeoJSON source has no tiles until its file has arrived, so the tile
       // check alone would pass before the wrecks or lake depths are drawn.
       await waitForSourcesLoaded(tileMap, vectorSources, failedSources);
-      await waitForTilesLoaded(tileMap);
+      await waitForTilesLoaded(tileMap, tileTimeout);
       for (let attempt = 1; failedTiles.size > 0 && attempt <= TILE_RETRIES; attempt++) {
         if (isOffline()) break;
         await sleep(TILE_RETRY_PAUSE_MS * attempt);
         retryTiles(tileMap, failedTiles);
-        await waitForTilesLoaded(tileMap);
+        await waitForTilesLoaded(tileMap, tileTimeout);
       }
     });
     if (failedTiles.size > 0) {
@@ -528,12 +538,12 @@ function waitForSourcesLoaded(map: maplibregl.Map, sourceIds: string[], failed: 
   });
 }
 
-function waitForTilesLoaded(map: maplibregl.Map): Promise<void> {
+function waitForTilesLoaded(map: maplibregl.Map, timeoutMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       clearInterval(checkInterval);
-      reject(new Error("Tile-loading timeout (60s)"));
-    }, 60000);
+      reject(new Error(`Tile-loading timeout (${timeoutMs / 1000}s)`));
+    }, timeoutMs);
 
     const checkInterval = setInterval(() => {
       if (map.isStyleLoaded() && map.areTilesLoaded()) {

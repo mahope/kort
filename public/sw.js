@@ -19,7 +19,7 @@ const TILE_ROUTE_PREFIX = "/api/tiles/";
 const OFFLINE_FILE_HOSTS = ["tiles.mahoje.dk"];
 
 function isTileRoute(url) {
-  return url.origin === self.location.origin && url.pathname.startsWith(TILE_ROUTE_PREFIX);
+  return url.origin === self.location.origin && url.pathname.startsWith(TILE_ROUTE_PREFIX) && !/^\/api\/tiles\/(gl|fo|fi|mapant)\//.test(url.pathname);
 }
 
 function isOfflineFile(url) {
@@ -168,6 +168,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(event.request));
     return;
   }
+
+  // Browser-managed requests preserve cancellation and priority on rapid pans.
+  // Neither place searches nor national proxy tiles belong to the app shell.
+  if (url.origin === self.location.origin &&
+      (url.pathname === "/api/stednavne" || url.pathname.startsWith(TILE_ROUTE_PREFIX))) return;
 
   // Other same-origin files (icons, manifest): serve precached copies, else network.
   if (url.origin === self.location.origin) {

@@ -41,6 +41,17 @@ export const DENMARK_TILE_BOUNDS: [number, number, number, number] = [7.5, 54.3,
 /** Highest tile zoom the route serves (MapLibre's own ceiling). */
 export const TILE_ROUTE_MAX_ZOOM = 22;
 
+export const NORDIC_BOUNDS: Record<string, [number, number, number, number]> = {
+  fi: [18.9, 59.4, 31.7, 70.2],
+  mapant: [18.9, 59.4, 31.7, 70.2],
+  fo: [-7.9, 61.3, -6.1, 62.5],
+  gl: [-74, 59, -10, 84],
+};
+
+export function isNordicLayer(layer: string): boolean {
+  return Object.hasOwn(NORDIC_BOUNDS, layer);
+}
+
 const TILE_ROUTE_PATH = "/api/tiles";
 
 export function isTileRouteLayer(value: string): value is TileRouteLayer {

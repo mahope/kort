@@ -110,6 +110,14 @@ function loadWorker(
 }
 
 describe("service worker and the tile route", () => {
+  it.each(["stednavne?q=Thingvellir", ...["gl", "fo", "fi", "mapant"].map((id) => `tiles/${id}/12/1970/1140.png`)])(
+    "leaves cancellation and prioritization of %s to the browser",
+    async (path) => {
+      const { request } = loadWorker({ online: true });
+      expect(await request(`${ORIGIN}/api/${path}`)).toBeUndefined();
+    }
+  );
+
   const network = { online: true };
   beforeEach(() => {
     network.online = true;

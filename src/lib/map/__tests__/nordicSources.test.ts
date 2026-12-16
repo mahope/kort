@@ -6,6 +6,7 @@ import {
   NORDIC_TOPO_SOURCES,
   OPENTOPOMAP_SOURCE,
   OVERLAY_SOURCES,
+  nlsCredit,
   kartverketPrintMaxzoom,
   printTilesFor,
   printZoomLimit,
@@ -155,4 +156,28 @@ describe("PDF credits outside Denmark", () => {
     });
     expect(thirdPartyCredits({ region: "nordic", bounds: JOTUNHEIMEN }).credits).toEqual([OVERLAY_SOURCES.kurverNorge.credit]);
   });
+});
+
+it.each([
+  [-6.77, 62.01, "Umhvørvisstovan"],
+  [-21.94, 64.15, "Náttúrufræðistofnun Íslands"],
+  [-51.72, 64.18, "Klimadatastyrelsen"],
+  [24.94, 60.17, "OpenTopoMap"],
+] as const)("credits the topo at %s,%s", (west, south, name) => {
+  const bounds = { west, south, east: west + 0.01, north: south + 0.01 };
+  expect(mapDataCredit("dtk25", { region: "nordic", bounds })).toContain(name);
+});
+
+it("credits the Finnish source selected for the print and shares MapAnt links", () => {
+  const bounds = { west: 24.9, south: 60.1, east: 25, north: 60.2 };
+  const where = { region: "nordic" as const, bounds, nlsEnabled: true };
+  expect(nlsCredit(new Date("2026-02-01T00:00:00Z"))).toContain("Maastokartta 02/2026");
+  expect(mapDataCredit("dtk25", where)).toContain("Maanmittauslaitos");
+  expect(mapDataCredit("mapant", where)).toContain("MapAnt.fi");
+  expect(deserializeState("l=ma").baseLayer).toBe("mapant");
+});
+
+it("does not print an empty island layer in the open Atlantic", () => {
+  const bounds = { west: -12, east: -11.9, south: 62, north: 62.1 };
+  expect(mapDataCredit("dtk25", { region: "nordic", bounds })).toContain("OpenTopoMap");
 });

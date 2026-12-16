@@ -1,3 +1,4 @@
+import * as nordic from "@/lib/stednavne/nordic";
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -89,4 +90,31 @@ describe("GET /api/stednavne", () => {
     for (let i = 0; i < 61; i++) status = (await callWith(headers(i))).status;
     expect(status).toBe(429);
   });
+});
+
+it.each([
+  ["Nuuk", "Nuuk", "Grønland"], ["Torshavn", "Tórshavn", "Færøerne"],
+  ["Thingvellir", "Þingvellir", "Island"], ["Reykjavik", "Reykjavík", "Island"],
+  ["Rovaniemi", "Rovaniemi", "Finland"], ["Helsinki", "Helsinki", "Finland"],
+])("finds %s in the bundled GeoNames index", async (query, text, description) => {
+  const results = await (await call(query)).json();
+  expect(results).toContainEqual(expect.objectContaining({ text, description, type: "place" }));
+});
+
+it("serves Danish matches without caching or logging the query when the Nordic index fails", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const search = vi.spyOn(nordic, "nordicPlaces").mockRejectedValueOnce(new Error("Rold Skov"));
+  try {
+    const res = await call("Rold Skov");
+    expect(res.status).toBe(200);
+    expect((await res.json())[0].text).toBe("Rold Skov");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(log).toHaveBeenCalledExactlyOnceWith("stednavne: Nordic index unavailable");
+    const retry = await call("Nuuk");
+    expect(retry.headers.get("cache-control")).toContain("max-age=86400");
+    expect((await retry.json())[0].text).toBe("Nuuk");
+  } finally {
+    search.mockRestore();
+    log.mockRestore();
+  }
 });

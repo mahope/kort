@@ -1,3 +1,4 @@
+import type { MapRegion } from "./regions";
 import { forward } from "mgrs";
 import { latlngToUtm } from "./utm";
 import { latlngToDktm, type DktmZone } from "./dktm";
@@ -14,6 +15,11 @@ export type DktmGridSystem = (typeof DKTM_SYSTEMS)[number];
 
 export function isDktmSystem(system: GridSystem): system is DktmGridSystem {
   return (DKTM_SYSTEMS as readonly string[]).includes(system);
+}
+
+/** DKTM is local to Denmark. Keep the saved choice for the return trip. */
+export function gridForRegion(system: GridSystem, region: MapRegion): GridSystem {
+  return region === "nordic" && isDktmSystem(system) ? "utm" : system;
 }
 
 /** "dktm2" → 2. */

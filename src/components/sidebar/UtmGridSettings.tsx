@@ -10,7 +10,7 @@ import {
   type GridLabelFormat,
   type UtmZoneMode,
 } from "@/lib/geo/utmGrid";
-import { isDktmSystem, type GridSystem } from "@/lib/geo/coordinates";
+import { gridForRegion, isDktmSystem, type GridSystem } from "@/lib/geo/coordinates";
 import { wmmStatus, wmmStatusNote } from "@/lib/geo/declinationValidity";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 
@@ -39,13 +39,14 @@ export function UtmGridSettings() {
   const setGridLabelFormat = useMapStore((s) => s.setGridLabelFormat);
   const utmZoneMode = useMapStore((s) => s.utmZoneMode);
   const setUtmZoneMode = useMapStore((s) => s.setUtmZoneMode);
-  const nordic = useMapRegion() === "nordic";
+  const region = useMapRegion();
+  const nordic = region === "nordic";
   const scale = usePrintStore((s) => s.scale);
   const hasBasemap = useMapStore((s) => s.baseLayer !== "none");
   const showDeclination = usePrintStore((s) => s.showDeclination) ?? hasBasemap;
   const setShowDeclination = usePrintStore((s) => s.setShowDeclination);
   const declinationNote = wmmStatusNote(wmmStatus());
-  const gridSystem = useMapStore((s) => s.gridSystem);
+  const gridSystem = gridForRegion(useMapStore((s) => s.gridSystem), region);
   const setGridSystem = useMapStore((s) => s.setGridSystem);
 
   const print = resolvePrintSpacing(gridSpacing, scale);
@@ -78,10 +79,12 @@ export function UtmGridSettings() {
             className="w-full min-h-11 rounded-lg border border-border px-2 text-base bg-surface focus-visible:outline-2 focus-visible:outline-primary">
             <option value="utm">UTM</option>
             <option value="mgrs">MGRS · WGS84</option>
-            <option value="dktm1">DKTM1 · ETRS89</option>
-            <option value="dktm2">DKTM2 · ETRS89</option>
-            <option value="dktm3">DKTM3 · ETRS89</option>
-            <option value="dktm4">DKTM4 · ETRS89</option>
+            {!nordic && <>
+              <option value="dktm1">DKTM1 · ETRS89</option>
+              <option value="dktm2">DKTM2 · ETRS89</option>
+              <option value="dktm3">DKTM3 · ETRS89</option>
+              <option value="dktm4">DKTM4 · ETRS89</option>
+            </>}
           </select>
           {gridSystem === "mgrs" && <p className="text-xs text-text-muted">100 km-kvadrater vises med bogstaver. Zoner følger GPS, også ved 12° øst.</p>}
           {isDktmSystem(gridSystem) && <p className="text-xs text-text-muted">Dansk Transversal Mercator. Hele landet i én zone, uden UTM&apos;s 6°-zonegrænser.</p>}
@@ -149,7 +152,7 @@ export function UtmGridSettings() {
 
           {gridSystem === "utm" && nordic && (
             <p className="text-xs text-text-secondary" role="note">
-              Zone som GPS (32, 33, 34 eller 35). Zone 33 er samme net som svenske SWEREF 99 TM.
+              Gitteret følger den lokale UTM-zone som på en GPS. Zone 33 er samme net som svenske SWEREF 99 TM.
             </p>
           )}
           {gridSystem === "utm" && !nordic && <div className="flex items-center gap-2">
