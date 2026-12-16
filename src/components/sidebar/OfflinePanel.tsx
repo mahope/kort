@@ -6,6 +6,7 @@ import { usePrintStore } from "@/stores/printStore";
 import { useOfflineStore, type OfflineArea } from "@/stores/offlineStore";
 import { useUiStore } from "@/stores/uiStore";
 import {
+  archiveSize,
   areaTilePlan,
   areaTileUrls,
   checkStart,
@@ -20,6 +21,7 @@ import {
 import { dropEvictedAreas } from "@/lib/offline/areas";
 import { legacyOutsideTileUrls } from "@/lib/offline/legacyKeys";
 import { deleteTiles, downloadTiles, type DownloadProgress } from "@/lib/offline/download";
+import { SOEKORT_URL } from "@/lib/map/soekortStyle";
 import { usesNordicTopo } from "@/lib/map/sources";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 
@@ -87,9 +89,20 @@ export function OfflinePanel() {
     () => offlineLayerIds(baseLayer, overlays).filter((id) => !(nordic && id === baseLayer)),
     [baseLayer, overlays, nordic]
   );
+  const hasArchive = layerIds.includes("soekort");
+  const [fileBytes, setFileBytes] = useState<number | null>(null);
+  useEffect(() => {
+    if (!hasArchive) return;
+    const controller = new AbortController();
+    void archiveSize(SOEKORT_URL, controller.signal).then((bytes) => {
+      if (!controller.signal.aborted) setFileBytes(bytes);
+    });
+    return () => controller.abort();
+  }, [hasArchive]);
+  const unknownSize = hasArchive && fileBytes === null;
   const { urls, bytes: estimated } = useMemo(
-    () => (frameBounds ? areaTilePlan(frameBounds, layerIds) : { urls: [], bytes: 0 }),
-    [frameBounds, layerIds]
+    () => (frameBounds ? areaTilePlan(frameBounds, layerIds, fileBytes ?? 0) : { urls: [], bytes: 0 }),
+    [frameBounds, layerIds, fileBytes]
   );
   const check = checkStart(urls.length, estimated, available);
 
@@ -106,7 +119,7 @@ export function OfflinePanel() {
     };
   }, [urls.length, phase, areas.length]);
 
-  const planKey = `${urls.length}:${layerIds.join(",")}`;
+  const planKey = `${estimated}:${urls.length}:${layerIds.join(",")}`;
   const confirmed = confirmedFor === planKey;
 
   const baseSaveable = !nordic && isBaseLayerSaveable(baseLayer);
@@ -116,7 +129,7 @@ export function OfflinePanel() {
     phase === "idle" &&
     urls.length > 0 &&
     !check.tooLarge &&
-    (!check.needsConfirm || confirmed);
+    (!(check.needsConfirm || unknownSize) || confirmed);
 
   const start = async () => {
     if (!frameBounds) return;
@@ -210,10 +223,10 @@ export function OfflinePanel() {
           <p>
             Printrammen med en kant rundt om på zoom {OFFLINE_MIN_ZOOM}–{OFFLINE_MAX_ZOOM}:{" "}
             <span className="font-medium text-foreground">{urls.length.toLocaleString("da-DK")} fliser</span>,
-            ca. <span className="font-medium text-foreground">{formatBytes(estimated)}</span>
+            <span className="font-medium text-foreground">{unknownSize ? "ukendt størrelse" : `ca. ${formatBytes(estimated)}`}</span>
           </p>
           {layerIds.includes("soekort") && (
-            <p>Søkortet gemmes som én fil for hele Danmark (ca. 65 MB) og tælles som én flise.</p>
+            <p>Søkortet gemmes som én fil for hele Danmark og tælles som én flise.</p>
           )}
           <p className="text-text-muted">
             Lag: {layerIds.map((id) => LAYER_LABELS[id] ?? id).join(", ")}
@@ -233,7 +246,7 @@ export function OfflinePanel() {
           Området er for stort (over {MAX_TILE_COUNT.toLocaleString("da-DK")} fliser). Vælg et mindre område.
         </p>
       )}
-      {check.needsConfirm && !check.tooLarge && phase === "idle" && (
+      {(check.needsConfirm || unknownSize) && !check.tooLarge && phase === "idle" && (
         <label className="flex items-start gap-2 text-xs cursor-pointer pointer-coarse:min-h-11 pointer-coarse:items-center">
           <input
             type="checkbox"
@@ -242,8 +255,8 @@ export function OfflinePanel() {
             className="mt-0.5 accent-primary"
           />
           <span>
-            Jeg vil hente {urls.length.toLocaleString("da-DK")} fliser, ca. {formatBytes(estimated)}
-            {" "}({confirmReason(urls.length, estimated)})
+            Jeg vil hente {urls.length.toLocaleString("da-DK")} fliser
+            {unknownSize ? ", selv om søkortets størrelse er ukendt" : `, ca. ${formatBytes(estimated)} (${confirmReason(urls.length, estimated)})`}
           </span>
         </label>
       )}

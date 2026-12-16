@@ -200,7 +200,7 @@ src/
   Until the v2 URL is configured, uncut bands are hidden
   except under vector land. Old links to the depth layers it replaces
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
-  saved offline: the service worker stores the whole file (about 65 MB) and
+  saved offline: the service worker stores the whole file (sized via HEAD) and
   answers the map's range requests from it.
 
 More detail: [Norway and Sweden](docs/nordic.md) ·

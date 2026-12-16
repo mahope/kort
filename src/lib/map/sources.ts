@@ -130,8 +130,6 @@ const DDM_CREDIT = `Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 5
  */
 export const SOEKORT_DDM_RETRIEVED = "23.11.2026";
 
-/** Size of the hosted soekort.pmtiles, for the offline estimate (64.584.452 bytes on 23 Nov 2026, with the 4 m level). */
-const SOEKORT_BYTES = 64_584_452;
 
 /** Hosts the service worker saves a whole PMTiles file from; the same list as OFFLINE_FILE_HOSTS in public/sw.js. */
 export const SOEKORT_OFFLINE_HOSTS = ["tiles.mahoje.dk"];
@@ -141,7 +139,7 @@ export const SOEKORT_OFFLINE_HOSTS = ["tiles.mahoje.dk"];
  * from its host, otherwise not offered offline (another NEXT_PUBLIC_SOEKORT_URL
  * host would only give the base map's tiles).
  */
-export function soekortOffline(url: string): { offlineFile: { url: string; bytes: number } } | { noOffline: true } {
+export function soekortOffline(url: string): { offlineFile: { url: string } } | { noOffline: true } {
   let saved = false;
   try {
     const u = new URL(url);
@@ -149,7 +147,7 @@ export function soekortOffline(url: string): { offlineFile: { url: string; bytes
   } catch {
     // Not an absolute URL: nothing the service worker would save.
   }
-  return saved ? { offlineFile: { url, bytes: SOEKORT_BYTES } } : { noOffline: true };
+  return saved ? { offlineFile: { url } } : { noOffline: true };
 }
 
 const SOEKORT_DDM_TEXT =
@@ -285,9 +283,9 @@ export interface RasterSourceConfig {
   soekort?: true;
   /**
    * One whole file the offline cache saves instead of tiles (a PMTiles archive
-   * the service worker answers range requests from), with its size in bytes.
+   * the service worker answers range requests from).
    */
-  offlineFile?: { url: string; bytes: number };
+  offlineFile?: { url: string };
   /** [west, south, east, north]: MapLibre requests no tiles outside it. */
   bounds?: [number, number, number, number];
   /**

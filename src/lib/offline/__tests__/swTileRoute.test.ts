@@ -355,11 +355,31 @@ describe("service worker and the saved søkort file", () => {
     await offline.put(FILE, new Response(BYTES, { status: 200, headers: { etag: '"v1"' } }));
     const res = await sw.request(FILE, { range: "bytes=0-3" });
     expect(res?.headers.get("etag")).toBe('"v2"');
+    network.online = false;
+    const fallback = await sw.request(FILE, { range: "bytes=4-8" });
+    expect(fallback?.headers.get("content-range")).toBe("bytes 4-8/300");
+    expect(fallback?.headers.get("etag")).toBe('"v1"');
+    network.online = true;
     // Saving the area again stores the host's version, which is then used.
     await sw.message({ type: "OFFLINE_FETCH", urls: [FILE] });
     const again = await sw.request(FILE, { range: "bytes=0-3" });
     expect(again?.status).toBe(206);
     expect(again?.headers.get("content-range")).toBe("bytes 0-3/320");
+  });
+
+  it.each([true, false])("shares one validated blob across ranges when HEAD fails (online=%s)", async (online) => {
+    let reads = 0;
+    const sw = loadWorker({ online }, {
+      beforeMatch: (url) => { if (url === FILE) reads++; },
+      respond: () => new Response(null, { status: 503 }),
+    });
+    const offline = await sw.caches.api.open(OFFLINE_CACHE_NAME);
+    await offline.put(FILE, new Response(BYTES));
+    const read = () => sw.request(FILE, { range: "bytes=0-3" });
+    const ranges = await Promise.all([read(), read()]);
+    expect(ranges.map((r) => r?.status)).toEqual([206, 206]);
+    expect((await read())?.status).toBe(206);
+    expect(reads).toBe(1);
   });
 
   it("serves the saved copy when the host cannot be reached", async () => {

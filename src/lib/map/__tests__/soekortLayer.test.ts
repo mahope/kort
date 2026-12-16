@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   DDM_TERMS_PAGE_URL,
@@ -14,7 +14,7 @@ import {
 } from "../sources";
 import { deserializeState, serializeState } from "@/lib/url/urlState";
 import { thirdPartyCredits } from "@/lib/pdf/generator";
-import { areaTilePlan, layerTileUrl, offlineLayerIds } from "@/lib/offline/tiles";
+import { archiveSize, areaTilePlan, layerTileUrl, offlineLayerIds } from "@/lib/offline/tiles";
 import { DATA_SOURCES } from "@/constants/dataSources";
 import { useMapStore } from "@/stores/mapStore";
 
@@ -153,14 +153,27 @@ describe("saving the søkort offline", () => {
     expect(JSON.parse(sw!)).toEqual(SOEKORT_OFFLINE_HOSTS);
   });
 
+  it("reads the archive length from HEAD and handles a missing length", async () => {
+    const request = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { headers: { "content-length": "12345678" } }))
+      .mockResolvedValueOnce(new Response(null));
+    try {
+      expect(await archiveSize("https://tiles.mahoje.dk/soekort-v2.pmtiles")).toBe(12345678);
+      expect(request).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ method: "HEAD" }));
+      expect(await archiveSize("https://tiles.mahoje.dk/soekort-v2.pmtiles")).toBeNull();
+    } finally {
+      request.mockRestore();
+    }
+  });
+
   it("saves the one file instead of tiles, counted once with its size", () => {
     const ids = offlineLayerIds("dtk25", [{ id: "soekort", enabled: true }]);
     expect(ids).toEqual(["dtk25", "soekort"]);
-    const withFile = areaTilePlan(mols, ids);
+    const withFile = areaTilePlan(mols, [...ids, "soekort"], 12345678);
     const without = areaTilePlan(mols, ["dtk25"]);
     expect(withFile.urls.filter((u) => u.endsWith(".pmtiles"))).toEqual(["https://tiles.mahoje.dk/soekort.pmtiles"]);
     expect(withFile.urls.length).toBe(without.urls.length + 1);
-    expect(withFile.bytes - without.bytes).toBe(64_584_452);
+    expect(withFile.bytes - without.bytes).toBe(12345678);
     expect(layerTileUrl("soekort", { z: 14, x: 8672, y: 5084 })).toBeNull();
   });
 

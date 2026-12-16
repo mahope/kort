@@ -132,14 +132,14 @@ export function areaTiles(bounds: PrintFrameBounds): TileCoord[] {
  * All tile URLs an area needs, deduplicated, and its estimated size from each
  * layer's own tile count (layers stop at their bounds), in one pass.
  */
-export function areaTilePlan(bounds: PrintFrameBounds, layerIds: string[]): { urls: string[]; bytes: number } {
+export function areaTilePlan(bounds: PrintFrameBounds, layerIds: string[], archiveBytes = 0): { urls: string[]; bytes: number } {
   const tiles = areaTiles(bounds);
   const urls = new Set<string>();
   let bytes = 0;
   for (const id of layerIds) {
     const file = sourceFor(id)?.offlineFile;
     if (file) {
-      if (!urls.has(file.url)) bytes += file.bytes;
+      if (!urls.has(file.url)) bytes += archiveBytes;
       urls.add(file.url);
       continue;
     }
@@ -199,4 +199,16 @@ export function confirmReason(tileCount: number, estimatedBytes: number): string
   if (tileCount > CONFIRM_TILE_COUNT) reasons.push(`over ${CONFIRM_TILE_COUNT.toLocaleString("da-DK")} fliser`);
   if (estimatedBytes > CONFIRM_BYTES) reasons.push("over 100 MB");
   return reasons.join(" og ");
+}
+
+
+/** Missing or inaccessible Content-Length means unknown, never a zero-byte archive. */
+export async function archiveSize(url: string, signal?: AbortSignal): Promise<number | null> {
+  try {
+    const response = await fetch(url, { method: "HEAD", signal });
+    const length = Number(response.headers.get("content-length"));
+    return response.ok && Number.isSafeInteger(length) && length > 0 ? length : null;
+  } catch {
+    return null;
+  }
 }
