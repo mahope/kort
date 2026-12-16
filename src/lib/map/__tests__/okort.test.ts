@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
-import { covers } from "../okort";
+import { expect, it, vi } from "vitest";
+import { PMTiles, TileType, type Header } from "pmtiles";
+import { covers, pilotCoverage } from "../okort";
 import { areaTilePlan, offlineLayerIds } from "@/lib/offline/tiles";
 
 const coverage = {
@@ -23,4 +24,22 @@ it("saves the pilot archive once, with its size counted once", () => {
   expect(areaTilePlan({ west: 9.84, east: 9.85, north: 56.81, south: 56.8 }, ["okort", "okort"])).toEqual({
     urls: ["https://tiles.mahoje.dk/okort-pilot.pmtiles"], bytes: 106_010_220,
   });
+});
+
+it("shares an in-flight lookup and retries a failed archive on the next request", async () => {
+  const header = vi.spyOn(PMTiles.prototype, "getHeader")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Webp } as Header);
+  const metadata = vi.spyOn(PMTiles.prototype, "getMetadata").mockResolvedValue({ cells: [[551, 6295]] });
+  try {
+    const first = pilotCoverage();
+    expect(pilotCoverage()).toBe(first);
+    expect(await first).toBeNull();
+    expect(covers(await pilotCoverage(), 9.85, 56.8)).toBe(true);
+    await pilotCoverage();
+    expect(header).toHaveBeenCalledTimes(2);
+  } finally {
+    header.mockRestore();
+    metadata.mockRestore();
+  }
 });

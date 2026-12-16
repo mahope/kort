@@ -27,7 +27,7 @@ export function MapControls() {
   const baseLayer = useMapStore((s) => s.baseLayer);
   const setBaseLayer = useMapStore((s) => s.setBaseLayer);
   const region = useMapRegion();
-  const { available } = useOkort();
+  const { available } = useOkort(isOpen);
   const overlays = useMapStore((s) => s.overlays);
   const toggleOverlay = useMapStore((s) => s.toggleOverlay);
   const setOverlayOpacity = useMapStore((s) => s.setOverlayOpacity);

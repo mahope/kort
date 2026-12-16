@@ -1,14 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { create } from "zustand";
 import { covers, pilotCoverage, type Coverage } from "@/lib/map/okort";
 import { useMapStore } from "@/stores/mapStore";
 
-export function useOkort() {
-  const [area, setArea] = useState<Coverage | null>();
+// A successful retry from either layer picker must also update the map.
+const useCoverage = create<{ area?: Coverage | null }>(() => ({}));
+
+function refreshCoverage() {
+  void pilotCoverage().then(area => useCoverage.setState({ area }));
+}
+
+export function useOkort(pickerOpen = true) {
+  const area = useCoverage(s => s.area);
   useEffect(() => {
-    void pilotCoverage().then(setArea);
-  }, []);
+    if (!pickerOpen || useCoverage.getState().area) return;
+    refreshCoverage();
+    window.addEventListener("online", refreshCoverage);
+    return () => window.removeEventListener("online", refreshCoverage);
+  }, [pickerOpen]);
   const available = useMapStore((s) => covers(area ?? null, s.viewState.longitude, s.viewState.latitude));
   return { available, loaded: area !== undefined };
 }

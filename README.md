@@ -193,7 +193,7 @@ src/
   (`data/stednavne.tsv.gz`), because DAWA closed in October 2026 and no live
   replacement offers free-text place-name search.
 - **Own data:** wrecks and the lake chart index are small GeoJSON files in
-  `public/data/soekort/`. Two PMTiles files are served from `tiles.mahoje.dk`:
+  `public/data/soekort/`. The PMTiles archives on `tiles.mahoje.dk` include
   the 5 m and 10 m contours, derived from the Danish elevation model, and the
   depth layer *Søkort*, derived from Danmarks Dybdemodel, EMODnet and the NOVANA
   lake surveys (`scripts/soekort/ddm-pmtiles`). On the skærmkort the depth bands
@@ -203,6 +203,10 @@ src/
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
   saved offline: the service worker stores the whole file (about 65 MB) and
   answers the map's range requests from it.
+  The optional [orienteering pilot](scripts/okort/README.md) uses
+  `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS
+  for both app origins. The layer picker retries unavailable coverage when
+  reopened or when the browser comes back online.
 
 More detail: [Norway and Sweden](docs/nordic.md) ·
 [grids and declination](docs/grids-and-declination.md) ·

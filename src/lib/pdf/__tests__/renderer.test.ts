@@ -5,6 +5,7 @@ type Handler = (e: unknown) => void;
 const { ctl, FakeMap, addSource } = vi.hoisted(() => {
 // Controls what the fake map does; reset per test.
 const ctl = {
+  failSource: "",
   canvasW: 100,
   canvasH: 100,
   failOnLoad: [] as string[], // tile keys that error after load
@@ -85,7 +86,10 @@ class FakeMap {
   }
   areTilesLoaded() { return true; }
   isSourceLoaded() { ctl.sourcePolls++; return ctl.sourceBusyPolls-- <= 0; }
-  addSource = addSource;
+  addSource(id: string, spec: unknown) {
+    addSource(id, spec);
+    if (id === ctl.failSource) this.emit("error", { sourceId: id, error: new Error("header") });
+  }
   addLayer(layer: { id: string }, beforeId?: string) { ctl.added.push([layer.id, beforeId]); }
   getStyle() { return { layers: ctl.styleLayers }; }
   queryRenderedFeatures({ layers }: { layers: string[] }) {
@@ -107,6 +111,18 @@ vi.mock("maplibre-gl", () => ({ default: { Map: FakeMap }, Map: FakeMap, setWork
 vi.mock("../limits", async (orig) => ({
   ...(await orig<typeof import("../limits")>()),
   getMaxCanvasSize: () => ctl.maxSize,
+}));
+
+import { groundExtentToBounds } from "@/lib/geo/calculations";
+import { calculatePdfLayout } from "../layout";
+import { OKORT_URL } from "@/lib/map/okort";
+
+vi.mock("@/lib/map/okort", async (orig) => ({
+  ...await orig<typeof import("@/lib/map/okort")>(),
+  pilotCoverage: async () => ({
+    minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85,
+    cells: new Set(Array.from({ length: 25 }, (_, i) => `${549 + i % 5},${6293 + Math.floor(i / 5)}`)),
+  }),
 }));
 
 import { renderMapToImage, TILE_RETRIES } from "../renderer";
@@ -134,7 +150,7 @@ async function run(opts = base) {
 beforeEach(() => {
   vi.useFakeTimers();
   addSource.mockClear();
-  Object.assign(ctl, { canvasW: 100, canvasH: 100, failOnLoad: [], failOnReload: [], errorsWithoutTile: [], reloads: 0, removed: [], updates: 0, notNeeded: [], noUpdate: false, maxSize: 8192, blob: true, tiles: [], gpuBusyPolls: 0, gpuCalls: [], sourceBusyPolls: 0, sourcePolls: 0, styleLayers: [], added: [], depthDrawn: [] });
+  Object.assign(ctl, { failSource: "", canvasW: 100, canvasH: 100, failOnLoad: [], failOnReload: [], errorsWithoutTile: [], reloads: 0, removed: [], updates: 0, notNeeded: [], noUpdate: false, maxSize: 8192, blob: true, tiles: [], gpuBusyPolls: 0, gpuCalls: [], sourceBusyPolls: 0, sourcePolls: 0, styleLayers: [], added: [], depthDrawn: [] });
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
 });
 afterEach(() => vi.useRealTimers());
@@ -257,6 +273,30 @@ describe("renderMapToImage vector overlays", () => {
   });
 });
 
+describe("renderMapToImage orienteering pilot", () => {
+  const { canvasWidth, canvasHeight, mapWidthMm, mapHeightMm } = calculatePdfLayout("A4", "portrait");
+  beforeEach(() => { ctl.canvasW = canvasWidth; ctl.canvasH = canvasHeight; });
+  const pilot = {
+    ...base, baseLayer: "okort" as const, canvasWidth, canvasHeight,
+    bounds: groundExtentToBounds(9.825, 56.8, mapWidthMm * 10, mapHeightMm * 10),
+  };
+
+  it("checks the rotated corners of a 1:10,000 print near the western edge", async () => {
+    expect(await run(pilot)).toHaveProperty("v");
+    expect(await run({ ...pilot, bearing: 90 })).toMatchObject({
+      error: { message: "Orienteringskortet dækker ikke hele udskriften. Vælg et mindre udsnit eller et andet basiskort." },
+    });
+    expect(await run({ ...pilot, bearing: 180 })).toHaveProperty("v");
+  });
+
+  it("refuses a blank print when the registered pilot archive fails", async () => {
+    ctl.failSource = "base-okort";
+    const result = await run(pilot);
+    expect(addSource).toHaveBeenCalledWith("base-okort", { type: "raster", url: OKORT_URL, tileSize: 256 });
+    expect(result).toMatchObject({ error: { message: "Et kortlag kunne ikke hentes, så PDF'en ville mangle det. Prøv igen." } });
+  });
+});
+
 describe("renderMapToImage tile errors", () => {
   it("returns the image when no tile fails", async () => {
     expect(await run()).toEqual({ v: new Uint8Array([1, 2, 3]) });
@@ -313,11 +353,6 @@ describe("renderMapToImage tile errors", () => {
   it("does not refuse the PDF for a broken local import", async () => {
     ctl.errorsWithoutTile = [{ sourceId: "pdf-import-1", error: new Error("worker") }];
     expect(await run()).toHaveProperty("v");
-  });
-
-  it("refuses a blank print when the pilot archive fails after selection", async () => {
-    ctl.errorsWithoutTile = [{ sourceId: "base-okort", error: new Error("header") }];
-    expect(await run()).toHaveProperty("error");
   });
 
   it("refuses the PDF when a whole source fails to load (contour archive down)", async () => {

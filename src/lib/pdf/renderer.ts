@@ -18,6 +18,7 @@ import {
 } from "@/lib/map/sources";
 import { mapRegionForBounds, nordicSourcesInBounds, type MapRegion } from "@/lib/geo/regions";
 import { padBounds } from "@/lib/geo/bounds";
+import { createPaperProjector } from "./gridProjection";
 import { getMaxCanvasSize, canvasLimitMessage } from "./limits";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol, SCREEN_PX_PER_MM } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
@@ -163,7 +164,14 @@ export async function renderMapToImage({
 
   if (baseLayer === "okort") {
     const area = await pilotCoverage();
-    if (![bounds.west, bounds.east].every(lng => [bounds.south, bounds.north].every(lat => covers(area, lng, lat)))) {
+    const width = canvasWidth / pxPerMm;
+    const height = canvasHeight / pxPerMm;
+    const projector = createPaperProjector(bounds, { marginMm: 0, mapWidthMm: width, mapHeightMm: height }, bearing);
+    const covered = [0, width].every(x => [0, height].every(y => {
+      const { lng, lat } = projector.fromMm(x, y);
+      return covers(area, lng, lat);
+    }));
+    if (!covered) {
       throw new Error("Orienteringskortet dækker ikke hele udskriften. Vælg et mindre udsnit eller et andet basiskort.");
     }
   }

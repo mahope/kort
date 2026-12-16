@@ -28,5 +28,8 @@ export function pilotCoverage() {
     if (!Array.isArray(cells) || !cells.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger)))
       return null;
     return { ...header, cells: new Set(cells.map(String)) };
-  })().catch(() => null));
+  })().catch(() => null).then(area => {
+    if (!area) pending = undefined;
+    return area;
+  }));
 }
