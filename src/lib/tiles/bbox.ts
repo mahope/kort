@@ -20,6 +20,14 @@ export function tileBBox3857({ z, x, y }: TileCoord): string {
   return `${ORIGIN_X + x * tileExtent},${gridMinY + rowFromBottom * tileExtent},${ORIGIN_X + (x + 1) * tileExtent},${gridMinY + (rowFromBottom + 1) * tileExtent}`;
 }
 
+/** Inverse of tileBBox3857 for saved WMS keys. Round away projection noise. */
+export function tileFromBBox3857(bbox: string): TileCoord {
+  const [west, , east, north] = bbox.split(",").map(Number);
+  const z = Math.round(Math.log2(EXTENT_AT_ZOOM0 / (east - west)));
+  const size = EXTENT_AT_ZOOM0 / 2 ** z;
+  return { z, x: Math.round((west - ORIGIN_X) / size), y: Math.round((ORIGIN_Y - north) / size) };
+}
+
 function tileLng(x: number, z: number): number {
   return (x / 2 ** z) * 360 - 180;
 }

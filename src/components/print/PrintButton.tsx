@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePrintStore } from "@/stores/printStore";
 import { trackEvent } from "@/lib/analytics";
 import { useUiStore } from "@/stores/uiStore";
+import { isOffline, OFFLINE_MESSAGE } from "@/lib/pdf/offline";
 import type { PdfProgress } from "@/lib/pdf/generator";
 
 function progressText(progress: PdfProgress | null, page: number, totalPages: number): string {
@@ -40,6 +41,10 @@ export function PrintButton() {
 
   const handleClick = async () => {
     if (!frameBounds || isGenerating) return;
+    if (isOffline()) {
+      addToast("error", OFFLINE_MESSAGE, 8000);
+      return;
+    }
     setIsGenerating(true);
     try {
       // jsPDF (~160 KB gz) is only fetched when the user actually downloads.

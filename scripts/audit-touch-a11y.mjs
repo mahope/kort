@@ -12,7 +12,7 @@ const AxeBuilder = require("@axe-core/playwright").default;
 const BASE = process.env.BASE || "http://localhost:3123";
 const OUT = process.env.OUT || "docs/screenshots/issue-23/after";
 const CHECK = process.env.CHECK === "1";
-const WIDTHS = (process.env.WIDTHS || "360,390,768").split(",").map(Number);
+const WIDTHS = (process.env.WIDTHS || "360,390,667,768").split(",").map(Number);
 if (CHECK && !WIDTHS.includes(390)) throw new Error("CHECK requires the 390px touch viewport");
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -43,7 +43,7 @@ function measure({ checkHitArea, hitScope }) {
       const dy = Math.min(document.documentElement.clientHeight, bottom) - y - 44;
       if (dx < -0.01 || dy < -0.01) return false;
       // Sample the edges and center without treating rounded corners as clipping.
-      const samples = [[1, 22], [43, 22], [22, 1], [22, 43], [22, 22]];
+      const samples = [[0.5, 22], [43.5, 22], [22, 0.5], [22, 43.5], [22, 22]];
       return [0, dx / 2, dx].some((tx) => [0, dy / 2, dy].some((ty) =>
         samples.every(([ox, oy]) =>
           target.contains(document.elementFromPoint(x + tx + ox, y + ty + oy)))));
@@ -115,7 +115,7 @@ try {
   for (const w of [...WIDTHS, 1440]) {
     const touch = w !== 1440;
     const ctx = await browser.newContext({
-      viewport: { width: w, height: touch ? (w >= 768 ? 1024 : 844) : 900 },
+      viewport: { width: w, height: w === 667 ? 375 : touch ? (w >= 768 ? 1024 : 844) : 900 },
       hasTouch: touch,
       reducedMotion: "reduce",
       isMobile: touch,
@@ -150,6 +150,36 @@ try {
     await page.locator(".maplibregl-ctrl-attrib-button").waitFor();
     if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches) !== touch) {
       throw new Error(`Unexpected pointer type at ${w}px`);
+    }
+    if (w === 667) {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 34 } });
+      await page.waitForFunction(() =>
+        parseFloat(getComputedStyle(document.querySelector("[data-sheet-scroll]").nextElementSibling).paddingBottom) === 34);
+      const handle = page.locator("[data-sheet-handle]");
+      for (const state of ["minimized", "open"]) {
+        await handle.tap();
+        await handle.and(page.locator(`[aria-expanded="${state === "open"}"]`)).waitFor();
+        await snap(state);
+        const pdf = await page.getByRole("button", { name: "Download PDF" }).boundingBox();
+        const bottom = pdf && pdf.y + pdf.height;
+        report.at(-1).pdfBottom = bottom;
+        console.log(`667x375 ${state}: PDF bottom ${bottom}, safe boundary 341`);
+        if (!pdf || pdf.y < 0 || bottom > 341) process.exitCode = 1;
+      }
+      await page.setContent('<button style="position:fixed;top:10px;left:10px;width:44px;height:44px">Test</button>');
+      const hit = () => page.evaluate(measure, { checkHitArea: true });
+      if ((await hit()).small.length) throw new Error("Unobstructed 44px target rejected");
+      await page.evaluate(() => {
+        const cover = document.body.appendChild(document.createElement("div"));
+        cover.style.cssText = "position:fixed;top:10px;left:10px;width:44px;height:1px";
+      });
+      if (!(await hit()).small.length) {
+        console.error("Missed one pixel of occlusion");
+        process.exitCode = 1;
+      }
+      await ctx.close();
+      continue;
     }
     await snap("start");
 

@@ -77,6 +77,10 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   and the partial response is never cached.
 - **Share** a map view as a URL; bookmarks and print history in the browser.
 - **PWA:** installable, works offline with cached tiles, and can save an area for offline use.
+  After the first online map visit and worker installation, `/om` and `/topografisk-kort-print` also open offline without a prior visit.
+  Updates keep the previous offline page until its replacement assets are cached.
+  Deletion waits for cache key migration and keeps the entry if the worker removes nothing and exclusive tiles remain.
+  If migration stops, deletion checks only legacy keys listed in the cache.
 - **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on the two production domains.
 - Light and dark theme, desktop sidebar and mobile bottom sheet.
 
@@ -114,11 +118,15 @@ npx vitest run      # unit tests
 npm run build       # production build
 ```
 
+Check on-demand loading of jsPDF, Terra Draw and the map bundle against a local
+production server with `BASE=http://localhost:3000 PLAYWRIGHT_DIR=/path/to/node_modules node tests/e2e/bundle.mjs`.
+
 Unused code is checked with `npx knip@6.44.1`; `knip.json` lists the known
 false positives.
 
 On touch devices, the map and About page use 44 px targets and the map's
-text-entry fields use at least 16 px type. See the
+text-entry fields use at least 16 px type. The open sheet reserves space for the
+PDF button, bottom safe area and scrollable controls in landscape. See the
 [touch audit](docs/screenshots/issue-23/NOTES.md) for the Playwright checks
 and screenshots for both brands.
 
@@ -203,7 +211,8 @@ src/
   with grid, scale bar, north arrow, declination diagram and credits. The scale
   bar and print calibration line have matching white boxes for legibility.
   On sheets with a neighbour below, both boxes sit above the overlap strip.
-  Nothing is rendered on the server.
+  PDF export requires internet even for saved areas. An offline click explains
+  this before downloading the PDF code. Nothing is rendered on the server.
 - **Search:** addresses come from Adressevælger. Place names are searched in our
   own `/api/stednavne` over a snapshot of Danske Stednavne
   (`data/stednavne.tsv.gz`), because DAWA closed in October 2026 and no live
