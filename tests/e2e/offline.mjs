@@ -166,6 +166,18 @@ try {
     (await page.getByText(/Du er offline/).count()) > 0,
     "offline banner shown"
   );
+  check(await page.evaluate(() => !navigator.onLine), "browser reports offline");
+  const scripts = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "script") scripts.push(r.url());
+  });
+  await page.getByRole("button", { name: /Download PDF/i }).click({ timeout: 5000 });
+  const alert = page.getByRole("alert").filter({ hasText: /PDF/ }).first();
+  const message = await alert.textContent({ timeout: 5000 });
+  check(message.includes("Du er offline: PDF kræver internet") && !scripts.length,
+    `offline PDF click requested ${scripts.length} scripts: ${message}`);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/offline-pdf.png` });
+
   await page.goto(`${BASE}/om`);
   check((await page.title()).startsWith("Om "), "offline: /om opens from cache");
   await page.goto(`${BASE}/?lat=55.7&lng=12.4&z=10`);

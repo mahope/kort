@@ -189,7 +189,8 @@ src/
   with grid, scale bar, north arrow, declination diagram and credits. The scale
   bar and print calibration line have matching white boxes for legibility.
   On sheets with a neighbour below, both boxes sit above the overlap strip.
-  Nothing is rendered on the server.
+  PDF export requires internet even for saved areas. An offline click explains
+  this before downloading the PDF code. Nothing is rendered on the server.
 - **Search:** addresses come from Adressevælger. Place names are searched in our
   own `/api/stednavne` over a snapshot of Danske Stednavne
   (`data/stednavne.tsv.gz`), because DAWA closed in October 2026 and no live
