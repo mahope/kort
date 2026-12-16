@@ -196,7 +196,8 @@ src/
   depth layer *Søkort*, derived from Danmarks Dybdemodel, EMODnet and the NOVANA
   lake surveys (`scripts/soekort/ddm-pmtiles`). Version 2 clips the sea to OSM land
   polygons and lakes to mapped water, so fills also work above raster maps
-  and on blank paper. Until the v2 URL is configured, uncut bands are hidden
+  and on blank paper. Lavt vand is the default, with metre bands down to 5 m at zoom 9 and above.
+  Until the v2 URL is configured, uncut bands are hidden
   except under vector land. Old links to the depth layers it replaces
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
   saved offline: the service worker stores the whole file (about 65 MB) and

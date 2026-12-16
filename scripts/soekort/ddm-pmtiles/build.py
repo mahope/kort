@@ -72,7 +72,7 @@ LEVELS_FINE = [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200]
 TIERS = {
     "t1": dict(zoom=(12, 14), blur=40, out_cell=25, levels=LEVELS_FINE,
                min_area=3_000, min_len=200, label_spacing=2_000, label_half=90, sounding_block=1_000),
-    "t2": dict(zoom=(9, 11), blur=90, out_cell=50, levels=[2, 5, 10, 20, 30, 50, 100, 200],
+    "t2": dict(zoom=(9, 11), blur=90, out_cell=50, levels=[1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200],
                min_area=60_000, min_len=1_000, label_spacing=4_000, label_half=300, sounding_block=None),
     "t3": dict(zoom=(5, 8), blur=300, out_cell=200, levels=[2, 5, 10, 20, 50, 100, 200],
                min_area=1_500_000, min_len=6_000, label_spacing=40_000, label_half=1_500, sounding_block=None),

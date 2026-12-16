@@ -6,7 +6,7 @@ import { MIN_CUSTOM_SCALE, MAX_CUSTOM_SCALE } from "@/constants/scales";
 import { isGridSpacing, type GridSpacing, type GridLabelFormat, type UtmZoneMode } from "@/lib/geo/utmGrid";
 import { mapRegionAt } from "@/lib/geo/regions";
 import { REPLACED_BY_SOEKORT } from "@/lib/map/sources";
-import type { SoekortVariant } from "@/lib/map/soekortStyle";
+import { DEFAULT_SOEKORT_VARIANT, type SoekortVariant } from "@/lib/map/soekortStyle";
 
 interface UrlOverlay {
   id: OverlayId;
@@ -36,7 +36,7 @@ interface UrlState {
   multiPage?: boolean;
   gridCols?: number;
   gridRows?: number;
-  /** Only serialized when not the default (klassisk). */
+  /** Only serialized when not the default (lavvande). */
   soekortVariant?: SoekortVariant;
 }
 
@@ -61,7 +61,7 @@ const OVERLAY_CODES: Record<string, OverlayId> = {
   he: "havdybder",
 };
 
-/** Variant codes (`sv=`); the default, klassisk, is left out of links. */
+/** Variant codes (`sv=`); the default, lavvande, is left out of links. */
 const SOEKORT_VARIANT_CODES: Record<string, SoekortVariant> = { kl: "klassisk", lv: "lavvande" };
 
 const OVERLAY_TO_CODE = Object.fromEntries(
@@ -129,7 +129,7 @@ export function serializeState(state: UrlState): string {
         .join(",")
     );
   }
-  if (state.soekortVariant && state.soekortVariant !== "klassisk" && state.overlays?.some((o) => o.id === "soekort")) {
+  if (state.soekortVariant && state.soekortVariant !== DEFAULT_SOEKORT_VARIANT && state.overlays?.some((o) => o.id === "soekort")) {
     params.set("sv", Object.keys(SOEKORT_VARIANT_CODES).find((k) => SOEKORT_VARIANT_CODES[k] === state.soekortVariant)!);
   }
   if (state.showUtmGrid) {

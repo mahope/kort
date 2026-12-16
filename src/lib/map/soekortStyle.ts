@@ -53,7 +53,7 @@ interface DataTier {
  */
 export const DATA_TIERS: readonly DataTier[] = [
   { from: 5, ddm: [2, 5, 10, 20, 50, 100, 200], emodnet: [10, 20, 50, 100, 200], lakes: false, soundings: false },
-  { from: 9, ddm: [2, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: false },
+  { from: 9, ddm: [1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: false },
   { from: 12, ddm: [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: true },
 ];
 // NOVANA lake data is the same in every tier that has lakes.
@@ -104,11 +104,12 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
 
 /** Labels for the sidebar; the default comes first. */
 export const SOEKORT_VARIANT_LABELS: Record<SoekortVariant, string> = {
-  klassisk: "Klassisk søkort",
+
   lavvande: "Lavt vand",
+  klassisk: "Klassisk søkort",
 };
 
-export const DEFAULT_SOEKORT_VARIANT: SoekortVariant = "klassisk";
+export const DEFAULT_SOEKORT_VARIANT: SoekortVariant = "lavvande";
 
 // Plain objects while the layers are assembled; cast to LayerSpecification at the end.
 type Layer = Record<string, unknown> & {

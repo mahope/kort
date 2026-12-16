@@ -97,14 +97,14 @@ describe("old links to the replaced depth layers", () => {
     expect(deserializeState("ov=sk-80,dd-75").overlays).toEqual([{ id: "soekort", opacity: 0.8 }]);
   });
 
-  it("round-trip the søkort and its shallow-water variant", () => {
+  it("round-trip the søkort and its classic variant", () => {
     const overlays = [{ id: "soekort" as const, opacity: 0.9 }];
-    const qs = serializeState({ overlays, soekortVariant: "lavvande" });
-    expect(qs).toContain("sv=lv");
-    expect(deserializeState(qs)).toMatchObject({ overlays, soekortVariant: "lavvande" });
+    const qs = serializeState({ overlays, soekortVariant: "klassisk" });
+    expect(qs).toContain("sv=kl");
+    expect(deserializeState(qs)).toMatchObject({ overlays, soekortVariant: "klassisk" });
     // The default and a variant without the layer stay out of the link.
-    expect(serializeState({ overlays, soekortVariant: "klassisk" })).not.toContain("sv=");
-    expect(serializeState({ overlays: [], soekortVariant: "lavvande" })).not.toContain("sv=");
+    expect(serializeState({ overlays, soekortVariant: "lavvande" })).not.toContain("sv=");
+    expect(serializeState({ overlays: [], soekortVariant: "klassisk" })).not.toContain("sv=");
     expect(deserializeState("sv=zz").soekortVariant).toBeUndefined();
   });
 

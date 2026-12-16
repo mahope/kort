@@ -83,7 +83,7 @@ model (540 MB as Float32) and a few working copies of it.
    | Tier | Zoom | Grid | Blur (sigma) | Contour levels (m) | Dropped below |
    | --- | --- | --- | --- | --- | --- |
    | t1 | 12-14 | 50 m, then cubic spline to 25 m | 40 m | 1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200 | 3,000 m², lines 200 m |
-   | t2 | 9-11 | 50 m | 90 m | 2, 5, 10, 20, 30, 50, 100, 200 | 60,000 m², lines 1 km |
+   | t2 | 9-11 | 50 m | 90 m | 1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200 | 60,000 m², lines 1 km |
    | t3 | 5-8 | 200 m block mean | 300 m | 2, 5, 10, 20, 50, 100, 200 | 1.5 km², lines 6 km |
 
    Zoom 12-14 covers 1:25.000 to 1:100.000 in a 300 dpi PDF (zoom 14.3 to
