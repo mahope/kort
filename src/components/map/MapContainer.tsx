@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
+import { getMaxParallelImageRequests, setMaxParallelImageRequests } from "maplibre-gl";
 import { preconnect } from "react-dom";
 import Map, {
   NavigationControl,
@@ -88,7 +89,7 @@ export function MapContainer() {
   const sheetPx = useUiStore((s) => s.sheetPx);
   const padding = useMemo(() => ({ top: 0, left: 0, right: 0, bottom: sheetPx }), [sheetPx]);
   const needsDrawing = useDrawStore((s) => s.activeMode !== null || s.features.length > 0);
-  // Outside Denmark: Kartverket over OpenTopoMap instead of the Danish maps.
+  // The chosen national map replaces the Danish base outside Denmark.
   const region = useMapRegion();
   const nordic = usesNordicTopo(baseLayer, region);
 
@@ -102,6 +103,15 @@ export function MapContainer() {
     return () => controller.abort();
   }, []);
   const selected = nordic ? nationalSource(topoCountryAt(viewState.longitude, viewState.latitude), baseLayer, nlsEnabled) : undefined;
+  // Reserve browser connections for place searches. A queue at the proxy
+  // alone leaves every HTTP/1.1 socket occupied by waiting raster requests.
+  const paced = selected?.paced;
+  useEffect(() => {
+    if (!paced) return;
+    const previous = getMaxParallelImageRequests();
+    setMaxParallelImageRequests(Math.min(previous, 3));
+    return () => setMaxParallelImageRequests(previous);
+  }, [paced]);
   const mapStyle = getBaseMapStyle(baseLayer, style, nordic);
   const rasterBase = RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
   // What the always-mounted base-raster source is created with. It is hidden
@@ -179,8 +189,7 @@ export function MapContainer() {
       canvasContextAttributes={{ preserveDrawingBuffer: true }}
       style={{ width: "100%", height: "100%" }}
     >
-      {/* Nordic topo (OpenTopoMap, Kartverket on top). Always mounted so its
-          layers stay under everything else; hidden in Denmark (no requests). */}
+      {/* Keep national sources under all overlays when switching countries. */}
       {[...NORDIC_TOPO_SOURCES, ...NATIONAL_TOPOS].map(({ id, cfg }) => (
         <Source
           key={id}
@@ -192,7 +201,11 @@ export function MapContainer() {
           {...(cfg.bounds ? { bounds: cfg.bounds } : {})}
           attribution={cfg.attribution}
         >
-          <Layer id={`${id}-layer`} type="raster" layout={{ visibility: nordic && (selected ? selected.id === id : !NATIONAL_TOPOS.some((s) => s.id === id)) ? "visible" : "none" }} />
+          <Layer
+            id={`${id}-layer`}
+            type="raster"
+            layout={{ visibility: nordic && (selected ? selected.id === id : NORDIC_TOPO_SOURCES.some((s) => s.id === id)) ? "visible" : "none" }}
+          />
         </Source>
       ))}
 

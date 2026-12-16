@@ -90,7 +90,7 @@ or beyond a border. A 300 dpi canvas cannot add detail to a scanned sheet.
   The server uses the existing Dataforsyningen token, never the Danish
   Datafordeler key. The WMS advertises the layer as gl_aabent_land.
 - Faroese topo_20 uses ArcGIS export. Three slots per server process are
-  shared with MapAnt, including PDF requests. MapAnt requests start at least
+  shared with MapAnt and NLS, including PDF requests. MapAnt requests start at least
   350 ms apart. Responses allow one day of
   browser and shared HTTP caching. No offline downloads.
 - Iceland uses the Web Mercator WMS LMI_Kort directly with MapLibre's
@@ -102,3 +102,13 @@ or beyond a border. A 300 dpi canvas cannot add detail to a scanned sheet.
   Danish search. Run scripts/build-nordic-places.py to refresh. Prefixes
   are accent insensitive, e.g. Thingvellir finds Þingvellir. No queries
   are sent to GeoNames or Nominatim.
+
+### Reproducing the print checks
+
+Build the app and run
+`KORT_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/capture-nordic.mjs OUT --atlantic`.
+Supply the Danish runtime key for the control. The script starts and stops a
+local server. Use `PLACE='^nuuk$'` to select one frame or `--screen-only` to
+skip PDF downloads. The [examples](screenshots/nordatlanten/) pair each
+screen with a full-page WebP rendered from the A4 PDF at 300 dpi. Nuuksio
+and Koli use OpenTopoMap in the examples. The extra Nuuksio pair uses MapAnt.

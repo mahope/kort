@@ -470,6 +470,7 @@ export const NORDIC_TOPO_SOURCES: readonly { id: string; cfg: RasterSourceConfig
 ];
 
 interface NationalTopo {
+  paced?: boolean;
   id: string;
   name: string;
   cfg: RasterSourceConfig;
@@ -477,7 +478,7 @@ interface NationalTopo {
 
 function nationalTopo(id: string, name: string, credit: string, maxzoom: number, attribution = credit): NationalTopo {
   return {
-    id: `nordic-${id}`, name,
+    id: `nordic-${id}`, name, paced: id === "fo" || id === "mapant" || id === "fi",
     cfg: {
       tiles: [`${TILE_ORIGIN}/api/tiles/${id}/{z}/{x}/{y}.png`],
       bounds: NORDIC_BOUNDS[id], tileSize: 256, maxzoom, noOffline: true, attribution, credit,
@@ -503,10 +504,13 @@ const ICELAND: NationalTopo = {
 };
 
 export const MAPANT_CREDIT = "MapAnt.fi, National Land Survey of Finland (laserscanning og topografisk database, 2016), CC BY 4.0";
-export const NLS_CREDIT = "© Maanmittauslaitos (Maastokartta), CC BY 4.0";
+export function nlsCredit(date: Date): string {
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return `© Maanmittauslaitos (National Land Survey of Finland), Maastokartta ${month}/${date.getUTCFullYear()}, CC BY 4.0`;
+}
 const MAPANT = nationalTopo("mapant", "MapAnt.fi / Maanmittauslaitos", MAPANT_CREDIT, 16,
   "<a href='https://www.mapant.fi/about.php'>MapAnt.fi</a>, <a href='https://www.maanmittauslaitos.fi/en'>National Land Survey of Finland</a>, CC BY 4.0");
-const FINLAND = nationalTopo("fi", "Maanmittauslaitos", NLS_CREDIT, 18);
+const FINLAND = nationalTopo("fi", "Maanmittauslaitos", nlsCredit(new Date()), 18);
 const FINLAND_FALLBACK: NationalTopo = {
   id: "nordic-fi-open", name: "OpenTopoMap/OpenStreetMap", cfg: OPENTOPOMAP_SOURCE,
 };

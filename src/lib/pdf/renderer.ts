@@ -385,7 +385,7 @@ export async function renderMapToImage({
     const tileMap = map;
     const vectorSources = activeOverlays.filter((o) => OVERLAY_SOURCES[o.id].vector).map((o) => `${o.id}-overlay`);
     // A paced MapAnt sheet can exceed the normal minute even with no failures.
-    const tileTimeout = selected && (selected.id === "nordic-mapant" || selected.id === "nordic-fo") ? 180000 : 60000;
+    const tileTimeout = selected && selected.paced ? 180000 : 60000;
     await timed("tiles", async () => {
       // A GeoJSON source has no tiles until its file has arrived, so the tile
       // check alone would pass before the wrecks or lake depths are drawn.

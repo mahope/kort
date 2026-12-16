@@ -6,6 +6,7 @@ import {
   NORDIC_TOPO_SOURCES,
   OPENTOPOMAP_SOURCE,
   OVERLAY_SOURCES,
+  nlsCredit,
   kartverketPrintMaxzoom,
   printTilesFor,
   printZoomLimit,
@@ -170,6 +171,7 @@ it.each([
 it("credits the Finnish source selected for the print and shares MapAnt links", () => {
   const bounds = { west: 24.9, south: 60.1, east: 25, north: 60.2 };
   const where = { region: "nordic" as const, bounds, nlsEnabled: true };
+  expect(nlsCredit(new Date("2026-02-01T00:00:00Z"))).toContain("Maastokartta 02/2026");
   expect(mapDataCredit("dtk25", where)).toContain("Maanmittauslaitos");
   expect(mapDataCredit("mapant", where)).toContain("MapAnt.fi");
   expect(deserializeState("l=ma").baseLayer).toBe("mapant");

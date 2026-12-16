@@ -123,7 +123,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   const mime = tileMimeType(format);
 
   if (layer === "fi" && !process.env.NLS_API_KEY?.trim()) return fail(503, "NLS er ikke tilgængelig");
-  const limited = layer === "fo" || layer === "mapant";
+  const limited = layer === "fo" || layer === "mapant" || layer === "fi";
   if (limited && waiting.length >= 64) return fail(503, "Prøv igen senere");
   if (limited) await acquire();
   let body: Uint8Array<ArrayBuffer> | null;

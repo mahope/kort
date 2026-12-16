@@ -64,6 +64,13 @@ try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     const page = await context.newPage();
     const hosts = {};
+    const pending = new Set();
+    let lastTile = Date.now();
+    const settled = (request) => {
+      if (pending.delete(request)) lastTile = Date.now();
+    };
+    page.on("requestfinished", settled);
+    page.on("requestfailed", settled);
     let phase = "screen";
     const cspViolations = [];
     page.on("console", (m) => {
@@ -72,6 +79,7 @@ try {
     page.on("request", (req) => {
       const u = new URL(req.url());
       if (u.origin === base && !u.pathname.startsWith("/api/tiles/")) return;
+      pending.add(req);
       const key = `${phase}:${u.origin === base ? u.pathname.split("/")[3] : u.host}`;
       hosts[key] = (hosts[key] || 0) + 1;
     });
@@ -83,10 +91,20 @@ try {
     const button = page.getByRole("button", { name: "Download PDF" });
     await button.waitFor({ timeout: 60000 });
     await page.waitForTimeout(2500);
-    await page.waitForLoadState("networkidle", { timeout: 45000 }).catch(() => {});
-    await page.waitForTimeout(2000); // let tiles settle
+    // networkidle can already have fired before MapLibre starts its requests.
+    const deadline = Date.now() + 90000;
+    while (pending.size || Date.now() - lastTile < 2500 || !Object.keys(hosts).length) {
+      if (Date.now() > deadline) throw new Error(`Tiles did not settle for ${place.name}`);
+      await page.waitForTimeout(250);
+    }
     await page.screenshot({ path: join(outDir, `${place.name}-skaerm.png`) });
 
+    if (process.argv.includes("--screen-only")) {
+      console.log(JSON.stringify({ place: place.name, hosts, failed: [...new Set(failed)], csp: cspViolations }));
+      if (cspViolations.length) process.exitCode = 1;
+      await context.close();
+      continue;
+    }
     phase = "pdf";
     const downloadPromise = page.waitForEvent("download", { timeout: 210000 }).catch(() => null);
     await button.click();

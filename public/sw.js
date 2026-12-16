@@ -169,6 +169,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Browser-managed requests preserve cancellation and priority on rapid pans.
+  // Neither place searches nor national proxy tiles belong to the app shell.
+  if (url.origin === self.location.origin &&
+      (url.pathname === "/api/stednavne" || url.pathname.startsWith(TILE_ROUTE_PREFIX))) return;
+
   // Other same-origin files (icons, manifest): serve precached copies, else network.
   if (url.origin === self.location.origin) {
     event.respondWith(

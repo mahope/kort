@@ -1,5 +1,5 @@
 import type { BaseLayer, OverlayId } from "@/types/map";
-import { NLS_CREDIT, MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
+import { MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
 
 /**
  * Every outside data source the site uses, for the /kilder page. A test checks
@@ -47,7 +47,7 @@ export const DATA_SOURCES: DataSource[] = [
     id: "fi", name: "Finland (Maastokartta)", provider: "Maanmittauslaitos",
     usedFor: "Finlands topografiske kort. Uden API-nøgle vises OpenTopoMap.",
     delivery: "WMTS via vores server (WGS84 Pseudo-Mercator).", licence: "CC BY 4.0",
-    licenceUrl: "https://www.maanmittauslaitos.fi/en/opendata-licence-cc40", credit: NLS_CREDIT,
+    licenceUrl: "https://www.maanmittauslaitos.fi/en/opendata-licence-cc40", credit: "© Maanmittauslaitos (National Land Survey of Finland), Maastokartta, leveringsmåned og -år, CC BY 4.0",
   },
   {
     id: "mapant", name: "Orienteringskort (MapAnt Finland)", provider: "MapAnt.fi og Maanmittauslaitos",
@@ -59,7 +59,7 @@ export const DATA_SOURCES: DataSource[] = [
     id: "is", name: "Island (IS 50V)", provider: "Náttúrufræðistofnun Íslands",
     usedFor: "Topografisk kort over Island med relief og højdekurver.",
     delivery: "WMS (gis.lmi.is, LMI_Kort).", licence: "CC BY 4.0",
-    licenceUrl: "https://creativecommons.org/licenses/by/4.0/", credit: ICELAND_CREDIT,
+    licenceUrl: "https://www.natt.is/is/midlun/opin-gogn", credit: ICELAND_CREDIT,
   },
   {
     id: "fo", name: "Færøerne 1:20.000", provider: "Umhvørvisstovan",
@@ -70,7 +70,7 @@ export const DATA_SOURCES: DataSource[] = [
     id: "gl", name: "Åbent land Grønland", provider: "Klimadatastyrelsen",
     usedFor: "Topografisk kort over Grønland med højdekurver.",
     delivery: "WMS via Dataforsyningen (gl_aabent_land).",
-    licence: KDS_CC_BY, licenceUrl: KDS_LICENCE_URL, credit: KDS_CREDIT,
+    licence: KDS_CC_BY, licenceUrl: KDS_LICENCE_URL, credit: "© Klimadatastyrelsen, CC BY 4.0",
   },
   {
     id: "skaermkort",
@@ -316,7 +316,7 @@ export const DATA_SOURCES: DataSource[] = [
     name: "OpenTopoMap",
     provider: "OpenTopoMap, OpenStreetMap-bidragydere, SRTM og Sonny (højdedata)",
     usedFor:
-      "Basiskortet i Sverige og under Kartverkets kort langs grænsen. Lantmäteriet har ikke et gratis detaljeret webkort (se README).",
+      "Basiskortet i Sverige, i Finland uden NLS-nøgle og under Kartverkets kort langs grænsen. Lantmäteriet har ikke et gratis detaljeret webkort (se README).",
     delivery:
       "PNG-fliser fra tile.opentopomap.org (til zoom 17). Gemmes aldrig offline, fordi værten beder om, at serveren ikke belastes med masse-download.",
     licence: "Kortfliser CC-BY-SA, data ODbL (OpenStreetMap)",
