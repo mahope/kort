@@ -1,5 +1,5 @@
 import type { BaseLayer } from "@/types/map";
-import type { CountryCode, MapRegion } from "@/lib/geo/regions";
+import type { topoCountryAt, MapRegion } from "@/lib/geo/regions";
 import { usesNordicTopo } from "@/lib/map/sources";
 import { availableBaseLayer } from "@/lib/map/styles";
 
@@ -40,20 +40,20 @@ export const NORDIC_TOPO_OPTION: BaseLayerOption = { value: "dtk25", label: "Top
 const MAPANT_OPTION: BaseLayerOption = { value: "mapant", label: "Orienteringskort (MapAnt Finland)" };
 
 /** The base maps a picker offers in this region. */
-export function baseLayerOptions(region: MapRegion, country?: CountryCode): BaseLayerOption[] {
+export function baseLayerOptions(region: MapRegion, country?: ReturnType<typeof topoCountryAt>): BaseLayerOption[] {
   if (region !== "nordic") return BASE_LAYERS;
   return [NORDIC_TOPO_OPTION, ...(country === "fi" ? [MAPANT_OPTION] : []), ...BASE_LAYERS.filter((l) => !usesNordicTopo(l.value, region))];
 }
 
 /** Whether `option` is the chosen one: in the Nordic region, any Danish map counts as the topo map. */
-export function isBaseLayerSelected(option: BaseLayerOption, baseLayer: BaseLayer, region: MapRegion, country?: CountryCode): boolean {
+export function isBaseLayerSelected(option: BaseLayerOption, baseLayer: BaseLayer, region: MapRegion, country?: ReturnType<typeof topoCountryAt>): boolean {
   if (baseLayer === "mapant") return option.value === (country === "fi" ? "mapant" : "dtk25");
   if (option === NORDIC_TOPO_OPTION) return usesNordicTopo(baseLayer, region);
   return option.value === baseLayer;
 }
 
 /** Label of the map actually shown for `baseLayer` in this region. */
-export function baseLayerLabel(baseLayer: BaseLayer, region: MapRegion, country?: CountryCode): string {
+export function baseLayerLabel(baseLayer: BaseLayer, region: MapRegion, country?: ReturnType<typeof topoCountryAt>): string {
   if (baseLayer === "mapant" && country === "fi") return MAPANT_OPTION.label;
   if (baseLayer === "mapant" && region === "dk") return baseLayerLabel("dtk25", region);
   if (usesNordicTopo(baseLayer, region)) return NORDIC_TOPO_OPTION.label;

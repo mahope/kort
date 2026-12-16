@@ -82,7 +82,11 @@ which has contours built in.
 ## Greenland, Faroe Islands, Iceland and Finland
 
 The same Natural Earth lookup selects one national source for the screen
-and all sheets. Explicit OSM and blank backgrounds still win. The bounding
+and all sheets. The Faroe Islands and Iceland use 1:10m outlines to retain
+small islands such as Mykines and Heimaey. The other countries use 1:50m.
+Beyond 8 km from the nearest of these four countries, an offshore centre
+falls back to OpenTopoMap when that country would otherwise supply the map.
+The layer pickers and print summary follow the same rule. Explicit OSM and blank backgrounds still win. The bounding
 boxes limit requests but do not guarantee coverage at sea, on the ice sheet
 or beyond a border. A 300 dpi canvas cannot add detail to a scanned sheet.
 

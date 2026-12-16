@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, memo } from "react";
 import { Source, Layer, useMap } from "react-map-gl/maplibre";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { useMapStore } from "@/stores/mapStore";
-import { useMapRegion, useMapCountry } from "@/lib/hooks/useMapRegion";
+import { useMapRegion, useNearestCountry } from "@/lib/hooks/useMapRegion";
 import { computeZonedGrid, computeDktmGrid, gridIntersections, type ZonedGridLine } from "@/lib/geo/zoneGrid";
 import { gridForRegion, mgrsSquare, isDktmSystem, dktmZoneOf, type GridSystem } from "@/lib/geo/coordinates";
 import {
@@ -250,7 +250,7 @@ function GridBadge({
   requested: number | null;
   coarsened: boolean;
 }) {
-  const datum = useMapCountry() === "gl" ? "WGS84" : "ETRS89";
+  const datum = useNearestCountry() === "gl" ? "WGS84" : "ETRS89";
   let note: string | null = null;
   if (!spacing) note = "Zoom ind for at se gitteret";
   else if (coarsened && requested) note = `Zoom ind for ${formatSpacing(requested)}`;

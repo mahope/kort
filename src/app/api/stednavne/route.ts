@@ -39,8 +39,15 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [index, nordic] = await Promise.all([loadStednavneIndex(), nordicPlaces(q).catch(() => [])]);
+    const [index, nordic] = await Promise.all([
+      loadStednavneIndex(),
+      nordicPlaces(q).catch(() => {
+        console.error("stednavne: Nordic index unavailable");
+        return null;
+      }),
+    ]);
     const danish = searchStednavne(index, q, RESULT_LIMIT);
+    if (nordic === null) return NextResponse.json(danish, { headers: NO_STORE });
     const results = [...danish.slice(0, 2), ...nordic, ...danish.slice(2)].slice(0, RESULT_LIMIT);
     return NextResponse.json(results, {
       headers: {
