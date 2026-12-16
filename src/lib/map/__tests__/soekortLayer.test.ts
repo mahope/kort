@@ -18,7 +18,7 @@ import { archiveSize, areaTilePlan, layerTileUrl, offlineLayerIds } from "@/lib/
 import { DATA_SOURCES } from "@/constants/dataSources";
 import { useMapStore } from "@/stores/mapStore";
 
-const archive = process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort.pmtiles";
+const archive = process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort-v2.pmtiles";
 const coast = archive.endsWith("/soekort-v2.pmtiles") ? ["Kyst og søer © OpenStreetMap-bidragydere (ODbL)"] : [];
 
 describe.each([

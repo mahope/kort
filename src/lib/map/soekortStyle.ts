@@ -23,12 +23,13 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 const SCREEN_PX_PER_MM = 96 / 25.4;
 const FONT = ["Open Sans Regular"];
 
-const LEGACY_URL = "https://tiles.mahoje.dk/soekort.pmtiles";
+// v2 (clipped to coast and lakes) is online since 17 Dec 2026. NEXT_PUBLIC_SOEKORT_URL
+// can still point at the legacy soekort.pmtiles; unknown archives keep the legacy land mask.
+const DEFAULT_URL = "https://tiles.mahoje.dk/soekort-v2.pmtiles";
 const CLIPPED_ARCHIVE = "/soekort-v2.pmtiles";
 
-// Opt in at build time after upload. Unknown archives keep the legacy land mask.
 export function depthArchive(configured?: string) {
-  const url = configured || LEGACY_URL;
+  const url = configured || DEFAULT_URL;
   return { url, clipped: url.split(/[?#]/)[0].endsWith(CLIPPED_ARCHIVE) };
 }
 
