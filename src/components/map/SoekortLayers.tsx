@@ -57,8 +57,8 @@ function useSoekortAnchors(): SoekortAnchors | null {
 
 /**
  * Our own depth tiles. On the skærmkort the bands and lines go under the land
- * and the numbers under the place names; on any other base map only the lines
- * and numbers are drawn, on top. Keyed by the anchors: a base-map switch puts
+ * and the numbers under the place names; clipped archives also draw bands on raster maps.
+ * Keyed by the anchors: a base-map switch puts
  * every layer in again at the new places instead of moving layers that the
  * style swap has already removed.
  */

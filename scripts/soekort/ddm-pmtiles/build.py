@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the depth tiles (soekort.pmtiles) for a classic nautical-chart look.
+"""Build the depth tiles (soekort-v2.pmtiles) for a classic nautical-chart look.
 
 Sources, all fetched without a key:
   - Danmarks Dybdemodel 2024, 50 m (Geodatastyrelsen), GeoTIFF from the
@@ -21,13 +21,14 @@ lines are smooth at every scale and never trace the 50 m cells:
   t2  z9-11  50 m grid, blur 90 m
   t1  z12-14 50 m grid, blur 40 m, cubic spline to 25 m
 The model's own coast is generalised (1:100.000). Band polygons therefore
-run 1 km past it (nearest-value fill) and the app draws them under the base
-map's land, so the base map decides the coastline. Contours stop at the model.
+run 1 km past it (nearest-value fill) before clipping to OSM land.
+Lake features are intersected with OSM water polygons.
 
 Runs inside the kort-ddm Docker image (see Dockerfile and build.sh):
   python3 build.py /work [step ...] [--bbox x0 y0 x1 y1 (EPSG:3034)] [--repo /repo]
 Every step is cached in the workdir; --force redoes the given steps.
 """
+from clip import clip
 import argparse
 import json
 import math
@@ -77,7 +78,7 @@ TIERS = {
                min_area=1_500_000, min_len=6_000, label_spacing=40_000, label_half=1_500, sounding_block=None),
 }
 EMOD_LEVELS = {"t1": [5, 10, 20, 50, 100, 200], "t2": [5, 10, 20, 50, 100, 200], "t3": [10, 20, 50, 100, 200]}
-FILL_CELLS = 20  # 1 km past the model's coast, under the base map's land
+FILL_CELLS = 20  # 1 km past the model's coast, before clipping
 
 # The DDM50 terms must be made available to third parties: the link goes with the file.
 DDM_TERMS_URL = (  # = DDM_TERMS_URL in src/lib/map/sources.ts
@@ -87,7 +88,7 @@ DDM_TERMS_URL = (  # = DDM_TERMS_URL in src/lib/map/sources.ts
 ATTRIBUTION = (
     "Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 50 m opløsning, hentet {date}. "
     'Model og data er ikke egnet til navigation (<a href="' + DDM_TERMS_URL + '">vilkår</a>). '
-    "EMODnet Bathymetry (CC BY 4.0). Sødybder: Danmarks Miljøportal (NOVANA)"
+    "EMODnet Bathymetry (CC BY 4.0). Sødybder: Danmarks Miljøportal (NOVANA). Kyst og søer © OpenStreetMap-bidragydere (ODbL)"
 )
 
 S3034 = osr.SpatialReference()
@@ -635,7 +636,7 @@ class Build:
 
     def tiles(self, tier):
         z0, z1 = TIERS[tier]["zoom"]
-        p = os.path.join(self.work, f"{tier}.pmtiles")
+        p = os.path.join(self.work, f"v2-{tier}.pmtiles")
         if os.path.exists(p) and not self.args.force:
             return
         files = sorted(f for f in os.listdir(self.vec) if f.startswith(tier + "_") and f.endswith(".geojsons"))
@@ -649,9 +650,14 @@ class Build:
         # The split is redone on every tiles run (cheap), so it can never lag behind the vectors.
         layers = {"Polygon": "depth_areas", "LineString": "depth_contours", "Point": "depth_labels"}
         for f in files:
+            clipped = os.path.join(self.vec, "clipped_" + f)
+            source = os.path.join(self.vec, f)
+            if self.args.force or not os.path.exists(clipped) or os.path.getmtime(clipped) < os.path.getmtime(source):
+                log(f"clip {f}")
+                clip(self.work, source, clipped, f == "lakes.geojsons", fetch)
             splits = {geom: os.path.join(self.vec, f"split_{tier}_{layer}_{f}") for geom, layer in layers.items()}
             outs = {geom: open(path, "w", encoding="utf-8") for geom, path in splits.items()}
-            with open(os.path.join(self.vec, f), encoding="utf-8") as src:
+            with open(clipped, encoding="utf-8") as src:
                 for line in src:
                     t = json.loads(line)["geometry"]["type"].replace("Multi", "")
                     if t in outs:
@@ -664,8 +670,8 @@ class Build:
         log(f"tiles {tier}: {os.path.getsize(p) / 1e6:.1f} MB")
 
     def join(self):
-        out = os.path.join(self.work, self.args.out)
-        parts = [os.path.join(self.work, f"{t}.pmtiles") for t in TIERS]
+        out = os.path.join(self.work, "soekort-v2.pmtiles")
+        parts = [os.path.join(self.work, f"v2-{t}.pmtiles") for t in TIERS]
         subprocess.run(["tile-join", "-q", "-f", "-o", out, "--no-tile-size-limit",
                         "-n", "Dybder (Danmarks Dybdemodel, EMODnet, NOVANA)",
                         "-A", ATTRIBUTION.format(date=self.date), *parts], check=True)
@@ -678,7 +684,7 @@ def main():
     ap.add_argument("steps", nargs="*", help=f"default: all ({', '.join(STEPS)})")
     ap.add_argument("--repo", default="/repo")
     ap.add_argument("--bbox", nargs=4, type=float, help="EPSG:3034 x0 y0 x1 y1, for test runs")
-    ap.add_argument("--out", default="soekort.pmtiles")
+
     ap.add_argument("--no-emodnet", action="store_true")
     ap.add_argument("--force", action="store_true", help="redo the given steps even if cached")
     args = ap.parse_args()

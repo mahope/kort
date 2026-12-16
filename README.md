@@ -127,7 +127,7 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN` | fallback in `src/lib/map/styles.ts` | Map tiles and WMS from Dataforsyningen. Get your own free token at [dataforsyningen.dk](https://dataforsyningen.dk/) if you deploy a copy |
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
-| `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
+| `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`). After upload set this to `https://tiles.mahoje.dk/soekort-v2.pmtiles` and rebuild. Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key
@@ -194,10 +194,10 @@ src/
   `public/data/soekort/`. Two PMTiles files are served from `tiles.mahoje.dk`:
   the 5 m and 10 m contours, derived from the Danish elevation model, and the
   depth layer *Søkort*, derived from Danmarks Dybdemodel, EMODnet and the NOVANA
-  lake surveys (`scripts/soekort/ddm-pmtiles`). On the skærmkort the depth bands
-  and lines go under the land and the numbers under the place names; over
-  raster base maps only the contours and numbers are drawn, because the bands
-  reach 1 km past the model's coast. Old links to the depth layers it replaces
+  lake surveys (`scripts/soekort/ddm-pmtiles`). Version 2 clips the sea to OSM land
+  polygons and lakes to mapped water, so fills also work above raster maps
+  and on blank paper. Until the v2 URL is configured, uncut bands are hidden
+  except under vector land. Old links to the depth layers it replaces
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
   saved offline: the service worker stores the whole file (about 65 MB) and
   answers the map's range requests from it.

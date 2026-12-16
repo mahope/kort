@@ -10,6 +10,7 @@ import {
 import type { LayerSpecification } from "maplibre-gl";
 import {
   DATA_TIERS,
+  depthArchive,
   SOEKORT_VARIANTS,
   soekortAnchors,
   soekortLayers,
@@ -110,6 +111,13 @@ function visible(layers: AnyLayer[], zoom: number): Set<string> {
 const all = (o: ReturnType<typeof soekortLayers>) => [...o.sea, ...o.lake, ...o.labels] as unknown as AnyLayer[];
 
 describe("søkort style", () => {
+  it("only paints clipped archives above raster land", () => {
+    expect(depthArchive(undefined).clipped).toBe(false);
+    expect(depthArchive("https://tiles.mahoje.dk/soekort.pmtiles").clipped).toBe(false);
+    const v2 = depthArchive("https://tiles.mahoje.dk/soekort-v2.pmtiles");
+    expect(v2.clipped).toBe(true);
+    expect(soekortLayersWithAnchors("d", null, { clipped: v2.clipped }).some(({ layer }) => layer.type === "fill")).toBe(true);
+  });
   it.each(variants)("%s is a valid MapLibre style on the skærmkort and over a raster base map", (variant) => {
     expect(validateStyleMin(withSoekort(variant))).toEqual([]);
     expect(validateStyleMin(withSoekort(variant, null))).toEqual([]);

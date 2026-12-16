@@ -1,8 +1,7 @@
-# Depth tiles from Danmarks Dybdemodel (soekort.pmtiles)
+# Depth tiles from Danmarks Dybdemodel (soekort-v2.pmtiles)
 
 Builds one PMTiles file with depth bands, depth contours and depth labels for a
-nautical-chart look, from three free sources. Phase 1 of the own chart style
-(`docs/research/2026-11-egen-soekortstil/README.md`); the app does not use it yet.
+nautical-chart look, from three free sources. The app selects the clipped archive by URL.
 
 | Source | What | Licence |
 | --- | --- | --- |
@@ -20,9 +19,17 @@ warns when a new model version appears.
 
 ## Build
 
+Use a fresh work directory. Before tiling, clip.py subtracts full-resolution
+OSM land polygons (osmdata.openstreetmap.de) from marine features and intersects
+NOVANA features with OSM water/reservoir polygons (Geofabrik Denmark PBF).
+Both masks are cached as GeoPackages. Keep the two OSM inputs with the build
+and use a new directory to refresh them. Source credit © OpenStreetMap
+contributors, ODbL. The measurements below refer to the legacy build.
+
+
 ```sh
-scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/work            # all steps
-scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/work t1-areas   # one step
+scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-out            # all steps
+scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-out t1-areas   # one step
 scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/test --bbox 4013000 3103000 4063000 3153000  # test box (EPSG:3034)
 ```
 
@@ -36,11 +43,11 @@ can run in parallel:
 
 ```sh
 printf '%s\n' t1-areas t1-lines t1-sound t1-emod t2-areas t2-lines t2-emod t3-areas t3-lines t3-emod lakes \
-  | xargs -P 6 -I{} scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/work {}
+  | xargs -P 6 -I{} scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-out {}
 ```
 
 Steps: `grids`, then `t1|t2|t3-areas|lines|emod`, `t1-sound`, `lakes`, then
-`tiles-t1|t2|t3` and `join`. Output: `<workdir>/soekort.pmtiles`.
+`tiles-t1|t2|t3` and `join`. Output: `<workdir>/soekort-v2.pmtiles`.
 
 ### Tools and versions
 
@@ -68,8 +75,7 @@ model (540 MB as Float32) and a few working copies of it.
 
 1. **Coast fill.** The model's coastline is generalised to 1:100.000, so the
    bands are extended 1 km (20 cells) past it with GDAL `FillNodata`
-   (nearest value). The app draws them under the base map's land, so the base
-   map decides where the water ends. Contours are not extended: they stop where
+   (nearest value). The final vector cut follows the OSM coast. Contours are not extended: they stop where
    the model has data.
 2. **Smoothing per zoom tier**, each from its own grid, with a Gaussian blur
    that ignores nodata (normalised convolution):
@@ -122,12 +128,12 @@ model (540 MB as Float32) and a few working copies of it.
 ## Preview and sample images
 
 ```sh
-PMTILES=~/dev/soekort-ddm/work/soekort.pmtiles node scripts/soekort/ddm-pmtiles/preview/serve.mjs 7300
+PMTILES=~/dev/soekort-out/soekort-v2.pmtiles node scripts/soekort/ddm-pmtiles/preview/serve.mjs 7300
 # http://127.0.0.1:7300/?lat=55.05&lng=10.615&scale=25000&variant=klassisk&mode=screen|a4
 
 PMTILES=... KORT_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/soekort/ddm-pmtiles/preview/capture.mjs
 KORT_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/soekort/ddm-pmtiles/preview/capture-prod.mjs
-PMTILES=~/dev/soekort-ddm/work/soekort.pmtiles node scripts/soekort/ddm-pmtiles/preview/export-styles.mjs
+PMTILES=~/dev/soekort-out/soekort-v2.pmtiles node scripts/soekort/ddm-pmtiles/preview/export-styles.mjs
 ```
 
 - `serve.mjs` serves the page, MapLibre and pmtiles from `node_modules`, the
@@ -144,19 +150,10 @@ PMTILES=~/dev/soekort-ddm/work/soekort.pmtiles node scripts/soekort/ddm-pmtiles/
 
 ## Hosting
 
-Like the 5 m contours (`scripts/contours/README.md`): copy the file next to
-the old one on the `kort-tiles` host and swap it in with `mv`:
-
-```sh
-scp ~/dev/soekort-ddm/work/soekort.pmtiles hetzner-main:/opt/kort-tiles/html/soekort.pmtiles.ny
-ssh hetzner-main 'mv /opt/kort-tiles/html/soekort.pmtiles.ny /opt/kort-tiles/html/soekort.pmtiles'
-```
-
-The URL is then `https://tiles.mahoje.dk/soekort.pmtiles` (CORS and range
-requests are already set up in `scripts/contours/nginx-kort-tiles.conf`;
-Cloudflare does not cache `.pmtiles` today). Uploaded on 23 Nov 2026; the
-rebuild with the 4 m level replaced it the same evening, and the first file
-(without 4 m) is kept on the host as `/opt/kort-tiles/soekort-uden-4m.pmtiles.bak`.
+Publish the new file alongside the original. Never replace the legacy archive.
+Check range requests and CORS before setting NEXT_PUBLIC_SOEKORT_URL to
+https://tiles.mahoje.dk/soekort-v2.pmtiles and rebuilding the app.
+Revert the variable to roll back.
 
 Keep the source file and its download date with the build: the DDM50 credit
 must name the date the data was fetched, and data fetched under the current

@@ -2,7 +2,7 @@ import type { BaseLayer, MapStyle, OverlayId } from "@/types/map";
 import type { MapRegion } from "@/lib/geo/regions";
 import { DATAFORSYNINGEN_TOKEN, MAP_STYLES, SKAERMKORT_AVAILABLE } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
-import { SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
+import { SOEKORT_CLIPPED, SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
 import { getBrand } from "@/config/brand";
 import { DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
 
@@ -170,11 +170,14 @@ export const SOEKORT_CREDITS: Record<SoekortSrc, string> = {
  * rendered tiles), in a fixed order. Unknown (`undefined`): all of them.
  */
 export function soekortCredits(shown?: ReadonlySet<string>): string[] {
-  return SOEKORT_SRCS.filter((src) => !shown || shown.has(src)).map((src) => SOEKORT_CREDITS[src]);
+  const credits = SOEKORT_SRCS.filter((src) => !shown || shown.has(src)).map((src) => SOEKORT_CREDITS[src]);
+  if (SOEKORT_CLIPPED && credits.length) credits.push("Kyst og søer © OpenStreetMap-bidragydere (ODbL)");
+  return credits;
 }
 
 /** On the map: all three sources, the DDM download date, not for navigation and the DDM terms link. */
 const SOEKORT_ATTRIBUTION =
+  (SOEKORT_CLIPPED ? "Kyst og søer © OpenStreetMap-bidragydere (ODbL) &middot; " : "") +
   `Dybder: ${SOEKORT_DDM_TEXT} (<a href='${DDM_TERMS_URL}'>vilkår</a>). ${DDM_NOT_FOR_NAVIGATION}` +
   ` &middot; <a href='https://emodnet.ec.europa.eu/en/bathymetry'>EMODnet Bathymetry</a> (CC BY 4.0)` +
   ` &middot; Sødybder: <a href='https://arealdata.miljoeportal.dk/'>Danmarks Miljøportal</a> (NOVANA). Indeholder data, som benyttes i henhold til <a href='${NOVANA_TERMS_URL}'>vilkår for brug af danske offentlige data</a>`;

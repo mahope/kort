@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { useMapStore } from "@/stores/mapStore";
 import { OVERLAY_LABELS, overlayInMenu } from "@/lib/map/sources";
-import { SOEKORT_VARIANT_LABELS, type SoekortVariant } from "@/lib/map/soekortStyle";
+import { SOEKORT_CLIPPED, SOEKORT_VARIANT_LABELS, type SoekortVariant } from "@/lib/map/soekortStyle";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { SeaNotice } from "@/components/map/SeaNotice";
 
@@ -40,7 +40,7 @@ export function SoekortVariantChoice() {
           </span>
         </label>
       ))}
-      {(baseLayer !== "skaermkort" || region === "nordic") && (
+      {!SOEKORT_CLIPPED && (baseLayer !== "skaermkort" || region === "nordic") && (
         <p className="text-xs text-text-secondary">
           Dybdefarverne vises kun på Skærmkort. Her vises dybdekurver og tal.
         </p>

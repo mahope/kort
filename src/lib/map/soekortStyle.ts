@@ -23,8 +23,16 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 const SCREEN_PX_PER_MM = 96 / 25.4;
 const FONT = ["Open Sans Regular"];
 
-export const SOEKORT_URL =
-  process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort.pmtiles";
+const LEGACY_URL = "https://tiles.mahoje.dk/soekort.pmtiles";
+export const SOEKORT_V2_URL = "https://tiles.mahoje.dk/soekort-v2.pmtiles";
+
+// Opt in at build time after upload. Unknown archives keep the legacy land mask.
+export function depthArchive(configured?: string) {
+  const url = configured || LEGACY_URL;
+  return { url, clipped: url.split(/[?#]/)[0].endsWith("/soekort-v2.pmtiles") };
+}
+
+export const { url: SOEKORT_URL, clipped: SOEKORT_CLIPPED } = depthArchive(process.env.NEXT_PUBLIC_SOEKORT_URL);
 
 /** The `src` values the build writes (build.py). */
 export type SoekortSrc = "ddm" | "emodnet" | "novana";
@@ -131,11 +139,7 @@ export interface SoekortLayerOptions {
   variant?: SoekortVariant;
   pxPerMm?: number;
   opacity?: number;
-  /**
-   * Draw the depth bands. They reach 1 km past the model's coast, under the
-   * skærmkort's land; a raster base map has no land on top, so there only the
-   * contours and numbers are drawn (until the build clips the bands to the coast).
-   */
+  /** Legacy uncut bands need a vector land mask. */
   bands?: boolean;
 }
 
@@ -359,9 +363,9 @@ export function soekortAnchors(base: readonly { id: string; type: string }[]): S
 export function soekortLayersWithAnchors(
   sourceId: string,
   anchors: SoekortAnchors | null,
-  opts: Omit<SoekortLayerOptions, "bands"> = {}
+  opts: Omit<SoekortLayerOptions, "bands"> & { clipped?: boolean } = {}
 ): { layer: LayerSpecification; beforeId?: string }[] {
-  const { sea, lake, labels } = soekortLayers(sourceId, { ...opts, bands: anchors !== null });
+  const { sea, lake, labels } = soekortLayers(sourceId, { ...opts, bands: anchors !== null || (opts.clipped ?? SOEKORT_CLIPPED) });
   const before = (group: LayerSpecification[], id?: string) => group.map((layer) => ({ layer, beforeId: id }));
   return [...before(sea, anchors?.sea), ...before(lake, anchors?.lake), ...before(labels, anchors?.labels)];
 }
