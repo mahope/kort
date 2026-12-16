@@ -50,7 +50,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   is switched off until Klimadatastyrelsen reopens it on Datafordeleren in Q1 2027
   (`SKAERMKORT_AVAILABLE` in `src/lib/map/styles.ts`); `l=sk` links open DTK25.
   Label glyphs (Open Sans) are served by the app from `public/glyphs`.
-- **Orienteering map (beta):** Rold Skov and Silkeborg Vesterskov, when the pilot archive is online. Requires a connection, like the PMTiles contours. Field mapping is required before competition use.
+- **Orienteering map (beta):** Rold Skov and Silkeborg Vesterskov, when the pilot archive is online. Both forests can be saved offline as one file from tiles.mahoje.dk. Field mapping is required before competition use.
 - **Overlays:** contours (0.5 m to 10 m, with height labels), hillshade, cadastre,
   place names, our own depth layer *Søkort* (depth bands, contours and soundings
   for Danish waters and 80 lakes, in a classic style or a shallow-water style with a band and a numbered contour

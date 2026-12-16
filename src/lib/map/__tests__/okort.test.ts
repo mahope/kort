@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { covers } from "../okort";
-import { offlineLayerIds } from "@/lib/offline/tiles";
+import { areaTilePlan, offlineLayerIds } from "@/lib/offline/tiles";
 
 const coverage = {
   minLon: 9.5,
@@ -16,5 +16,11 @@ it("checks header bounds and excludes the gap between the two forests", () => {
   expect(covers(coverage, 9.7, 56.5)).toBe(false);
   expect(covers({ ...coverage, maxLat: 56.79 }, 9.85, 56.8)).toBe(false);
   expect(covers(null, 9.85, 56.8)).toBe(false);
-  expect(offlineLayerIds("okort", [])).toEqual([]);
+});
+
+it("saves the pilot archive once, with its size counted once", () => {
+  expect(offlineLayerIds("okort", [])).toEqual(["okort"]);
+  expect(areaTilePlan({ west: 9.84, east: 9.85, north: 56.81, south: 56.8 }, ["okort", "okort"])).toEqual({
+    urls: ["https://tiles.mahoje.dk/okort-pilot.pmtiles"], bytes: 106_010_220,
+  });
 });

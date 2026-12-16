@@ -1,8 +1,8 @@
 import { PMTiles, TileType, type Header } from "pmtiles";
 import { latlngToUtm } from "@/lib/geo/utm";
 
-const url = process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles";
-export const OKORT_URL = "pmtiles://" + url;
+export const OKORT_ARCHIVE = process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles";
+export const OKORT_URL = "pmtiles://" + OKORT_ARCHIVE;
 export const OKORT_CREDIT =
   "Orienteringskort genereret med Karttapullautin fra Danmarks Højdemodel og GeoDanmark, Klimadatastyrelsen";
 export const OKORT_NOTE =
@@ -21,7 +21,7 @@ export function covers(area: Coverage | null, lng: number, lat: number): boolean
 let pending: Promise<Coverage | null> | undefined;
 export function pilotCoverage() {
   return (pending ??= (async () => {
-    const archive = new PMTiles(url);
+    const archive = new PMTiles(OKORT_ARCHIVE);
     const header = await archive.getHeader();
     if (![TileType.Png, TileType.Webp].includes(header.tileType)) return null;
     const { cells } = (await archive.getMetadata()) as { cells: number[][] };

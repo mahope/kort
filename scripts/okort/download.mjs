@@ -108,10 +108,12 @@ if (process.argv.includes("--catalog")) {
           const data = await r.json();
           if (Number(data.numberMatched ?? data.totalFeatures) !== data.features.length)
             throw Error("Partial WFS response");
-          return data.features.map(({ geometry, properties }) => ({
-            geometry,
-            path: properties.vejmidtetype === "Sti",
-          }));
+          return data.features
+            .filter(({ properties }) => layer !== "vandloebsmidte" || properties.synligVandloebsmidte === true)
+            .map(({ geometry, properties }) => ({
+              geometry,
+              path: properties.vejmidtetype === "Sti",
+            }));
         },
       );
       await writeFile(path + ".part", JSON.stringify(features));

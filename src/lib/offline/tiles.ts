@@ -1,6 +1,7 @@
 import type { BaseLayer, OverlayId } from "@/types/map";
 import type { PrintFrameBounds } from "@/types/print";
-import { getRasterBaseLayers, OVERLAY_SOURCES, type RasterSourceConfig } from "@/lib/map/sources";
+import { OKORT_ARCHIVE, OKORT_CREDIT } from "@/lib/map/okort";
+import { archiveOffline, getRasterBaseLayers, OVERLAY_SOURCES, type RasterSourceConfig } from "@/lib/map/sources";
 import { padBounds } from "@/lib/geo/bounds";
 import { tileBBox3857, tileIntersects, type TileCoord } from "@/lib/tiles/bbox";
 
@@ -38,7 +39,9 @@ export const MAX_TILE_COUNT = 20000;
  * and sprites, which are not tile-addressable.
  */
 const SCREEN_RASTER = getRasterBaseLayers("screen");
+const pilot = archiveOffline(OKORT_ARCHIVE, 106_010_220);
 const SAVEABLE_BASE: Partial<Record<BaseLayer, RasterSourceConfig>> = {
+  ...(pilot.offlineFile ? { okort: { tiles: [], tileSize: 256, attribution: OKORT_CREDIT, ...pilot } } : {}),
   ortofoto: SCREEN_RASTER.ortofoto,
   dtk25: SCREEN_RASTER.dtk25,
   historisk_hoeje: SCREEN_RASTER.historisk_hoeje,

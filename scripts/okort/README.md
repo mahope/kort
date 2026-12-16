@@ -20,7 +20,7 @@ unique [easting km, northing km] pairs in EPSG:25832. The downloader queries the
 [point cloud API](https://datafordeler.dk/dataoversigt/danmarks-hoejdemodel-dhm/dhm-fildownload-punktsky/)
 by inset bounds and verifies the 2023 sheet name, LAS signature and catalog length.
 GetPointCloudFile currently sends raw LAZ labelled application/zip. WFS requests
-use a 5 m bleed to include strokes across boundaries. Only shapes and path
+use a 5 m bleed to include strokes across boundaries. Hidden stream links and pipes are excluded using synligVandloebsmidte. Only shapes and path
 classification are retained. Rerun after interruption. Use a fresh WORK when
 changing settings or refreshing data. Never run two writers on the same cell.
 
@@ -73,8 +73,8 @@ pyramids at batch boundaries. Budget for millions of files and enough inodes.
 A national archive needs a new filename and a different offline policy.
 
 The catalog reported 50,135 sheets on 2026-12-16. Scaling 29 forest sheets
-(13.66 GB inputs, 189 MB rendered, 106 MB each for the pyramid and archive)
-gives about 23.6 TB input, 326 GB sheets, 184 GB each for PNGs and PMTiles,
+(13.66 GB inputs, 188 MB rendered, 106 MB each for the pyramid and archive)
+gives about 23.6 TB input, 325 GB sheets, 183 GB each for PNGs and PMTiles,
 or 24.3 TB together plus scratch and filesystem overhead. Allow at least 26 TB
 if retaining all LAZ. Staging one batch at a time reduces this substantially.
 Measured render CPU was about 36 s/km² plus 1.4 s/km² to pack, about 520
