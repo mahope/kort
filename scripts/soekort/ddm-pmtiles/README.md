@@ -1,8 +1,7 @@
-# Depth tiles from Danmarks Dybdemodel (soekort.pmtiles)
+# Depth tiles from Danmarks Dybdemodel (soekort-v2.pmtiles)
 
 Builds one PMTiles file with depth bands, depth contours and depth labels for a
-nautical-chart look, from three free sources. Phase 1 of the own chart style
-(`docs/research/2026-11-egen-soekortstil/README.md`); the app does not use it yet.
+nautical-chart look, from three free sources. The app selects the clipped archive by URL.
 
 | Source | What | Licence |
 | --- | --- | --- |
@@ -20,9 +19,17 @@ warns when a new model version appears.
 
 ## Build
 
+Use a fresh work directory. Before tiling, clip.py subtracts full-resolution
+OSM land polygons (osmdata.openstreetmap.de) from marine features and intersects
+NOVANA features with OSM water/reservoir polygons (Geofabrik Denmark PBF).
+Both masks are cached as GeoPackages. Keep the two OSM inputs with the build
+and use a new directory to refresh them. Source credit © OpenStreetMap
+contributors, ODbL. The 16 December 2026 archive is 90,735,284 bytes. The timing table below refers to the legacy build.
+
+
 ```sh
-scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/work            # all steps
-scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/work t1-areas   # one step
+scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-out            # all steps
+scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-out t1-areas   # one step
 scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/test --bbox 4013000 3103000 4063000 3153000  # test box (EPSG:3034)
 ```
 
@@ -32,15 +39,16 @@ PMTiles), so a rerun only does what is missing; `--force` redoes the named
 steps. A workdir is tied to its `--bbox` and `--no-emodnet` (the build refuses
 a mismatch; use another workdir), and every `tiles-*` step splits the vectors
 anew, so it always reads what the vector steps wrote last. Independent steps
-can run in parallel:
+can run in parallel once the grids exist. Tile sequentially to share clipped features:
 
 ```sh
-printf '%s\n' t1-areas t1-lines t1-sound t1-emod t2-areas t2-lines t2-emod t3-areas t3-lines t3-emod lakes \
-  | xargs -P 6 -I{} scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-ddm/work {}
+printf '%s\n' t1-areas t1-lines t1-sound t1-emod t1-deep t2-areas t2-lines t2-emod t2-deep t3-areas t3-lines t3-emod t3-deep lakes \
+  | xargs -P 6 -I{} scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-out {}
+scripts/soekort/ddm-pmtiles/build.sh ~/dev/soekort-out tiles-t1 tiles-t2 tiles-t3 join
 ```
 
-Steps: `grids`, then `t1|t2|t3-areas|lines|emod`, `t1-sound`, `lakes`, then
-`tiles-t1|t2|t3` and `join`. Output: `<workdir>/soekort.pmtiles`.
+Steps: `grids`, then `t1|t2|t3-areas|lines|emod|deep`, `t1-sound`, `lakes`, then
+`tiles-t1|t2|t3` and `join`. Output: `<workdir>/soekort-v2.pmtiles`.
 
 ### Tools and versions
 
@@ -68,8 +76,7 @@ model (540 MB as Float32) and a few working copies of it.
 
 1. **Coast fill.** The model's coastline is generalised to 1:100.000, so the
    bands are extended 1 km (20 cells) past it with GDAL `FillNodata`
-   (nearest value). The app draws them under the base map's land, so the base
-   map decides where the water ends. Contours are not extended: they stop where
+   (nearest value). The final vector cut follows the OSM coast. Contours are not extended: they stop where
    the model has data.
 2. **Smoothing per zoom tier**, each from its own grid, with a Gaussian blur
    that ignores nodata (normalised convolution):
@@ -77,7 +84,7 @@ model (540 MB as Float32) and a few working copies of it.
    | Tier | Zoom | Grid | Blur (sigma) | Contour levels (m) | Dropped below |
    | --- | --- | --- | --- | --- | --- |
    | t1 | 12-14 | 50 m, then cubic spline to 25 m | 40 m | 1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200 | 3,000 m², lines 200 m |
-   | t2 | 9-11 | 50 m | 90 m | 2, 5, 10, 20, 30, 50, 100, 200 | 60,000 m², lines 1 km |
+   | t2 | 9-11 | 50 m | 90 m | 1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200 | 60,000 m², lines 1 km |
    | t3 | 5-8 | 200 m block mean | 300 m | 2, 5, 10, 20, 50, 100, 200 | 1.5 km², lines 6 km |
 
    Zoom 12-14 covers 1:25.000 to 1:100.000 in a 300 dpi PDF (zoom 14.3 to
@@ -92,17 +99,18 @@ model (540 MB as Float32) and a few working copies of it.
      arc over the label length), every 2 km (t1), 4 km (t2) or 40 km (t3),
      with the angle `a` for `text-rotate` kept upright.
    - `k=s`: shoal soundings, local minima of the smoothed model at least 1 m
-     shallower than the mean of the surroundings (finite cells only; 5,219 in
-     the full build).
-   - `k=g`: a sparse grid of soundings, the shallowest cell per 1 km block
-     (81,473), none next to a shoal sounding.
+     shallower than the mean of the surroundings (finite cells only).
+   - `k=g`: the shallowest eligible cell per 500 m block, including coastal
+     blocks. Require four measured direct neighbours and skip nearby shoal
+     soundings. Both point classes are available in t1 and t2.
    
    Soundings use the unsmoothed model value, truncated to 0.1 m (towards the
    shallow side, as charts do).
 5. **EMODnet** where the model has no data: depth = -elevation, at 100 m (t1,
    t2) or 400 m (t3), coarser levels (5, 10, 20, 50, 100, 200 m). Slivers
    along the Danish coast (morphological opening, 2 km) and sea areas under
-   300 km² (for example Lammefjord below sea level) are dropped.
+   300 km² (for example Lammefjord below sea level) are dropped. The deep
+   steps add a 30 m line between the 20 and 50 m bands for EMODnet and t3 DDM.
 6. **Lakes**: NOVANA's 0.5 m band polygons, dissolved per lake into the same
    bands, and the whole-metre lines from `public/data/soekort/soedybder.geojson`.
 7. **Tiles**: one `tippecanoe` run per tier (`--detect-shared-borders`,
@@ -122,12 +130,12 @@ model (540 MB as Float32) and a few working copies of it.
 ## Preview and sample images
 
 ```sh
-PMTILES=~/dev/soekort-ddm/work/soekort.pmtiles node scripts/soekort/ddm-pmtiles/preview/serve.mjs 7300
+PMTILES=~/dev/soekort-out/soekort-v2.pmtiles node scripts/soekort/ddm-pmtiles/preview/serve.mjs 7300
 # http://127.0.0.1:7300/?lat=55.05&lng=10.615&scale=25000&variant=klassisk&mode=screen|a4
 
 PMTILES=... KORT_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/soekort/ddm-pmtiles/preview/capture.mjs
 KORT_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/soekort/ddm-pmtiles/preview/capture-prod.mjs
-PMTILES=~/dev/soekort-ddm/work/soekort.pmtiles node scripts/soekort/ddm-pmtiles/preview/export-styles.mjs
+PMTILES=~/dev/soekort-out/soekort-v2.pmtiles node scripts/soekort/ddm-pmtiles/preview/export-styles.mjs
 ```
 
 - `serve.mjs` serves the page, MapLibre and pmtiles from `node_modules`, the
@@ -144,22 +152,21 @@ PMTILES=~/dev/soekort-ddm/work/soekort.pmtiles node scripts/soekort/ddm-pmtiles/
 
 ## Hosting
 
-Like the 5 m contours (`scripts/contours/README.md`): copy the file next to
-the old one on the `kort-tiles` host and swap it in with `mv`:
-
-```sh
-scp ~/dev/soekort-ddm/work/soekort.pmtiles hetzner-main:/opt/kort-tiles/html/soekort.pmtiles.ny
-ssh hetzner-main 'mv /opt/kort-tiles/html/soekort.pmtiles.ny /opt/kort-tiles/html/soekort.pmtiles'
-```
-
-The URL is then `https://tiles.mahoje.dk/soekort.pmtiles` (CORS and range
-requests are already set up in `scripts/contours/nginx-kort-tiles.conf`;
-Cloudflare does not cache `.pmtiles` today). Uploaded on 23 Nov 2026; the
-rebuild with the 4 m level replaced it the same evening, and the first file
-(without 4 m) is kept on the host as `/opt/kort-tiles/soekort-uden-4m.pmtiles.bak`.
+Publish the new file alongside the original. Never replace the legacy archive.
+Check range requests and CORS before setting NEXT_PUBLIC_SOEKORT_URL to
+https://tiles.mahoje.dk/soekort-v2.pmtiles and rebuilding the app.
+Revert the variable to roll back.
 
 Keep the source file and its download date with the build: the DDM50 credit
 must name the date the data was fetched, and data fetched under the current
 terms may keep being used on them. The date and a link to the DDM50 terms
 (which must be available to anyone who gets the data) are written into the
 PMTiles attribution, so the hosted file carries them on its own.
+
+## Danish seamarks
+
+Run `python3 /scripts/marks.py /work/dk.osm.pbf /work/soemaerker.geojson`
+inside the build image (working directory /work), then copy the result to
+public/data/soekort. Only point locations and the symbol class are retained.
+The December 2026 snapshot has 4,726 points. © OpenStreetMap contributors,
+ODbL via Geofabrik. Use the same PBF as the lake mask.

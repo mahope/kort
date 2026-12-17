@@ -10,6 +10,7 @@ import {
 import type { LayerSpecification } from "maplibre-gl";
 import {
   DATA_TIERS,
+  depthArchive,
   SOEKORT_VARIANTS,
   soekortAnchors,
   soekortLayers,
@@ -110,6 +111,13 @@ function visible(layers: AnyLayer[], zoom: number): Set<string> {
 const all = (o: ReturnType<typeof soekortLayers>) => [...o.sea, ...o.lake, ...o.labels] as unknown as AnyLayer[];
 
 describe("søkort style", () => {
+  it("only paints clipped archives above raster land", () => {
+    expect(depthArchive(undefined).clipped).toBe(true);
+    expect(depthArchive("https://tiles.mahoje.dk/soekort.pmtiles").clipped).toBe(false);
+    const v2 = depthArchive("https://tiles.mahoje.dk/soekort-v2.pmtiles");
+    expect(v2.clipped).toBe(true);
+    expect(soekortLayersWithAnchors("d", null, { clipped: v2.clipped }).some(({ layer }) => layer.type === "fill")).toBe(true);
+  });
   it.each(variants)("%s is a valid MapLibre style on the skærmkort and over a raster base map", (variant) => {
     expect(validateStyleMin(withSoekort(variant))).toEqual([]);
     expect(validateStyleMin(withSoekort(variant, null))).toEqual([]);
@@ -128,11 +136,20 @@ describe("søkort style", () => {
 
   it("has no insertion points without a skærmkort, and then leaves the bands out", () => {
     expect(soekortAnchors([{ id: "background", type: "background" }])).toBeNull();
-    const layers = soekortLayersWithAnchors("d", null);
+    const layers = soekortLayersWithAnchors("d", null, { clipped: false });
     expect(layers.length).toBeGreaterThan(0);
     expect(layers.some(({ layer }) => layer.type === "fill")).toBe(false);
     expect(layers.every(({ beforeId }) => beforeId === undefined)).toBe(true);
     expect(soekortLayersWithAnchors("d", soekortAnchors(BASE_LAYERS)).some(({ layer }) => layer.type === "fill")).toBe(true);
+  });
+
+  it.each(variants)("%s draws and labels both deep contours even at overview zoom", (variant) => {
+    const features = [...visible(all(soekortLayers("d", { variant })), 8)];
+    for (const src of ["ddm", "emodnet"]) for (const d of [30, 50]) {
+      for (const layer of ["depth_labels", "depth_contours"]) {
+        expect(features.some((f) => f.includes(`"layer":"${layer}","src":"${src}","d":${d}`))).toBe(true);
+      }
+    }
   });
 
   it("hides minor contour numbers wherever their lines are hidden", () => {
@@ -148,9 +165,13 @@ describe("søkort style", () => {
   it("scales text and lines to millimetres on paper at print dpi and shifts the zooms", () => {
     const print = soekortLayers("d", { pxPerMm: PRINT_PX_PER_MM });
     const screen = soekortLayers("d", { pxPerMm: SCREEN_PX_PER_MM });
+    for (const layer of screen.labels) {
+      expect(layer).toMatchObject({ layout: { "symbol-placement": "point", "text-allow-overlap": false } });
+    }
+    expect(screen.labels.find((l) => l.id === "d-soundings-z9")?.minzoom).toBe(11);
     // The screen pixel floor does not apply at 300 dpi.
     const label = print.labels[0] as { layout: Record<string, unknown> };
-    expect(label.layout["text-size"]).toBeCloseTo(1.75 * PRINT_PX_PER_MM, 6);
+    expect(label.layout["text-size"]).toBeCloseTo(2.35 * PRINT_PX_PER_MM, 6);
     const safety = print.sea.find((l) => l.id.startsWith("d-safety-sea-")) as { paint: Record<string, unknown> };
     expect(safety.paint["line-width"]).toBeCloseTo(0.26 * PRINT_PX_PER_MM, 6);
     const shoals = (o: typeof print) => o.labels.find((l) => l.id.startsWith("d-shoals-"))!.minzoom!;

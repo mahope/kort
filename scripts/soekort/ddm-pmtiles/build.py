@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the depth tiles (soekort.pmtiles) for a classic nautical-chart look.
+"""Build the depth tiles (soekort-v2.pmtiles) for a classic nautical-chart look.
 
 Sources, all fetched without a key:
   - Danmarks Dybdemodel 2024, 50 m (Geodatastyrelsen), GeoTIFF from the
@@ -21,13 +21,14 @@ lines are smooth at every scale and never trace the 50 m cells:
   t2  z9-11  50 m grid, blur 90 m
   t1  z12-14 50 m grid, blur 40 m, cubic spline to 25 m
 The model's own coast is generalised (1:100.000). Band polygons therefore
-run 1 km past it (nearest-value fill) and the app draws them under the base
-map's land, so the base map decides the coastline. Contours stop at the model.
+run 1 km past it (nearest-value fill) before clipping to OSM land.
+Lake features are intersected with OSM water polygons.
 
 Runs inside the kort-ddm Docker image (see Dockerfile and build.sh):
   python3 build.py /work [step ...] [--bbox x0 y0 x1 y1 (EPSG:3034)] [--repo /repo]
 Every step is cached in the workdir; --force redoes the given steps.
 """
+from clip import clip
 import argparse
 import json
 import math
@@ -70,14 +71,14 @@ NOVANA_WFS = (
 LEVELS_FINE = [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200]
 TIERS = {
     "t1": dict(zoom=(12, 14), blur=40, out_cell=25, levels=LEVELS_FINE,
-               min_area=3_000, min_len=200, label_spacing=2_000, label_half=90, sounding_block=1_000),
-    "t2": dict(zoom=(9, 11), blur=90, out_cell=50, levels=[2, 5, 10, 20, 30, 50, 100, 200],
+               min_area=3_000, min_len=200, label_spacing=2_000, label_half=90, sounding_block=500),
+    "t2": dict(zoom=(9, 11), blur=90, out_cell=50, levels=[1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200],
                min_area=60_000, min_len=1_000, label_spacing=4_000, label_half=300, sounding_block=None),
     "t3": dict(zoom=(5, 8), blur=300, out_cell=200, levels=[2, 5, 10, 20, 50, 100, 200],
                min_area=1_500_000, min_len=6_000, label_spacing=40_000, label_half=1_500, sounding_block=None),
 }
 EMOD_LEVELS = {"t1": [5, 10, 20, 50, 100, 200], "t2": [5, 10, 20, 50, 100, 200], "t3": [10, 20, 50, 100, 200]}
-FILL_CELLS = 20  # 1 km past the model's coast, under the base map's land
+FILL_CELLS = 20  # 1 km past the model's coast, before clipping
 
 # The DDM50 terms must be made available to third parties: the link goes with the file.
 DDM_TERMS_URL = (  # = DDM_TERMS_URL in src/lib/map/sources.ts
@@ -87,7 +88,7 @@ DDM_TERMS_URL = (  # = DDM_TERMS_URL in src/lib/map/sources.ts
 ATTRIBUTION = (
     "Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 50 m opløsning, hentet {date}. "
     'Model og data er ikke egnet til navigation (<a href="' + DDM_TERMS_URL + '">vilkår</a>). '
-    "EMODnet Bathymetry (CC BY 4.0). Sødybder: Danmarks Miljøportal (NOVANA)"
+    "EMODnet Bathymetry (CC BY 4.0). Sødybder: Danmarks Miljøportal (NOVANA). Kyst og søer © OpenStreetMap-bidragydere (ODbL)"
 )
 
 S3034 = osr.SpatialReference()
@@ -424,12 +425,16 @@ def write_soundings(raw, smooth, gt, block_m, out):
     ys, xs = np.nonzero(shoal)
     for y, x in zip(ys, xs):
         n += sounding(raw[y, x], gt, x, y, "s", out)
-    # Grid: one sounding per block (the shallowest cell), only where the block is all water.
+    # Keep narrow channels. Require a measured cell and its four direct
+    # neighbours instead of an entire offshore block.
+    del s, mn, ring, valid_all
+    interior = ndimage.binary_erosion(np.isfinite(raw))
+    candidates = np.where(interior, raw, np.inf)
     b = int(round(block_m / cell))
     h, w = (raw.shape[0] // b) * b, (raw.shape[1] // b) * b
-    blocks = raw[:h, :w].reshape(h // b, b, w // b, b).transpose(0, 2, 1, 3).reshape(h // b, w // b, b * b)
-    full = np.isfinite(blocks).all(axis=2)
-    for by, bx in zip(*np.nonzero(full)):
+    blocks = candidates[:h, :w].reshape(h // b, b, w // b, b).transpose(0, 2, 1, 3).reshape(h // b, w // b, b * b)
+    usable = np.isfinite(blocks).any(axis=2)
+    for by, bx in zip(*np.nonzero(usable)):
         cells = blocks[by, bx]
         i = int(np.argmin(cells))
         y, x = by * b + i // b, bx * b + i % b
@@ -509,7 +514,7 @@ def lakes(work, repo, bbox_ll, out):
 # ---------------------------------------------------------------------------
 
 STEPS = (["grids"]
-         + [f"{t}-{p}" for t in TIERS for p in ("areas", "lines", "emod")] + ["t1-sound", "lakes"]
+         + [f"{t}-{p}" for t in TIERS for p in ("areas", "lines", "emod", "deep")] + ["t1-sound", "lakes"]
          + [f"tiles-{t}" for t in TIERS] + ["join"])
 
 
@@ -622,6 +627,15 @@ class Build:
                 _ds, lyr = contour(g, lv, False)
                 n += write_lines(lyr, max(cfg["min_len"], 2_000), "emodnet", seq, seq,
                                  cfg["label_spacing"] * 1.5, cfg["label_half"] * 1.5)
+        elif part == "deep":
+            # 30 m is a line only where the underlying bands go from 20 to 50.
+            if tier == "t3":
+                _ds, lyr = contour(self.grid("t3_lines"), [30], False)
+                n = write_lines(lyr, cfg["min_len"], "ddm", seq, seq, cfg["label_spacing"], cfg["label_half"])
+            if not self.args.no_emodnet:
+                _ds, lyr = contour(self.grid(f"{tier}_emod"), [30], False)
+                n += write_lines(lyr, max(cfg["min_len"], 2_000), "emodnet", seq, seq,
+                                 cfg["label_spacing"] * 1.5, cfg["label_half"] * 1.5)
         elif part == "sound":
             raw_ds, sm_ds = gdal.Open(self.grid("raw")), gdal.Open(self.grid("sound"))
             raw = raw_ds.GetRasterBand(1).ReadAsArray()
@@ -635,12 +649,14 @@ class Build:
 
     def tiles(self, tier):
         z0, z1 = TIERS[tier]["zoom"]
-        p = os.path.join(self.work, f"{tier}.pmtiles")
+        p = os.path.join(self.work, f"v2-{tier}.pmtiles")
         if os.path.exists(p) and not self.args.force:
             return
         files = sorted(f for f in os.listdir(self.vec) if f.startswith(tier + "_") and f.endswith(".geojsons"))
         if tier != "t3":
             files.append("lakes.geojsons")
+        if tier == "t2":
+            files.append("t1_sound.geojsons")
         cmd = ["tippecanoe", "-q", "-o", p + ".part.pmtiles", "--force", f"-Z{z0}", f"-z{z1}",
                "--detect-shared-borders", "--no-tiny-polygon-reduction", "--simplification=4",
                "-r1", "--no-feature-limit", "--no-tile-size-limit", "--buffer=16",
@@ -649,9 +665,14 @@ class Build:
         # The split is redone on every tiles run (cheap), so it can never lag behind the vectors.
         layers = {"Polygon": "depth_areas", "LineString": "depth_contours", "Point": "depth_labels"}
         for f in files:
+            clipped = os.path.join(self.vec, "clipped_" + f)
+            source = os.path.join(self.vec, f)
+            if self.args.force or not os.path.exists(clipped) or os.path.getmtime(clipped) < os.path.getmtime(source):
+                log(f"clip {f}")
+                clip(self.work, source, clipped, f == "lakes.geojsons", fetch)
             splits = {geom: os.path.join(self.vec, f"split_{tier}_{layer}_{f}") for geom, layer in layers.items()}
             outs = {geom: open(path, "w", encoding="utf-8") for geom, path in splits.items()}
-            with open(os.path.join(self.vec, f), encoding="utf-8") as src:
+            with open(clipped, encoding="utf-8") as src:
                 for line in src:
                     t = json.loads(line)["geometry"]["type"].replace("Multi", "")
                     if t in outs:
@@ -664,8 +685,8 @@ class Build:
         log(f"tiles {tier}: {os.path.getsize(p) / 1e6:.1f} MB")
 
     def join(self):
-        out = os.path.join(self.work, self.args.out)
-        parts = [os.path.join(self.work, f"{t}.pmtiles") for t in TIERS]
+        out = os.path.join(self.work, "soekort-v2.pmtiles")
+        parts = [os.path.join(self.work, f"v2-{t}.pmtiles") for t in TIERS]
         subprocess.run(["tile-join", "-q", "-f", "-o", out, "--no-tile-size-limit",
                         "-n", "Dybder (Danmarks Dybdemodel, EMODnet, NOVANA)",
                         "-A", ATTRIBUTION.format(date=self.date), *parts], check=True)
@@ -678,7 +699,7 @@ def main():
     ap.add_argument("steps", nargs="*", help=f"default: all ({', '.join(STEPS)})")
     ap.add_argument("--repo", default="/repo")
     ap.add_argument("--bbox", nargs=4, type=float, help="EPSG:3034 x0 y0 x1 y1, for test runs")
-    ap.add_argument("--out", default="soekort.pmtiles")
+
     ap.add_argument("--no-emodnet", action="store_true")
     ap.add_argument("--force", action="store_true", help="redo the given steps even if cached")
     args = ap.parse_args()

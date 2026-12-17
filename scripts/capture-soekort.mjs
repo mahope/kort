@@ -7,6 +7,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 
+if (process.argv.includes("--fase3")) {
+  await import("./soekort/capture-fase3.mjs");
+  process.exit(0);
+}
+
 const { chromium } = await import(process.env.KORT_PLAYWRIGHT_MODULE || "playwright");
 const port = 6000 + Math.floor(Math.random() * 1000);
 const base = `http://localhost:${port}`;

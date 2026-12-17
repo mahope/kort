@@ -23,8 +23,19 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 const SCREEN_PX_PER_MM = 96 / 25.4;
 const FONT = ["Open Sans Regular"];
 
-export const SOEKORT_URL =
-  process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort.pmtiles";
+// v2 (clipped to coast and lakes) is online since 17 Dec 2026. NEXT_PUBLIC_SOEKORT_URL
+// can still point at the legacy soekort.pmtiles; unknown archives keep the legacy land mask.
+const DEFAULT_URL = "https://tiles.mahoje.dk/soekort-v2.pmtiles";
+const CLIPPED_ARCHIVE = "/soekort-v2.pmtiles";
+/** The archive offline areas saved before soekortUrl was recorded hold. */
+export const LEGACY_SOEKORT_URL = "https://tiles.mahoje.dk/soekort.pmtiles";
+
+export function depthArchive(configured?: string) {
+  const url = configured || DEFAULT_URL;
+  return { url, clipped: url.split(/[?#]/)[0].endsWith(CLIPPED_ARCHIVE) };
+}
+
+export const { url: SOEKORT_URL, clipped: SOEKORT_CLIPPED } = depthArchive(process.env.NEXT_PUBLIC_SOEKORT_URL);
 
 /** The `src` values the build writes (build.py). */
 export type SoekortSrc = "ddm" | "emodnet" | "novana";
@@ -44,12 +55,12 @@ interface DataTier {
  * ratio 1) the tile zoom is the screen zoom rounded down.
  */
 export const DATA_TIERS: readonly DataTier[] = [
-  { from: 5, ddm: [2, 5, 10, 20, 50, 100, 200], emodnet: [10, 20, 50, 100, 200], lakes: false, soundings: false },
-  { from: 9, ddm: [2, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: false },
-  { from: 12, ddm: [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 50, 100, 200], lakes: true, soundings: true },
+  { from: 5, ddm: [2, 5, 10, 20, 30, 50, 100, 200], emodnet: [10, 20, 30, 50, 100, 200], lakes: false, soundings: false },
+  { from: 9, ddm: [1, 2, 3, 4, 5, 10, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 30, 50, 100, 200], lakes: true, soundings: true },
+  { from: 12, ddm: [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200], emodnet: [5, 10, 20, 30, 50, 100, 200], lakes: true, soundings: true },
 ];
 // NOVANA lake data is the same in every tier that has lakes.
-const LAKE_LEVELS = [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200];
+export const LAKE_LEVELS = [1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200];
 
 export type SoekortVariant = "klassisk" | "lavvande";
 
@@ -61,7 +72,7 @@ interface VariantStyle {
   major: number[];
   /** The heaviest contours. */
   safety: number[];
-  /** Screen zoom from which the in-between lines (1, 3, 15, 30 m) show. */
+  /** Screen zoom from which the in-between lines (1, 3, 15 m) show. */
   minorMinZoom: number;
   labelColor: string;
   /** Screen zooms from which shoal soundings and the regular grid of soundings show. */
@@ -74,33 +85,41 @@ export const SOEKORT_VARIANTS: Record<SoekortVariant, VariantStyle> = {
   klassisk: {
     bands: [[0, "#8fc1e6"], [2, "#aed2ee"], [5, "#cce3f5"], [10, "#e3f0fa"], [20, "#f5f9fd"]],
     line: "#4f7fae",
-    major: [2, 5, 10, 20, 50, 100, 200],
+    major: [2, 5, 10, 20, 30, 50, 100, 200],
     safety: [2, 5],
     minorMinZoom: 12,
     labelColor: "#2d5d8c",
-    shoalMinZoom: 11.5,
-    gridMinZoom: 13.5,
+    shoalMinZoom: 10,
+    gridMinZoom: 11,
   },
   // Kayak, canoe and dinghy: the first five metres metre by metre, every line numbered.
   lavvande: {
     bands: [[0, "#7fb6e0"], [1, "#96c4e8"], [2, "#add3ee"], [3, "#c2def3"], [4, "#d4e8f7"], [5, "#e5f1fa"], [10, "#f6fafd"]],
     line: "#4f7fae",
-    major: [1, 2, 3, 4, 5, 10, 20, 50],
+    major: [1, 2, 3, 4, 5, 10, 20, 30, 50],
     safety: [1, 2, 3],
     minorMinZoom: 11,
     labelColor: "#2d5d8c",
-    shoalMinZoom: 11,
-    gridMinZoom: 12.5,
+    shoalMinZoom: 10,
+    gridMinZoom: 11,
   },
 };
 
+export function depthBands(variant: SoekortVariant, levels: number[]) {
+  return SOEKORT_VARIANTS[variant].bands.filter(([from], i) => i === 0 || levels.includes(from));
+}
+
+export function depthZoomOffset(pxPerMm: number) {
+  return Math.log2(pxPerMm / SCREEN_PX_PER_MM);
+}
+
 /** Labels for the sidebar; the default comes first. */
 export const SOEKORT_VARIANT_LABELS: Record<SoekortVariant, string> = {
-  klassisk: "Klassisk søkort",
   lavvande: "Lavt vand",
+  klassisk: "Klassisk søkort",
 };
 
-export const DEFAULT_SOEKORT_VARIANT: SoekortVariant = "klassisk";
+export const DEFAULT_SOEKORT_VARIANT: SoekortVariant = "lavvande";
 
 // Plain objects while the layers are assembled; cast to LayerSpecification at the end.
 type Layer = Record<string, unknown> & {
@@ -131,11 +150,7 @@ export interface SoekortLayerOptions {
   variant?: SoekortVariant;
   pxPerMm?: number;
   opacity?: number;
-  /**
-   * Draw the depth bands. They reach 1 km past the model's coast, under the
-   * skærmkort's land; a raster base map has no land on top, so there only the
-   * contours and numbers are drawn (until the build clips the bands to the coast).
-   */
+  /** Legacy uncut bands need a vector land mask. */
   bands?: boolean;
 }
 
@@ -154,16 +169,15 @@ export function soekortLayers(
   // Millimetres on paper, but never below a readable pixel size on screen
   // (1.75 mm is only 6.6 px at 96 dpi; at 300 dpi it is 20.7 px and the floor never applies).
   const size = (millimetres: number, minPx: number) => Math.max(millimetres * mm, minPx);
-  const z = (screenZoom: number) => screenZoom + Math.log2(pxPerMm / SCREEN_PX_PER_MM);
+  const z = (screenZoom: number) => screenZoom + depthZoomOffset(pxPerMm);
   // Only the bands whose upper depths are levels of the tier; finer bands take the colour of the band around them.
   const bandFill = (levels: number[]): ExpressionSpecification | string => {
-    const shownBands = v.bands.filter(([from], i) => i === 0 || levels.includes(from));
+    const shownBands = depthBands(variant, levels);
     return shownBands.length > 1
       ? (["step", ["get", "d0"], shownBands[0][1], ...shownBands.slice(1).flat()] as ExpressionSpecification)
       : shownBands[0][1];
   };
   const fill = bandFill(LAKE_LEVELS);
-  const lastBand = v.bands[v.bands.length - 1][0];
   const major = inList(v.major);
   const safety = inList(v.safety);
   const shown = [...new Set([...v.major, 1, 2, 3, 5, 10, 15, 20, 30, 50, 100, 200])];
@@ -211,6 +225,7 @@ export function soekortLayers(
     },
   ];
 
+  const placement = { "symbol-placement": "point", "text-allow-overlap": false };
   // Contour numbers; the minor ones only where their lines show.
   const contourLabels = (suffix: string, filter: unknown, minzoom?: number): Layer => ({
     id: `${sourceId}-contour-labels-${suffix}`,
@@ -220,14 +235,15 @@ export function soekortLayers(
     ...(minzoom ? { minzoom } : {}),
     filter: ["all", ["==", ["get", "k"], "c"], inList(shown), filter],
     layout: {
+      ...placement,
       "text-field": ["to-string", ["get", "d"]],
       // Upright: the italic 1 reads as a 7 at print size.
       "text-font": FONT,
-      "text-size": size(1.75, 10.5),
+      "text-size": size(2.35, 13),
       "text-rotate": ["get", "a"],
       "text-rotation-alignment": "map",
       "text-pitch-alignment": "map",
-      "text-padding": 6 * mm,
+      "text-padding": 3 * mm,
       "symbol-sort-key": ["-", 0, ["to-number", ["in", ["get", "d"], ["literal", v.safety]]]],
     },
     paint: {
@@ -248,18 +264,19 @@ export function soekortLayers(
       source: sourceId,
       "source-layer": "depth_labels",
       minzoom: z(v.shoalMinZoom),
-      filter: ["all", ["==", ["get", "k"], "s"], ["<", ["get", "d"], lastBand]],
+      filter: ["==", ["get", "k"], "s"],
       layout: {
+        ...placement,
         "text-field": soundingText(),
         "text-font": FONT,
-        "text-size": size(1.6, 10),
+        "text-size": size(2.5, 14),
         "text-padding": 1.5 * mm,
         "symbol-sort-key": ["get", "d"],
       },
       paint: {
         "text-color": "#2b3f55",
-        "text-halo-color": "rgba(255,255,255,0.75)",
-        "text-halo-width": size(0.2, 0.8),
+        "text-halo-color": "rgba(255,255,255,0.95)",
+        "text-halo-width": size(0.35, 1.3),
         "text-opacity": opacity,
       },
     },
@@ -271,16 +288,17 @@ export function soekortLayers(
       minzoom: z(v.gridMinZoom),
       filter: ["==", ["get", "k"], "g"],
       layout: {
+        ...placement,
         "text-field": soundingText(),
         "text-font": FONT,
-        "text-size": size(1.45, 9),
+        "text-size": size(2.1, 12),
         "text-padding": 2.5 * mm,
         "symbol-sort-key": ["get", "d"],
       },
       paint: {
         "text-color": "#56697d",
-        "text-halo-color": "rgba(255,255,255,0.6)",
-        "text-halo-width": size(0.15, 0.6),
+        "text-halo-color": "rgba(255,255,255,0.9)",
+        "text-halo-width": size(0.3, 1.2),
         "text-opacity": opacity,
       },
     },
@@ -359,9 +377,9 @@ export function soekortAnchors(base: readonly { id: string; type: string }[]): S
 export function soekortLayersWithAnchors(
   sourceId: string,
   anchors: SoekortAnchors | null,
-  opts: Omit<SoekortLayerOptions, "bands"> = {}
+  opts: Omit<SoekortLayerOptions, "bands"> & { clipped?: boolean } = {}
 ): { layer: LayerSpecification; beforeId?: string }[] {
-  const { sea, lake, labels } = soekortLayers(sourceId, { ...opts, bands: anchors !== null });
+  const { sea, lake, labels } = soekortLayers(sourceId, { ...opts, bands: anchors !== null || (opts.clipped ?? SOEKORT_CLIPPED) });
   const before = (group: LayerSpecification[], id?: string) => group.map((layer) => ({ layer, beforeId: id }));
   return [...before(sea, anchors?.sea), ...before(lake, anchors?.lake), ...before(labels, anchors?.labels)];
 }

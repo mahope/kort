@@ -54,7 +54,8 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 - **Overlays:** contours (0.5 m to 10 m, with height labels), hillshade, cadastre,
   place names, our own depth layer *Søkort* (depth bands, contours and soundings
   for Danish waters and 80 lakes, in a classic style or a shallow-water style with a band and a numbered contour
-  for each metre down to 5 m for canoe, kayak and dinghy), seabed relief, sea marks (from about 1:50,000),
+  for each metre down to 5 m for canoe, kayak and dinghy), seabed relief, sea marks (local vector buoys and lights on Danish charts,
+  OpenSeaMap tiles otherwise),
   wrecks and historic lake charts (marked *not for navigation*).
 - **Scales** 1:5,000 to 1:500,000, or any custom scale from 1:1,000 to 1:1,000,000.
 - **Paper sizes** A5 to A2 in portrait or landscape, plus A1 and A0 as one sheet for a print shop.
@@ -142,10 +143,10 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN` | fallback in `src/lib/map/styles.ts` | Map tiles and WMS from Dataforsyningen. Get your own free token at [dataforsyningen.dk](https://dataforsyningen.dk/) if you deploy a copy |
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
+| `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort-v2.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`; v2 is clipped to coast and lakes, the legacy `soekort.pmtiles` stays online). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
 | `LANTMATERIET_API_KEY` | empty: OpenTopoMap | Server-only Swedish system account (`username:password`). Paid access, see below. |
 | `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
 | `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering pilot](scripts/okort/README.md), visible inside covered cells only |
-| `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key
@@ -243,13 +244,23 @@ src/
   `public/data/soekort/`. The PMTiles archives on `tiles.mahoje.dk` include
   the 5 m and 10 m contours, derived from the Danish elevation model, and the
   depth layer *Søkort*, derived from Danmarks Dybdemodel, EMODnet and the NOVANA
-  lake surveys (`scripts/soekort/ddm-pmtiles`). On the skærmkort the depth bands
-  and lines go under the land and the numbers under the place names; over
-  raster base maps only the contours and numbers are drawn, because the bands
-  reach 1 km past the model's coast. Old links to the depth layers it replaces
+  lake surveys (`scripts/soekort/ddm-pmtiles`). Version 2 clips the sea to OSM land
+  polygons and lakes to mapped water, so fills also work above raster maps
+  and on blank paper. Lavt vand is the default, with metre bands down to 5 m at zoom 9 and above.
+  Until the v2 URL is configured, uncut bands are hidden
+  except under vector land. Old links to the depth layers it replaces
   (`ov=dd`, `ov=hd`, `ov=sd`) open *Søkort*. It is the one sea layer that can be
-  saved offline: the service worker stores the whole file (about 65 MB) and
-  answers the map's range requests from it.
+  saved offline: the service worker stores the whole file (sized via HEAD) and
+  answers the map's range requests from it. Saved areas retain their archive URL
+  (v1 for older entries). After a version change, use *Opdater søkort* in the
+  offline panel to replace the shared archive without downloading base tiles again.
+  Saves, deletions, eviction checks and upgrades reload the stored list under a
+  shared Web Lock where supported. Areas store token-free archive keys and track
+  whether the download included the chart so upgrades can repair partial saves.
+  PDF sheets and overviews use their own zoom and visible sources for the depth
+  scale, with separate keys for EMODnet and Danish data on mixed sheets.
+  Credits and their links sit in the side margins. See the [phase 3 comparison](docs/research/2026-12-soekort-fase3.md)
+  for coverage gaps and examples on both topographic and blank bases.
   The optional [orienteering pilot](scripts/okort/README.md) uses
   `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS
   for both app origins. The layer picker retries unavailable coverage when

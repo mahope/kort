@@ -7,7 +7,7 @@ import type { ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecific
  *
  * Only type imports from maplibre-gl here: sources.ts (and so /kilder) imports this.
  */
-export type VectorOverlayKind = "soedybder" | "indsoekort" | "vrag";
+export type VectorOverlayKind = "soedybder" | "indsoekort" | "vrag" | "soemaerker";
 
 const SOEKORT_DATA_PATH = "/data/soekort";
 
@@ -156,6 +156,27 @@ export function vectorOverlayLayers(
   pxPerMm: number = SCREEN_PX_PER_MM
 ): LayerSpecification[] {
   switch (kind) {
+    case "soemaerker": {
+      const mm = pxPerMm;
+      const light: ExpressionSpecification = ["==", ["get", "mark"], "light"];
+      const minzoom = 10.5 + Math.log2(mm / SCREEN_PX_PER_MM);
+      return [
+        {
+          id: `${sourceId}-mark`, source: sourceId, type: "circle", minzoom,
+          paint: {
+            "circle-radius": ["case", light, 1.25 * mm, 0.8 * mm],
+            "circle-color": ["match", ["get", "mark"], "red", "#bb353b", "green", "#00724e",
+              "yellow", "#f1bc2c", "light", "#fff4b0", "#243749"],
+            "circle-stroke-color": ["case", light, "#823d77", "#ffffff"],
+            "circle-stroke-width": 0.3 * mm, "circle-opacity": opacity, "circle-stroke-opacity": opacity,
+          },
+        },
+        {
+          id: `${sourceId}-light`, source: sourceId, type: "circle", minzoom, filter: light,
+          paint: { "circle-radius": 0.46 * mm, "circle-color": "#823d77", "circle-opacity": opacity },
+        },
+      ];
+    }
     case "soedybder":
       return lakeDepthLayers(sourceId, opacity, pxPerMm);
     case "vrag":

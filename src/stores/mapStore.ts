@@ -28,12 +28,12 @@ const DEFAULT_OVERLAYS: OverlayState[] = [
   // The finer Danish model covers EMODnet.
   { id: "havdybder", enabled: false, opacity: 0.6 },
   { id: "dybdemodel", enabled: false, opacity: 0.75 },
-  { id: "soemaerker", enabled: false, opacity: 0.85 },
   { id: "kurverNorge", enabled: false, opacity: 1 },
   // Vector points and lines on top of every raster layer. Our own søkort
   // replaces dybdemodel, havdybder and soedybder (hidden in the menu); on the
   // skærmkort its bands and lines go into the base map, under the land.
   { id: "soekort", enabled: false, opacity: 1 },
+  { id: "soemaerker", enabled: false, opacity: 0.85 },
   { id: "soedybder", enabled: false, opacity: 1 },
   { id: "indsoekort", enabled: false, opacity: 1 },
   { id: "vrag", enabled: false, opacity: 1 },

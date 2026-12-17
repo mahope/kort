@@ -12,6 +12,7 @@ import {
   layerMinzoom,
   NORDIC_TOPO_SOURCES,
   OVERLAY_SOURCES,
+  overlaySource,
   printTilesFor,
   printSource,
   printZoomLimit,
@@ -28,6 +29,7 @@ import {
   DEFAULT_SOEKORT_VARIANT,
   SOEKORT_URL,
   soekortAnchors,
+  depthZoomOffset,
   soekortLayersWithAnchors,
   type SoekortVariant,
 } from "@/lib/map/soekortStyle";
@@ -138,7 +140,7 @@ interface RenderOptions {
   lantmaterietEnabled?: boolean;
   soekortVariant?: SoekortVariant;
   /** Called with the `src` values (ddm, emodnet, novana) the søkort tiles of this print hold, for the credits. */
-  onSoekortSources?: (sources: Set<string>) => void;
+  onSoekortSources?: (sources: Set<string>, screenZoom: number) => void;
 }
 
 /** Renders the map at target resolution and returns it as JPEG bytes. */
@@ -288,11 +290,13 @@ export async function renderMapToImage({
 
     // Add active overlays
     const soekortLayerIds: string[] = [];
+    const vectorSources: string[] = [];
     const activeOverlays = overlays.filter((o) => o.enabled);
     for (const overlay of activeOverlays) {
-      const sourceConfig = OVERLAY_SOURCES[overlay.id];
+      const sourceConfig = overlaySource(overlay.id, region ?? mapRegionForBounds(bounds), soekortOn);
       const sourceId = `${overlay.id}-overlay`;
       if (sourceConfig.vector) {
+        vectorSources.push(sourceId);
         map.addSource(sourceId, vectorOverlaySource(sourceConfig.vector));
         for (const layer of vectorOverlayLayers(sourceConfig.vector, sourceId, overlay.opacity, pxPerMm)) map.addLayer(layer);
         continue;
@@ -406,7 +410,6 @@ export async function renderMapToImage({
 
     // Wait for all tiles (including raster overlays) to load
     const tileMap = map;
-    const vectorSources = activeOverlays.filter((o) => OVERLAY_SOURCES[o.id].vector).map((o) => `${o.id}-overlay`);
     // A paced MapAnt sheet can exceed the normal minute even with no failures.
     const tileTimeout = selected && selected.paced ? 180000 : 60000;
     if (drawContours) vectorSources.push("is-contours");
@@ -431,7 +434,7 @@ export async function renderMapToImage({
     }
 
     if (onSoekortSources && soekortOn) {
-      onSoekortSources(soekortSourcesIn(map, soekortLayerIds));
+      onSoekortSources(soekortSourcesIn(map, soekortLayerIds), map.getZoom() - depthZoomOffset(pxPerMm));
     }
 
     // WebGL silently clamps oversized canvases; never deliver a downscaled map.

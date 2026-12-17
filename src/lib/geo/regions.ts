@@ -15,10 +15,16 @@ const COUNTRIES = Object.keys(COUNTRY_RINGS) as CountryCode[];
 
 // Rough bounding box per ring, so most rings are skipped without a full scan.
 type Ring = { pts: [number, number][]; w: number; e: number; s: number; n: number };
+// Natural Earth 1:50m omits Anholt, making the island appear closer to Sweden.
+// Simplified from the same OSM land mask as the depth tiles (December 2026).
+const ANHOLT: Ring["pts"] = [
+  [11.51, 56.717], [11.538, 56.726], [11.576, 56.724], [11.663, 56.737],
+  [11.617, 56.718], [11.585, 56.692], [11.573, 56.689], [11.538, 56.69],
+];
 const RINGS: Record<CountryCode, Ring[]> = Object.fromEntries(
   COUNTRIES.map((c) => [
     c,
-    COUNTRY_RINGS[c].map((pts) => ({
+    (c === "dk" ? [...COUNTRY_RINGS[c], ANHOLT] : COUNTRY_RINGS[c]).map((pts) => ({
       pts,
       w: Math.min(...pts.map((p) => p[0])),
       e: Math.max(...pts.map((p) => p[0])),

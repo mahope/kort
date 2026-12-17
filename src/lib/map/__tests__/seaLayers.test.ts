@@ -1,10 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { DDM_TERMS_PAGE_URL, DDM_TERMS_URL, NAVIGATION_WARNING, OVERLAY_LABELS, OVERLAY_SOURCES, REPLACED_BY_SOEKORT, SEA_OVERLAYS, kdsPrintCredit, layerMinzoom, sourceZoomLimit } from "../sources";
 import { offlineLayerIds } from "@/lib/offline/tiles";
 import { upstreamTileUrl } from "@/lib/tiles/upstream";
 import { deserializeState, serializeState } from "@/lib/url/urlState";
-import { thirdPartyCredits, drawThirdPartyCredits, overviewCreditsBox } from "@/lib/pdf/generator";
-import { overviewPlacement } from "@/lib/pdf/assembly";
+import { thirdPartyCredits, drawThirdPartyCredits } from "@/lib/pdf/generator";
 import { calculatePdfLayout } from "@/lib/pdf/layout";
 import { jsPDF } from "jspdf";
 import { useMapStore } from "@/stores/mapStore";
@@ -100,6 +99,30 @@ describe("PDF credits", () => {
   const initial = useMapStore.getState();
   afterEach(() => useMapStore.setState({ baseLayer: initial.baseLayer, overlays: initial.overlays }));
 
+  it("reserves the printed Kartverket column even without overlays", () => {
+    useMapStore.setState({ baseLayer: "dtk25", overlays: [] });
+    const pdf = new jsPDF();
+    const layout = calculatePdfLayout("A4", "portrait");
+    const text = vi.spyOn(pdf, "text");
+    expect(drawThirdPartyCredits(pdf, layout, {
+      region: "nordic", bounds: { west: 5.2, east: 5.4, south: 60.3, north: 60.5 },
+    })).toEqual({ left: 1, right: 4.3 });
+    expect(text.mock.calls[0][0]).toContain("Kartverket");
+  });
+
+  it("links only the printed Dybdemodel and /kilder spans on a shared line", () => {
+    useMapStore.setState({ baseLayer: "none", overlays: initial.overlays.map((o) => ({ ...o, enabled: o.id === "soekort" })) });
+    const pdf = new jsPDF();
+    const link = vi.spyOn(pdf, "link");
+    drawThirdPartyCredits(pdf, calculatePdfLayout("A4", "portrait"), undefined, new Set(["ddm"]));
+    expect(link.mock.calls).toHaveLength(2);
+    const [terms, sources] = link.mock.calls;
+    expect(terms[4].url).toBe(DDM_TERMS_PAGE_URL);
+    expect(sources[4].url).toMatch(/\/kilder$/);
+    expect(terms[0]).toBe(sources[0]);
+    expect(terms[1] + terms[3]).toBeLessThan(sources[1]);
+  });
+
   it("is empty for Klimadatastyrelsen-only maps", () => {
     expect(thirdPartyCredits()).toEqual({ credits: [], notForNavigation: false });
   });
@@ -113,7 +136,7 @@ describe("PDF credits", () => {
     expect(c[0]).toMatch(/beregnet/);
   });
 
-  it("credits OSM, Dybdemodellen, EMODnet and OpenSeaMap and says not for navigation", () => {
+  it("credits OSM, Dybdemodellen, EMODnet and vector marks and says not for navigation", () => {
     useMapStore.setState({
       baseLayer: "osm",
       overlays: initial.overlays.map((o) => ({ ...o, enabled: SEA_OVERLAYS.includes(o.id) && !REPLACED_BY_SOEKORT.includes(o.id) })),
@@ -123,7 +146,7 @@ describe("PDF credits", () => {
     expect(c.credits.join(" ")).toMatch(/OpenStreetMap/);
     expect(c.credits.join(" ")).toMatch(/EMODnet/);
     expect(c.credits.join(" ")).toMatch(/Danmarks Dybdemodel/);
-    expect(c.credits.join(" ")).toMatch(/OpenSeaMap/);
+    expect(c.credits.join(" ")).toMatch(/Bøjer og fyr/);
     // The søkort's file has a download date; the seabed relief is still the WMS.
     const ddm = c.credits.filter((x) => x.includes("Danmarks Dybdemodel"));
     expect(ddm).toHaveLength(2);
@@ -138,53 +161,28 @@ describe("PDF credits", () => {
     expect(thirdPartyCredits().credits.filter((x) => x.includes("Danmarks Dybdemodel"))).toHaveLength(1);
   });
 
-  it("puts the credits inside the map image, wrapped to fit A5, clear of the margins", () => {
+  it.each(["portrait", "landscape"] as const)("keeps even a crowded A5 %s credit outside the map", (orientation) => {
     useMapStore.setState({
       baseLayer: "osm",
       overlays: initial.overlays.map((o) => ({ ...o, enabled: SEA_OVERLAYS.includes(o.id) })),
     });
-    const layout = calculatePdfLayout("A5", "portrait", 150);
-    const pdf = new jsPDF({ unit: "mm", format: "a5" });
-    const texts: { t: string; x: number; y: number; w: number }[] = [];
-    const rects: number[][] = [];
-    const origText = pdf.text.bind(pdf);
-    pdf.text = ((t: string, x: number, y: number, o?: object) => {
-      texts.push({ t, x, y, w: pdf.getTextWidth(t) });
-      return origText(t, x, y, o);
+    const layout = calculatePdfLayout("A5", orientation, 150);
+    const pdf = new jsPDF({ unit: "mm", format: "a5", orientation });
+    const texts: string[] = [];
+    pdf.text = ((t: string, x: number, y: number, opts: { angle: number }) => {
+      expect(Math.abs(opts.angle)).toBe(90);
+      expect(Math.min(x, layout.pageWidthMm - x)).toBeLessThan(layout.marginMm);
+      expect(y).toBeGreaterThanOrEqual(layout.marginMm);
+      expect(pdf.getTextWidth(t)).toBeLessThanOrEqual(layout.mapHeightMm + 0.01);
+      texts.push(t);
+      return pdf;
     }) as typeof pdf.text;
-    const origRect = pdf.rect.bind(pdf);
-    pdf.rect = ((x: number, y: number, w: number, h: number, st?: string) => {
-      rects.push([x, y, w, h]);
-      return origRect(x, y, w, h, st);
-    }) as typeof pdf.rect;
-    const m = layout.marginMm;
-    drawThirdPartyCredits(pdf, m + 1.5, m + 1.5, Math.min(110, layout.mapWidthMm - 24));
-    expect(texts[0].t).toBe(NAVIGATION_WARNING);
-    expect(texts.map((t) => t.t).join(" ")).toMatch(/orientering og turplanlægning/);
-    expect(texts.map((t) => t.t).join(" ")).toMatch(/EMODnet/);
-    expect(texts.length).toBeGreaterThan(3); // the OSM/EMODnet/OpenSeaMap credits wrap on A5
-    const [bx, by, bw, bh] = rects[0];
-    expect(bx).toBeGreaterThan(m);
-    expect(by).toBeGreaterThan(m);
-    expect(bx + bw).toBeLessThan(m + layout.mapWidthMm - 20); // clear of the north arrow
-    expect(by + bh).toBeLessThan(m + layout.mapHeightMm);
-    for (const t of texts) {
-      expect(t.x + t.w).toBeLessThanOrEqual(bx + bw + 0.01);
-      expect(t.y).toBeLessThan(by + bh);
-    }
-  });
-
-  it("places the overview credits beside a narrow sheet strip instead of squeezing them", () => {
-    const layout = calculatePdfLayout("A5", "portrait", 150);
-    // 1 x 5 sheets on A5: a tall, narrow overview image.
-    const place = overviewPlacement(layout, 1000, 5000);
-    const box = overviewCreditsBox(layout.marginMm, place);
-    expect(box.width).toBeGreaterThanOrEqual(40);
-    expect(box.x + box.width).toBeLessThanOrEqual(place.x);
-    // A wide image keeps the box inside it.
-    const wide = overviewPlacement(calculatePdfLayout("A4", "portrait", 150), 3000, 3000);
-    const inside = overviewCreditsBox(10, wide);
-    expect(inside.x).toBeGreaterThan(wide.x);
-    expect(inside.x + inside.width).toBeLessThan(wide.x + wide.w);
+    drawThirdPartyCredits(pdf, layout);
+    const printed = texts.join(" ");
+    expect(printed).toContain(NAVIGATION_WARNING);
+    expect(printed).toContain("EMODnet");
+    expect(printed).toContain("23.11.2026");
+    expect(printed).toContain("/kilder");
+    expect(texts.length).toBeLessThanOrEqual(4);
   });
 });

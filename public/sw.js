@@ -454,20 +454,30 @@ async function savedTile(url) {
   return (await cache.match(legacy)) || cache.match(key);
 }
 
-// Saved files this worker has checked, by key: "ok" or "stale". A copy an older
-// worker saved is checked again (it may predate the archive check above), and
-// while the host answers, a copy of another file version (an archive rebuilt
-// on the same URL) is passed over for the network.
+// Share the in-flight validation and its Blob until the file is replaced,
+// removed or the worker stops. A cache miss must not hide a later download.
 const savedFileChecks = new Map();
 
 async function usableSavedFile(url) {
+  const key = offlineKey(url);
+  if (savedFileChecks.has(key)) return savedFileChecks.get(key);
+  const check = readSavedFile(url);
+  savedFileChecks.set(key, check);
+  let file;
+  try {
+    file = await check;
+    return file;
+  } finally {
+    if (!file && savedFileChecks.get(key) === check) savedFileChecks.delete(key);
+  }
+}
+
+async function readSavedFile(url) {
   const cache = await caches.open(OFFLINE_CACHE);
   const key = offlineKey(url);
   const response = await cache.match(key);
   if (!response) return null;
   const blob = await response.blob();
-  const known = savedFileChecks.get(key);
-  if (known) return known === "ok" ? { response, blob } : null;
   if (!(await isPmtiles(blob))) {
     // Unreadable as an archive: drop it, so the map reads the host's file.
     await cache.delete(key);
@@ -477,7 +487,7 @@ async function usableSavedFile(url) {
   try {
     head = await fetch(url, { method: "HEAD", mode: "cors" });
   } catch {
-    // Offline: the saved copy is all there is. Ask the host again next time.
+    // Offline: the saved copy is all there is.
     return { response, blob };
   }
   if (!head.ok) return { response, blob };
@@ -487,16 +497,22 @@ async function usableSavedFile(url) {
   const stale =
     Boolean(savedEtag && hostEtag && savedEtag !== hostEtag) ||
     (hostLength !== null && Number(hostLength) !== blob.size);
-  savedFileChecks.set(key, stale ? "stale" : "ok");
-  return stale ? null : { response, blob };
+  return { response, blob, stale };
 }
 
 // A saved whole file: answer "Range: bytes=a-b" with that slice (206), as the
-// file server does. Not saved (or stale or broken, see usableSavedFile):
-// straight to the network, range header and all.
+// file server does. Prefer the host for stale copies, with an offline fallback.
 async function offlineFileStrategy(request) {
   const saved = await usableSavedFile(request.url);
   if (!saved) return fetch(request);
+  if (saved.stale) {
+    try {
+      const fresh = await fetch(request);
+      if (fresh.ok) return fresh;
+    } catch {
+      // The network can disappear after HEAD succeeded.
+    }
+  }
   const { blob } = saved;
   const headers = new Headers({ "content-type": saved.response.headers.get("content-type") || "application/octet-stream" });
   const etag = saved.response.headers.get("etag");

@@ -3,7 +3,7 @@ import { topoCountryAt, type MapRegion } from "@/lib/geo/regions";
 import type { LngLatBounds } from "@/lib/geo/utmGrid";
 import { DATAFORSYNINGEN_TOKEN, MAP_STYLES, SKAERMKORT_AVAILABLE } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
-import { SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
+import { SOEKORT_CLIPPED, SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
 import { getBrand } from "@/config/brand";
 import { NORDIC_BOUNDS, DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
 
@@ -131,8 +131,6 @@ const DDM_CREDIT = `Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 5
  */
 export const SOEKORT_DDM_RETRIEVED = "23.11.2026";
 
-/** Size of the hosted soekort.pmtiles, for the offline estimate (64.584.452 bytes on 23 Nov 2026, with the 4 m level). */
-const SOEKORT_BYTES = 64_584_452;
 
 /** Hosts the service worker saves a whole PMTiles file from; the same list as OFFLINE_FILE_HOSTS in public/sw.js. */
 export const SOEKORT_OFFLINE_HOSTS = ["tiles.mahoje.dk"];
@@ -142,11 +140,11 @@ export const SOEKORT_OFFLINE_HOSTS = ["tiles.mahoje.dk"];
  * from its host, otherwise not offered offline (another NEXT_PUBLIC_SOEKORT_URL
  * host would only give the base map's tiles).
  */
-export function soekortOffline(url: string): { offlineFile: { url: string; bytes: number } } | { noOffline: true } {
-  return archiveOffline(url, SOEKORT_BYTES);
+export function soekortOffline(url: string) {
+  return archiveOffline(url);
 }
 
-export function archiveOffline(url: string, bytes: number) {
+export function archiveOffline(url: string, bytes?: number) {
   let saved = false;
   try {
     const u = new URL(url);
@@ -175,11 +173,14 @@ export const SOEKORT_CREDITS: Record<SoekortSrc, string> = {
  * rendered tiles), in a fixed order. Unknown (`undefined`): all of them.
  */
 export function soekortCredits(shown?: ReadonlySet<string>): string[] {
-  return SOEKORT_SRCS.filter((src) => !shown || shown.has(src)).map((src) => SOEKORT_CREDITS[src]);
+  const credits = SOEKORT_SRCS.filter((src) => !shown || shown.has(src)).map((src) => SOEKORT_CREDITS[src]);
+  if (SOEKORT_CLIPPED && credits.length) credits.push("Kyst og søer © OpenStreetMap-bidragydere (ODbL)");
+  return credits;
 }
 
 /** On the map: all three sources, the DDM download date, not for navigation and the DDM terms link. */
 const SOEKORT_ATTRIBUTION =
+  (SOEKORT_CLIPPED ? "Kyst og søer © OpenStreetMap-bidragydere (ODbL) &middot; " : "") +
   `Dybder: ${SOEKORT_DDM_TEXT} (<a href='${DDM_TERMS_URL}'>vilkår</a>). ${DDM_NOT_FOR_NAVIGATION}` +
   ` &middot; <a href='https://emodnet.ec.europa.eu/en/bathymetry'>EMODnet Bathymetry</a> (CC BY 4.0)` +
   ` &middot; Sødybder: <a href='https://arealdata.miljoeportal.dk/'>Danmarks Miljøportal</a> (NOVANA). Indeholder data, som benyttes i henhold til <a href='${NOVANA_TERMS_URL}'>vilkår for brug af danske offentlige data</a>`;
@@ -287,9 +288,9 @@ export interface RasterSourceConfig {
   soekort?: true;
   /**
    * One whole file the offline cache saves instead of tiles (a PMTiles archive
-   * the service worker answers range requests from), with its size in bytes.
+   * the service worker answers range requests from).
    */
-  offlineFile?: { url: string; bytes: number };
+  offlineFile?: { url: string; bytes?: number };
   /** [west, south, east, north]: MapLibre requests no tiles outside it. */
   bounds?: [number, number, number, number];
   /**
@@ -693,7 +694,14 @@ export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
   },
 };
 
-/** Overlays shown in the UI, in order, with their labels. */
+/** Keep the full OpenSeaMap overlay outside the Danish chart and when used alone. */
+export function overlaySource(id: OverlayId, region: MapRegion, chart: boolean): RasterSourceConfig {
+  const source = OVERLAY_SOURCES[id];
+  if (id !== "soemaerker" || region !== "dk" || !chart) return source;
+  const credit = "Bøjer og fyr: © OpenStreetMap-bidragydere (ODbL)";
+  return { ...source, vector: "soemaerker", tiles: [soekortDataUrl("soemaerker")], attribution: credit, credit };
+}
+
 export const OVERLAY_LABELS: Record<OverlayId, string> = {
   contours: "Højdekurver (0,5 m)",
   contours25: "Højdekurver (2,5 m, roligere)",
@@ -706,7 +714,7 @@ export const OVERLAY_LABELS: Record<OverlayId, string> = {
   dybdemodel: "Havdybder Danmark (Dybdemodel 50 m)",
   havbund: "Havbundens relief (Dybdemodel, skyggekort)",
   havdybder: "Havdybder Europa (EMODnet, grovere)",
-  soemaerker: "Sømærker (OpenSeaMap, fra ca. 1:50.000)",
+  soemaerker: "Sømærker (bøjer og fyr på danske søkort)",
   kurverNorge: "Højdekurver Norge (Kartverket)",
   soedybder: "Sødybder (dybdekurver i 80 søer, mest i Jylland)",
   indsoekort: "Historiske indsøkort (dybdekort over søer som bilag)",

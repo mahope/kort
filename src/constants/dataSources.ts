@@ -211,12 +211,12 @@ export const DATA_SOURCES: DataSource[] = [
     provider:
       "Beregnet af kort.mahoje.dk fra Danmarks Dybdemodel 50 m (Geodatastyrelsen), EMODnet Bathymetry og dybdekortene over danske søer (Miljøstyrelsen, NOVANA)",
     usedFor:
-      "Laget Søkort: dybdebånd, dybdekurver og dybdetal i danske farvande (Dybdemodellen), grovere uden for dem (EMODnet, til 59° N) og i 80 søer (NOVANA). To stile: klassisk søkort og lavt vand (bånd ved 1, 2, 3 og 5 m) til kano, kajak og jolle. Dybdebåndene vises kun på Skærmkort; over andre baggrundskort kun kurver og tal.",
-    delivery: `Én PMTiles-fil med vektorfliser (tiles.mahoje.dk/soekort.pmtiles), bygget af vores script scripts/soekort/ddm-pmtiles af Dybdemodellens GeoTIFF fra Geodatastyrelsens åbne download, hentet ${SOEKORT_DDM_RETRIEVED}. Filen må gemmes offline.`,
+      "Laget Søkort: dybdebånd, dybdekurver og dybdetal i danske farvande (Dybdemodellen), grovere uden for dem (EMODnet, til 59° N) og i 80 søer (NOVANA). To stile: klassisk søkort og lavt vand (bånd ved 1, 2, 3, 4 og 5 m) til kano, kajak og jolle. I version 2 er dybderne klippet til kysten og søerne med data fra © OpenStreetMap-bidragydere (ODbL).",
+    delivery: `Én PMTiles-fil med vektorfliser (tiles.mahoje.dk), bygget af vores script scripts/soekort/ddm-pmtiles af Dybdemodellens GeoTIFF fra Geodatastyrelsens åbne download, hentet ${SOEKORT_DDM_RETRIEVED}. Filen må gemmes offline.`,
     licence:
       "Geodatastyrelsens vilkår for DDM50 (maj 2024): gratis og i øvrigt ubegrænset brugsret, også kommercielt, men ikke til navigation; EMODnet CC BY 4.0; NOVANA efter vilkår for brug af danske offentlige data",
     licenceUrl: DDM_TERMS_URL,
-    credit: `"Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 50 m opløsning, hentet ${SOEKORT_DDM_RETRIEVED}. Model og data er ikke egnet til navigation" med link til vilkårene på kortet og her, og med adressen på Geodatastyrelsens side om Dybdemodellen på PDF'en. "EMODnet Bathymetry (CC BY 4.0)" og "Indeholder data, som benyttes i henhold til vilkår for brug af danske offentlige data" (NOVANA). PDF'en nævner kun de kilder, der er data fra inden for udskriften, og skriver "Må ikke bruges til navigation".`,
+    credit: `"Indeholder data fra Geodatastyrelsen, Danmarks Dybdemodel, 50 m opløsning, hentet ${SOEKORT_DDM_RETRIEVED}. Model og data er ikke egnet til navigation" med link til vilkårene på kortet og her, og med link fra PDF'ens margen til vilkårene. "EMODnet Bathymetry (CC BY 4.0)" og "Indeholder data, som benyttes i henhold til vilkår for brug af danske offentlige data" (NOVANA). PDF'en nævner kun de kilder, der er data fra inden for udskriften, og skriver "Må ikke bruges til navigation".`,
     layers: ["soekort"],
     notForNavigation: true,
     retrieved: "2026-11-23",
@@ -238,8 +238,8 @@ export const DATA_SOURCES: DataSource[] = [
     name: "OpenSeaMap sømærker",
     provider: "OpenSeaMap og OpenStreetMap-bidragydere",
     usedFor:
-      "Laget Sømærker: bøjer, fyr, båker og andre sømærker. Vises fra ca. 1:50.000, fordi OpenSeaMaps fliser længere ude samler havnenes sømærker i klumper.",
-    delivery: "Gennemsigtige PNG-fliser (tiles.openseamap.org). Gemmes aldrig offline, fordi værtens vilkår ikke dækker masse-download.",
+      "På danske søkort vises bøjer og fyr som prikker og ringe fra OpenStreetMap via Geofabrik. Uden søkort og uden for Danmark vises OpenSeaMaps fliser fra ca. 1:50.000.",
+    delivery: "Lokal GeoJSON på danske søkort. Ellers gennemsigtige PNG-fliser fra tiles.openseamap.org, som ikke gemmes offline.",
     licence: "Kortfliser CC BY-SA 2.0, data ODbL (OpenStreetMap)",
     licenceUrl: "https://www.openstreetmap.org/copyright",
     credit: "\"Sømærker: © OpenSeaMap, © OpenStreetMap-bidragydere\" på kortet og PDF'en.",

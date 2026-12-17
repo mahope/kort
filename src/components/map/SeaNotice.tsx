@@ -17,7 +17,7 @@ export function SeaNotice() {
       </a>
       ), grovere dybder fra EMODnet uden for danske farvande og dybdekurver i 80 søer fra Miljøportalen (mest i
       Jylland; ikke Furesø og de andre store sjællandske søer). Havbundens relief er fra Dybdemodellen, sømærker fra
-      OpenSeaMap, vrag fra EMODnet
+      OpenStreetMap og OpenSeaMap, vrag fra EMODnet
       og historiske indsøkort, som kommer med som ekstra sider i PDF&apos;en. Kortet er til orientering og
       turplanlægning. Advarslen står også på PDF&apos;en.{" "}
       <a href={SOURCES_PAGE_PATH} className="underline">

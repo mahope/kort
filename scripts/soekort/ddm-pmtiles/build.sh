@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build soekort.pmtiles (depth bands, contours, labels) from Danmarks Dybdemodel,
+# Build soekort-v2.pmtiles (depth bands, contours, labels) from Danmarks Dybdemodel,
 # EMODnet and NOVANA. See README.md in this folder.
 #
 #   build.sh [workdir] [--bbox x0 y0 x1 y1]   (bbox in EPSG:3034, for test runs)
@@ -8,7 +8,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
-W=${1:-$HOME/dev/soekort-ddm/work}
+W=${1:-$HOME/dev/soekort-out}
 shift || true
 mkdir -p "$W"
 docker build -q -t kort-ddm "$HERE" > /dev/null

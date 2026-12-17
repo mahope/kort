@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   DDM_TERMS_PAGE_URL,
@@ -14,9 +14,33 @@ import {
 } from "../sources";
 import { deserializeState, serializeState } from "@/lib/url/urlState";
 import { thirdPartyCredits } from "@/lib/pdf/generator";
-import { areaTilePlan, layerTileUrl, offlineLayerIds } from "@/lib/offline/tiles";
+import { archiveSize, areaTilePlan, layerTileUrl, offlineLayerIds } from "@/lib/offline/tiles";
 import { DATA_SOURCES } from "@/constants/dataSources";
 import { useMapStore } from "@/stores/mapStore";
+
+const archive = process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort-v2.pmtiles";
+const coast = archive.endsWith("/soekort-v2.pmtiles") ? ["Kyst og søer © OpenStreetMap-bidragydere (ODbL)"] : [];
+
+describe.each([
+  ["soekort.pmtiles", false],
+  ["soekort-v2.pmtiles", true],
+] as const)("archive %s", (file, clipped) => {
+  it("uses the configured file for offline saving, attribution and raster fills", async () => {
+    const url = "https://tiles.mahoje.dk/" + file;
+    vi.stubEnv("NEXT_PUBLIC_SOEKORT_URL", url);
+    vi.resetModules();
+    try {
+      const sources = await import("../sources");
+      const style = await import("../soekortStyle");
+      expect(sources.OVERLAY_SOURCES.soekort.offlineFile?.url).toBe(url);
+      expect(sources.soekortCredits(new Set(["ddm"])).join(" ").includes("Kyst og søer")).toBe(clipped);
+      expect(style.soekortLayersWithAnchors("d", null).some(({ layer }) => layer.type === "fill")).toBe(clipped);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+});
 
 describe("søkort layer", () => {
   it("credits Dybdemodellen with the download date, not the WMS, plus the terms and not for navigation", () => {
@@ -37,12 +61,12 @@ describe("søkort layer", () => {
   });
 
   it("prints only the credits of the sources in the frame", () => {
-    expect(soekortCredits(new Set(["ddm"]))).toEqual([SOEKORT_CREDITS.ddm]);
+    expect(soekortCredits(new Set(["ddm"]))).toEqual([SOEKORT_CREDITS.ddm, ...coast]);
     expect(soekortCredits(new Set(["novana"]))[0]).toMatch(/NOVANA.*vilkår for brug af danske offentlige data/);
-    expect(soekortCredits(new Set(["emodnet", "ddm"]))).toEqual([SOEKORT_CREDITS.ddm, SOEKORT_CREDITS.emodnet]);
+    expect(soekortCredits(new Set(["emodnet", "ddm"]))).toEqual([SOEKORT_CREDITS.ddm, SOEKORT_CREDITS.emodnet, ...coast]);
     expect(soekortCredits(new Set())).toEqual([]);
     // Unknown (nothing reported): all three.
-    expect(soekortCredits()).toHaveLength(3);
+    expect(soekortCredits()).toHaveLength(3 + coast.length);
   });
 
   it("lists the depth tiles on /kilder with the download date", () => {
@@ -63,7 +87,7 @@ describe("søkort in the PDF credit box", () => {
     useMapStore.setState({ overlays: only("soekort") });
     const c = thirdPartyCredits(undefined, new Set(["novana"]));
     expect(c.notForNavigation).toBe(true);
-    expect(c.credits).toEqual([SOEKORT_CREDITS.novana]);
+    expect(c.credits).toEqual([SOEKORT_CREDITS.novana, ...coast]);
   });
 
   it("still says not for navigation when the frame holds no depth data", () => {
@@ -97,14 +121,14 @@ describe("old links to the replaced depth layers", () => {
     expect(deserializeState("ov=sk-80,dd-75").overlays).toEqual([{ id: "soekort", opacity: 0.8 }]);
   });
 
-  it("round-trip the søkort and its shallow-water variant", () => {
+  it("round-trip the søkort and its classic variant", () => {
     const overlays = [{ id: "soekort" as const, opacity: 0.9 }];
-    const qs = serializeState({ overlays, soekortVariant: "lavvande" });
-    expect(qs).toContain("sv=lv");
-    expect(deserializeState(qs)).toMatchObject({ overlays, soekortVariant: "lavvande" });
+    const qs = serializeState({ overlays, soekortVariant: "klassisk" });
+    expect(qs).toContain("sv=kl");
+    expect(deserializeState(qs)).toMatchObject({ overlays, soekortVariant: "klassisk" });
     // The default and a variant without the layer stay out of the link.
-    expect(serializeState({ overlays, soekortVariant: "klassisk" })).not.toContain("sv=");
-    expect(serializeState({ overlays: [], soekortVariant: "lavvande" })).not.toContain("sv=");
+    expect(serializeState({ overlays, soekortVariant: "lavvande" })).not.toContain("sv=");
+    expect(serializeState({ overlays: [], soekortVariant: "klassisk" })).not.toContain("sv=");
     expect(deserializeState("sv=zz").soekortVariant).toBeUndefined();
   });
 
@@ -153,14 +177,33 @@ describe("saving the søkort offline", () => {
     expect(JSON.parse(sw!)).toEqual(SOEKORT_OFFLINE_HOSTS);
   });
 
+  it("reads the archive length from HEAD and handles a missing length", async () => {
+    const request = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { headers: { "content-length": "12345678" } }))
+      .mockResolvedValueOnce(new Response(null));
+    try {
+      expect(await archiveSize("https://tiles.mahoje.dk/soekort-v2.pmtiles")).toBe(12345678);
+      expect(request).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ method: "HEAD" }));
+      expect(await archiveSize("https://tiles.mahoje.dk/soekort-v2.pmtiles")).toBeNull();
+    } finally {
+      request.mockRestore();
+    }
+  });
+
+  it("counts the fixed pilot and measured chart once each", () => {
+    const plan = areaTilePlan(mols, ["okort", "soekort", "okort", "soekort"], 12345678);
+    expect(plan.bytes).toBe(106_010_220 + 12345678);
+    expect(plan.urls).toHaveLength(2);
+  });
+
   it("saves the one file instead of tiles, counted once with its size", () => {
     const ids = offlineLayerIds("dtk25", [{ id: "soekort", enabled: true }]);
     expect(ids).toEqual(["dtk25", "soekort"]);
-    const withFile = areaTilePlan(mols, ids);
+    const withFile = areaTilePlan(mols, [...ids, "soekort"], 12345678);
     const without = areaTilePlan(mols, ["dtk25"]);
-    expect(withFile.urls.filter((u) => u.endsWith(".pmtiles"))).toEqual(["https://tiles.mahoje.dk/soekort.pmtiles"]);
+    expect(withFile.urls.filter((u) => u.endsWith(".pmtiles"))).toEqual([archive]);
     expect(withFile.urls.length).toBe(without.urls.length + 1);
-    expect(withFile.bytes - without.bytes).toBe(64_584_452);
+    expect(withFile.bytes - without.bytes).toBe(12345678);
     expect(layerTileUrl("soekort", { z: 14, x: 8672, y: 5084 })).toBeNull();
   });
 
