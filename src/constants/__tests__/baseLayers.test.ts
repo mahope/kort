@@ -27,7 +27,7 @@ describe("base layer options per region", () => {
 });
 
 it("offers the pilot only with coverage in Denmark", () => {
-  expect(baseLayerOptions("dk", true).map(o => o.value)).toContain("okort");
-  expect(baseLayerOptions("dk", false).map(o => o.value)).not.toContain("okort");
-  expect(baseLayerOptions("nordic", true).map(o => o.value)).not.toContain("okort");
+  expect(baseLayerOptions("dk", undefined, true).map(o => o.value)).toContain("okort");
+  expect(baseLayerOptions("dk", undefined, false).map(o => o.value)).not.toContain("okort");
+  expect(baseLayerOptions("nordic", undefined, true).map(o => o.value)).not.toContain("okort");
 });

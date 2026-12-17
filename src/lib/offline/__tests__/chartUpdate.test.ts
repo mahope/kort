@@ -48,7 +48,7 @@ describe("shared chart upgrade", () => {
     vi.resetModules();
     const other = await import("../areas");
     const { useOfflineStore: otherStore } = await import("@/stores/offlineStore");
-    vi.stubGlobal("caches", { open: async () => ({ match: async () => new Response(new Uint8Array(42)) }) });
+    vi.stubGlobal("caches", { open: async () => ({ match: async () => new Response(new Uint8Array(42)), keys: async () => [] }) });
     vi.mocked(downloadTiles).mockResolvedValue(success);
     await updateSavedCharts();
     await other.saveOfflineArea({ bounds: area.bounds, layerIds: ["soekort"] }, async () => success);
@@ -58,8 +58,11 @@ describe("shared chart upgrade", () => {
     expect(otherStore.getState().areas).toEqual([
       expect.objectContaining({ soekortUrl: SOEKORT_URL, soekortStored: true }),
     ]);
-    expect(deleteTiles).toHaveBeenLastCalledWith([]);
-    expect(request.mock.calls.map(([key]) => key)).toEqual(Array(3).fill("offline-download"));
+    expect(deleteTiles).toHaveBeenLastCalledWith([], undefined);
+    // Deleting also takes the key-migration lock, always inside the area lock.
+    const keys = request.mock.calls.map(([key]) => key);
+    expect(keys.filter((k) => k === "offline-download")).toHaveLength(3);
+    expect(keys.slice(-2)).toEqual(["offline-download", "offline-area-keys"]);
   });
 
   it("records a chart failure separately from the saved base tiles", async () => {

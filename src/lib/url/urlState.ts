@@ -76,6 +76,7 @@ const BASE_LAYER_CODES: Record<string, BaseLayer> = {
   dtk: "dtk25",
   hh: "historisk_hoeje",
   hl: "historisk_lave",
+  ma: "mapant",
   ok: "okort",
 };
 

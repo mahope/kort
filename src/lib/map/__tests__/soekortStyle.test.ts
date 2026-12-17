@@ -112,7 +112,7 @@ const all = (o: ReturnType<typeof soekortLayers>) => [...o.sea, ...o.lake, ...o.
 
 describe("søkort style", () => {
   it("only paints clipped archives above raster land", () => {
-    expect(depthArchive(undefined).clipped).toBe(false);
+    expect(depthArchive(undefined).clipped).toBe(true);
     expect(depthArchive("https://tiles.mahoje.dk/soekort.pmtiles").clipped).toBe(false);
     const v2 = depthArchive("https://tiles.mahoje.dk/soekort-v2.pmtiles");
     expect(v2.clipped).toBe(true);

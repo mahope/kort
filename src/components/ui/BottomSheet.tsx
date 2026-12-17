@@ -2,7 +2,7 @@
 
 import { useRef, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useUiStore, type SheetPosition } from "@/stores/uiStore";
-import { SNAP_MAX_FRAC, SNAP_MIN_PX, sheetHeightPx } from "@/lib/ui/sheet";
+import { openSheetSpace, SNAP_MIN_PX, sheetHeightPx } from "@/lib/ui/sheet";
 
 interface BottomSheetProps {
   children: ReactNode;
@@ -45,9 +45,10 @@ export function BottomSheet({ children, footer }: BottomSheetProps) {
   const handleRef = useRef<HTMLButtonElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
 
+  const minimum = "max(var(--sheet-min), var(--sheet-touch-min, 0px))";
   const height = dragHeight !== null ? `${dragHeight}px` : position === "min"
-    ? "max(var(--sheet-min), var(--sheet-touch-min, 0px))"
-    : `var(--sheet-${position})`;
+    ? minimum
+    : `max(var(--sheet-${position}), calc(${minimum} + ${openSheetSpace(position)}px))`;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -113,7 +114,7 @@ export function BottomSheet({ children, footer }: BottomSheetProps) {
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     if (!dragging.current) return;
     didDrag.current = true;
-    const maxHeight = window.innerHeight * SNAP_MAX_FRAC;
+    const maxHeight = sheetHeightPx("max", window.innerHeight);
     const delta = startY.current - e.clientY;
     const next = Math.max(minDragHeight.current, Math.min(maxHeight, startHeight.current + delta));
     lastDragHeight.current = next;

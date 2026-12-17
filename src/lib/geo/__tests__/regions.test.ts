@@ -7,6 +7,7 @@ import {
   mapRegionAt,
   mapRegionForBounds,
   nordicSourcesInBounds,
+  topoCountryAt,
 } from "../regions";
 
 /** A small print frame (about 6 x 9 km) around a point. */
@@ -16,6 +17,12 @@ function around(lng: number, lat: number, dLng = 0.06, dLat = 0.04) {
 
 describe("countryAt", () => {
   it.each([
+    ["Nuuk", -51.72, 64.18, "gl"],
+    ["Tórshavn", -6.77, 62.01, "fo"],
+    ["Reykjavík", -21.94, 64.15, "is"],
+    ["Helsinki", 24.94, 60.17, "fi"],
+    ["Rovaniemi", 25.73, 66.5, "fi"],
+    ["North Atlantic", -12, 62, "fo"],
     ["København", 12.57, 55.68, "dk"],
     ["Rønne, Bornholm", 14.7, 55.1, "dk"],
     ["Skagen", 10.59, 57.72, "dk"],
@@ -96,4 +103,12 @@ describe("boundsTouchSweden", () => {
     expect(boundsTouchSweden(around(8.31, 61.64))).toBe(false);
     expect(boundsTouchSweden(around(10.4, 56.0))).toBe(false);
   });
+});
+
+it.each([
+  ["Mykines", -7.63417, 62.10489, "fo"],
+  ["Vestmannaeyjar", -20.27339, 63.44273, "is"],
+  ["North Atlantic", -12, 62, "sea"],
+] as const)("selects the topo source at %s", (_, lng, lat, country) => {
+  expect(topoCountryAt(lng, lat)).toBe(country);
 });

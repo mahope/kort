@@ -5,6 +5,7 @@ import { OKORT_URL, OKORT_CREDIT } from "@/lib/map/okort";
 
 import { useCallback, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
+import { getMaxParallelImageRequests, setMaxParallelImageRequests } from "maplibre-gl";
 import { preconnect } from "react-dom";
 import Map, {
   NavigationControl,
@@ -25,11 +26,14 @@ import {
   KDS_MAP_ATTRIBUTION,
   NORDIC_MAP_ATTRIBUTION,
   NORDIC_TOPO_SOURCES,
+  NATIONAL_TOPOS,
+  nationalSource,
   layerMinzoom,
   overlaySource,
   sourceZoomLimit,
   usesNordicTopo,
 } from "@/lib/map/sources";
+import { topoCountryAt } from "@/lib/geo/regions";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
@@ -79,12 +83,12 @@ export function MapContainer() {
   const setViewState = useMapStore((s) => s.setViewState);
   const style = useMapStore((s) => s.style);
   const flyToTarget = useMapStore((s) => s.flyToTarget);
-  const selected = useMapStore((s) => s.baseLayer);
+  const chosenBase = useMapStore((s) => s.baseLayer);
   const { available, loaded } = useOkort();
-  const baseLayer = selected === "okort" && !available ? "dtk25" : selected;
+  const baseLayer = chosenBase === "okort" && !available ? "dtk25" : chosenBase;
   useEffect(() => {
-    if (!flyToTarget && loaded && selected === "okort" && !available) useMapStore.getState().setBaseLayer("dtk25");
-  }, [flyToTarget, selected, loaded, available]);
+    if (!flyToTarget && loaded && chosenBase === "okort" && !available) useMapStore.getState().setBaseLayer("dtk25");
+  }, [flyToTarget, chosenBase, loaded, available]);
   if (baseLayer === "okort") ensurePmtilesProtocol();
   const overlays = useMapStore((s) => s.overlays);
   const chart = overlays.some((o) => o.id === "soekort" && o.enabled);
@@ -95,12 +99,31 @@ export function MapContainer() {
   const sheetPx = useUiStore((s) => s.sheetPx);
   const padding = useMemo(() => ({ top: 0, left: 0, right: 0, bottom: sheetPx }), [sheetPx]);
   const needsDrawing = useDrawStore((s) => s.activeMode !== null || s.features.length > 0);
-  // Outside Denmark: Kartverket over OpenTopoMap instead of the Danish maps.
+  // The chosen national map replaces the Danish base outside Denmark.
   const region = useMapRegion();
   const nordic = usesNordicTopo(baseLayer, region);
 
+  const nlsEnabled = useMapStore((s) => s.nlsEnabled);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/nls", { signal: controller.signal })
+      .then((r) => r.json())
+      .then((data) => useMapStore.setState({ nlsEnabled: data.enabled === true }))
+      .catch(() => {}); // OpenTopoMap remains available if the probe fails.
+    return () => controller.abort();
+  }, []);
+  const selected = nordic ? nationalSource(topoCountryAt(viewState.longitude, viewState.latitude), baseLayer, nlsEnabled) : undefined;
+  // Reserve browser connections for place searches. A queue at the proxy
+  // alone leaves every HTTP/1.1 socket occupied by waiting raster requests.
+  const paced = selected?.paced;
+  useEffect(() => {
+    if (!paced) return;
+    const previous = getMaxParallelImageRequests();
+    setMaxParallelImageRequests(Math.min(previous, 3));
+    return () => setMaxParallelImageRequests(previous);
+  }, [paced]);
   const mapStyle = getBaseMapStyle(baseLayer, style, nordic);
-  const rasterBase = RASTER_BASE_LAYERS[baseLayer];
+  const rasterBase = RASTER_BASE_LAYERS[baseLayer === "mapant" ? "dtk25" : baseLayer];
   // What the always-mounted base-raster source is created with. It is hidden
   // while the base map is not a raster, so these tiles are not requested then.
   const mountedRaster = rasterBase ?? RASTER_BASE_LAYERS.dtk25;
@@ -181,9 +204,8 @@ export function MapContainer() {
       canvasContextAttributes={{ preserveDrawingBuffer: true }}
       style={{ width: "100%", height: "100%" }}
     >
-      {/* Nordic topo (OpenTopoMap, Kartverket on top). Always mounted so its
-          layers stay under everything else; hidden in Denmark (no requests). */}
-      {NORDIC_TOPO_SOURCES.map(({ id, cfg }) => (
+      {/* Keep national sources under all overlays when switching countries. */}
+      {[...NORDIC_TOPO_SOURCES, ...NATIONAL_TOPOS].map(({ id, cfg }) => (
         <Source
           key={id}
           id={id}
@@ -194,7 +216,11 @@ export function MapContainer() {
           {...(cfg.bounds ? { bounds: cfg.bounds } : {})}
           attribution={cfg.attribution}
         >
-          <Layer id={`${id}-layer`} type="raster" layout={{ visibility: nordic ? "visible" : "none" }} />
+          <Layer
+            id={`${id}-layer`}
+            type="raster"
+            layout={{ visibility: nordic && (selected ? selected.id === id : NORDIC_TOPO_SOURCES.some((s) => s.id === id)) ? "visible" : "none" }}
+          />
         </Source>
       ))}
 

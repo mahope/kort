@@ -26,7 +26,7 @@ const JPEG = Buffer.from(
   "base64"
 );
 
-const server = spawn("npx", ["next", "start", "-p", String(PORT)], { stdio: "ignore" });
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { stdio: "ignore" });
 let browser;
 try {
   for (let i = 0; i < 60; i++) {
@@ -35,14 +35,15 @@ try {
     } catch {}
     await sleep(500);
   }
-  browser = await chromium.launch();
+  browser = await chromium.launch({ chromiumSandbox: true });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 
   let inFlight = 0;
   let maxInFlight = 0;
   let delayMs = 30;
   const requested = new Set();
-  await ctx.route("https://api.dataforsyningen.dk/**", async (route) => {
+  const isTile = (url) => url.startsWith(`${BASE}/api/tiles/`) || url.startsWith("https://api.dataforsyningen.dk/");
+  await ctx.route((url) => isTile(url.href), async (route) => {
     inFlight++;
     maxInFlight = Math.max(maxInFlight, inFlight);
     requested.add(route.request().url());
@@ -56,10 +57,12 @@ try {
   });
 
   const page = await ctx.newPage();
+  // The padded A4 frame crosses the southern DTK25 limit at 54.3° N.
+  const areaUrl = `${BASE}/?c=54.32,11.97,14&s=25000&f=A4&o=p`;
   await page.addInitScript(() => localStorage.setItem("advancedMode", "true"));
-  await page.goto(`${BASE}/?c=56.1,10.2,14&s=25000&f=A4&o=p`);
+  await page.goto(areaUrl);
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.goto(`${BASE}/?c=56.1,10.2,14&s=25000&f=A4&o=p`);
+  await page.goto(areaUrl);
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await page.waitForSelector("canvas", { timeout: 15000 });
 
@@ -109,11 +112,11 @@ try {
   await ctx.setOffline(true);
   const statuses = [];
   const onResponse = (r) => {
-    if (r.url().startsWith("https://api.dataforsyningen.dk/")) statuses.push(r.status());
+    if (isTile(r.url())) statuses.push(r.status());
   };
   page.on("response", onResponse);
   requested.clear();
-  await page.goto(`${BASE}/?c=56.1,10.2,14&s=25000&f=A4&o=p`);
+  await page.goto(areaUrl);
   await page.waitForSelector("canvas", { timeout: 15000 });
   await page.waitForTimeout(2500);
   const box = await page.locator("canvas").first().boundingBox();
@@ -130,8 +133,18 @@ try {
 
   // --- Delete.
   await page.getByRole("button", { name: "Offline", exact: true }).click(); // collapsed after reload
+  await page.evaluate(() => {
+    window.deleteBatches = [];
+    const post = ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage = function (message, ...args) {
+      if (message.type === "OFFLINE_DELETE") window.deleteBatches.push(message.urls.length);
+      return post.call(this, message, ...args);
+    };
+  });
   await page.getByRole("button", { name: "Slet" }).click();
   await page.waitForFunction(() => !document.querySelector('[aria-label="Gemte områder"]'));
+  const batches = await page.evaluate(() => window.deleteBatches);
+  check(batches.reduce((n, size) => n + size, 0) === planned, `delete sent only planned URLs: ${batches}`);
   check((await offlineCount()) === 0, "delete empties the offline cache");
 } finally {
   await browser?.close();

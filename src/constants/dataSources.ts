@@ -1,6 +1,6 @@
 import { OKORT_CREDIT, OKORT_NOTE } from "@/lib/map/okort";
 import type { BaseLayer, OverlayId } from "@/types/map";
-import { DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
+import { MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
 
 /**
  * Every outside data source the site uses, for the /kilder page. A test checks
@@ -38,6 +38,41 @@ const KDS_CREDIT =
   "\"© Klimadatastyrelsen, CC BY 4.0\" i kortets kreditering og \"Kortdata: Klimadatastyrelsen, CC BY 4.0\" i PDF'ens fod.";
 
 export const DATA_SOURCES: DataSource[] = [
+  {
+    id: "geonames", name: "Stednavne i Nordatlanten og Finland", provider: "GeoNames",
+    usedFor: "Søgning i Grønland, på Færøerne, i Island og Finland.",
+    delivery: "Lokalt søgeindeks fra GeoNames, hentet 16. december 2026.",
+    licence: "CC BY 4.0", licenceUrl: "https://www.geonames.org/export/", credit: "© GeoNames, CC BY 4.0",
+  },
+  {
+    id: "fi", name: "Finland (Maastokartta)", provider: "Maanmittauslaitos",
+    usedFor: "Finlands topografiske kort. Uden API-nøgle vises OpenTopoMap.",
+    delivery: "WMTS via vores server (WGS84 Pseudo-Mercator).", licence: "CC BY 4.0",
+    licenceUrl: "https://www.maanmittauslaitos.fi/en/opendata-licence-cc40", credit: "© Maanmittauslaitos (National Land Survey of Finland), Maastokartta, leveringsmåned og -år, CC BY 4.0",
+  },
+  {
+    id: "mapant", name: "Orienteringskort (MapAnt Finland)", provider: "MapAnt.fi og Maanmittauslaitos",
+    usedFor: "Automatisk tegnet orienteringskort med 2,5 m højdekurver. Vegetationen kan have ændret sig.",
+    delivery: "WMTS via vores server (EPSG:3857).", licence: "CC BY 4.0",
+    licenceUrl: "https://www.mapant.fi/about.php", credit: MAPANT_CREDIT, layers: ["mapant"],
+  },
+  {
+    id: "is", name: "Island (IS 50V)", provider: "Náttúrufræðistofnun Íslands",
+    usedFor: "Topografisk kort over Island med relief og højdekurver.",
+    delivery: "WMS (gis.lmi.is, LMI_Kort).", licence: "CC BY 4.0",
+    licenceUrl: "https://www.natt.is/is/midlun/opin-gogn", credit: ICELAND_CREDIT,
+  },
+  {
+    id: "fo", name: "Færøerne 1:20.000", provider: "Umhvørvisstovan",
+    usedFor: "Topografisk kort over Færøerne.", delivery: "ArcGIS MapServer (topo_20), PNG.",
+    licence: "Umhvørvisstovans vilkår for frie data", licenceUrl: FAROE_TERMS, credit: FAROE_CREDIT,
+  },
+  {
+    id: "gl", name: "Åbent land Grønland", provider: "Klimadatastyrelsen",
+    usedFor: "Topografisk kort over Grønland med højdekurver.",
+    delivery: "WMS via Dataforsyningen (gl_aabent_land).",
+    licence: KDS_CC_BY, licenceUrl: KDS_LICENCE_URL, credit: "© Klimadatastyrelsen, CC BY 4.0",
+  },
   {
     id: "skaermkort",
     name: "Skærmkortet (vector tiles)",
@@ -293,7 +328,7 @@ export const DATA_SOURCES: DataSource[] = [
     name: "OpenTopoMap",
     provider: "OpenTopoMap, OpenStreetMap-bidragydere, SRTM og Sonny (højdedata)",
     usedFor:
-      "Basiskortet i Sverige og under Kartverkets kort langs grænsen. Lantmäteriet har ikke et gratis detaljeret webkort (se README).",
+      "Basiskortet i Sverige, i Finland uden NLS-nøgle og under Kartverkets kort langs grænsen. Lantmäteriet har ikke et gratis detaljeret webkort (se README).",
     delivery:
       "PNG-fliser fra tile.opentopomap.org (til zoom 17). Gemmes aldrig offline, fordi værten beder om, at serveren ikke belastes med masse-download.",
     licence: "Kortfliser CC-BY-SA, data ODbL (OpenStreetMap)",

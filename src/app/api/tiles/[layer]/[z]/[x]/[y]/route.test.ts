@@ -192,3 +192,39 @@ describe("GET /api/tiles/[layer]/[z]/[x]/[y]", () => {
     expect((await call("contours25", MOLS.z, MOLS.x, `${MOLS.y}.png`, { ip: "198.51.100.8" })).status).toBe(200);
   });
 });
+
+it("keeps the Finnish key server side and uses WMTS row before column", async () => {
+  vi.stubEnv("NLS_API_KEY", "");
+  expect((await call("fi", "10", "580", "282.png")).status).toBe(503);
+  expect(fetchMock).not.toHaveBeenCalled();
+  vi.stubEnv("NLS_API_KEY", KEY);
+  fetchMock.mockResolvedValue(image());
+  const res = await call("fi", "10", "580", "282.png");
+  expect(res.status).toBe(200);
+  const url = new URL(fetchMock.mock.calls[0][0]);
+  expect(url.pathname).toContain("/maastokartta/default/WGS84_Pseudo-Mercator/10/282/580.png");
+  expect(url.searchParams.get("api-key")).toBe(KEY);
+  await expectNoKeyLeak(res);
+});
+
+it("limits concurrent Faroese requests and rejects MapAnt tiles outside Finland", async () => {
+  expect((await call("mapant", MOLS.z, MOLS.x, MOLS.y + ".png")).status).toBe(404);
+  let peak = 0;
+  let active = 0;
+  fetchMock.mockImplementation(async () => {
+    peak = Math.max(peak, ++active);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    active--;
+    return image();
+  });
+  const results = await Promise.all(Array.from({ length: 8 }, () => call("fo", "0", "0", "0.png")));
+  expect(results.every((r) => r.ok)).toBe(true);
+  expect(peak).toBe(3);
+});
+
+it("paces even fast MapAnt responses across screen and PDF requests", async () => {
+  const starts: number[] = [];
+  fetchMock.mockImplementation(() => { starts.push(Date.now()); return image(); });
+  await Promise.all([call("mapant", "10", "580", "282.png"), call("mapant", "10", "581", "282.png")]);
+  expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(250);
+});

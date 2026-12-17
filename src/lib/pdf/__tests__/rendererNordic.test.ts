@@ -119,3 +119,16 @@ describe("renderMapToImage in Norway and Sweden", () => {
     expect(ids()).toEqual(["base-dtk25"]);
   });
 });
+
+it.each([
+  ["gl", -51.72, 64.18, "dtk25", false],
+  ["fo", -6.77, 62.01, "dtk25", false],
+  ["is", -21.94, 64.15, "dtk25", false],
+  ["fi-open", 24.94, 60.17, "dtk25", false],
+  ["fi", 24.94, 60.17, "dtk25", true],
+  ["mapant", 24.94, 60.17, "mapant", true],
+] as const)("only requests %s for the PDF", async (id, west, south, baseLayer, nlsEnabled) => {
+  const bounds = { west, south, east: west + 0.01, north: south + 0.01 };
+  expect(await run({ bounds, baseLayer, nlsEnabled })).toHaveProperty("v");
+  expect(ids()).toEqual([`nordic-${id}`]);
+});

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMapStore } from "@/stores/mapStore";
 import { useUiStore } from "@/stores/uiStore";
-import { pointCoordinates } from "@/lib/geo/coordinates";
+import { useMapRegion } from "@/lib/hooks/useMapRegion";
+import { gridForRegion, pointCoordinates } from "@/lib/geo/coordinates";
 import { decimalYear, isWithinWmmValidity, wmmStatus, wmmStatusNote } from "@/lib/geo/declinationValidity";
 import { isFrameTooSmallToSee, usePrintFrameAreaShare } from "@/lib/map/printFrameVisibility";
 
@@ -42,7 +43,7 @@ function useSettledDeclination(lat: number, lng: number, enabled: boolean): stri
 export function CoordinateReadout() {
   const longitude = useMapStore((s) => s.viewState.longitude);
   const latitude = useMapStore((s) => s.viewState.latitude);
-  const gridSystem = useMapStore((s) => s.gridSystem);
+  const gridSystem = gridForRegion(useMapStore((s) => s.gridSystem), useMapRegion());
   const addToast = useUiStore((s) => s.addToast);
   const coordinates = pointCoordinates(latitude, longitude, gridSystem);
   const [opened, setOpened] = useState(false);

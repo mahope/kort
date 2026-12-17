@@ -14,7 +14,7 @@ const OPENSEAMAP = "https://tiles.openseamap.org";
 const KARTVERKET_CACHE = "https://cache.kartverket.no";
 const KARTVERKET_WMS = "https://wms.geonorge.no";
 const OPENTOPOMAP = "https://tile.opentopomap.org";
-const NORDIC = `${KARTVERKET_CACHE} ${KARTVERKET_WMS} ${OPENTOPOMAP}`;
+const NORDIC = `${KARTVERKET_CACHE} ${KARTVERKET_WMS} ${OPENTOPOMAP} https://gis.lmi.is`;
 // Norwegian place-name search (src/lib/api/norwegianPlaces.ts).
 const KARTVERKET_API = "https://api.kartverket.no";
 // Our own PMTiles, read with range requests: the 5/10 m contours (src/lib/map/contours.ts)
@@ -68,7 +68,7 @@ const nextConfig: NextConfig = {
   // The place-name index is read with fs at runtime; make sure it is copied
   // into the standalone output (and thus the Docker image).
   outputFileTracingIncludes: {
-    "/api/stednavne": ["./data/stednavne.tsv.gz"],
+    "/api/stednavne": ["./data/stednavne.tsv.gz", "./data/nordic.tsv.gz"],
   },
   images: {
     remotePatterns: [

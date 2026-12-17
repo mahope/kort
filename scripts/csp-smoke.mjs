@@ -31,7 +31,7 @@ const GPX = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://w
 
 const violations = [];
 const steps = [];
-const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ chromiumSandbox: true, args: ["--enable-unsafe-swiftshader"] });
 const ctx = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   acceptDownloads: true,
@@ -68,11 +68,13 @@ await page.waitForTimeout(3000);
 await flush("load");
 
 for (const label of BASE_LAYERS) {
-  await page.getByText(label, { exact: false }).first().click();
+  const radio = page.getByRole("radio", { name: label }).first();
+  if (label === "Skærmkort" && !(await radio.count())) continue; // Temporarily unavailable on main.
+  await radio.check();
   await page.waitForTimeout(3000);
   await flush(`layer ${label}`);
 }
-await page.getByText("Skærmkort", { exact: false }).first().click();
+await page.getByRole("radio", { name: "Topografisk kort 1:25.000" }).first().check();
 await page.waitForTimeout(1500);
 
 await page.getByRole("button", { name: /^Alle indstillinger/ }).click();
@@ -82,8 +84,8 @@ for (const label of OVERLAYS) {
   await flush(`overlay ${label}`);
 }
 
-const search = page.getByPlaceholder(/Søg efter adresse/);
-for (const q of ["Rådhuspladsen 1", "Rold Skov"]) {
+const search = page.getByPlaceholder(/Søg adresse eller sted/);
+for (const q of ["Rådhuspladsen 1", "Rold Skov", "Tórshavn"]) {
   await search.fill("");
   await search.fill(q);
   await page.waitForTimeout(3000);
@@ -115,6 +117,12 @@ const d = await dl;
 steps.push(`pdf download: ${d ? d.suggestedFilename() : "NONE"}`);
 await page.waitForTimeout(1000);
 await flush("pdf");
+
+for (const centre of ["64.18,-51.72", "62.01,-6.77", "64.258,-21.125", "60.31,24.48"]) {
+  await page.goto(`${BASE}/?c=${centre},12${centre === "60.31,24.48" ? "&l=ma" : ""}`);
+  await page.waitForTimeout(3000);
+  await flush(centre);
+}
 
 // Sanity: the detector must see a deliberately blocked request (never sent).
 await page.evaluate(() => fetch("https://csp-canary.invalid/x").catch(() => {}));

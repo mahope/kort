@@ -1,6 +1,6 @@
 import { useOfflineStore, type OfflineArea } from "@/stores/offlineStore";
-import { depthArchive, SOEKORT_URL } from "@/lib/map/soekortStyle";
-import { deleteTiles, downloadTiles, type DownloadResult } from "./download";
+import { LEGACY_SOEKORT_URL, SOEKORT_URL } from "@/lib/map/soekortStyle";
+import { deleteTiles, downloadTiles, type DownloadResult, type WorkerSend } from "./download";
 import { legacyOutsideTileUrls, migrateLegacyTileKeys } from "./legacyKeys";
 import { areaTileUrls, offlineCacheKey } from "./tiles";
 
@@ -33,7 +33,7 @@ function withAreaLock<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 export function savedChart(area: OfflineArea) {
-  return area.layerIds.includes("soekort") ? offlineCacheKey(area.soekortUrl ?? depthArchive().url) : undefined;
+  return area.layerIds.includes("soekort") ? offlineCacheKey(area.soekortUrl ?? LEGACY_SOEKORT_URL) : undefined;
 }
 
 function savedUrls(area: OfflineArea) {
@@ -41,13 +41,6 @@ function savedUrls(area: OfflineArea) {
   const chart = savedChart(area);
   if (chart) urls.push(chart);
   return urls;
-}
-
-/** Keep files shared by other areas, including older archive versions. */
-export function urlsOnlyIn(area: OfflineArea, others: OfflineArea[]): string[] {
-  const urls = (a: OfflineArea) => [...savedUrls(a), ...legacyOutsideTileUrls(a)];
-  const keep = new Set(others.flatMap(urls).map(offlineCacheKey));
-  return urls(area).filter((u) => !keep.has(offlineCacheKey(u)));
 }
 
 export function saveOfflineArea(
@@ -76,17 +69,6 @@ export function saveOfflineArea(
       addArea(area);
     }
     return result;
-  });
-}
-
-export function removeOfflineArea(id: string) {
-  return withAreaLock(async () => {
-    const { areas } = useOfflineStore.getState();
-    const area = areas.find((a) => a.id === id);
-    if (!area) return;
-    await deleteTiles(urlsOnlyIn(area, areas.filter((a) => a.id !== id)));
-    if (!navigator.locks) await refreshAreas();
-    useOfflineStore.getState().removeArea(id);
   });
 }
 
@@ -153,6 +135,14 @@ const KEYS_MIGRATED_FLAG = "offline-tile-keys";
 const KEYS_MIGRATED_VALUE = "tile-route";
 let migration: Promise<boolean> | null = null;
 
+// The promise covers this tab. Web Locks also serialize cache writes across tabs.
+// Take it after (inside) the area lock, never before, so the two cannot deadlock.
+function withKeysLock<T>(run: () => Promise<T>): Promise<T> {
+  return typeof navigator !== "undefined" && navigator.locks
+    ? navigator.locks.request("offline-area-keys", run)
+    : run();
+}
+
 /**
  * Moves areas saved before the tile route to the new keys, once per browser.
  * Resolves true once the saved tiles sit under the current keys, false if the
@@ -160,14 +150,14 @@ let migration: Promise<boolean> | null = null;
  * tries again. Until then the service worker falls back to the old keys.
  */
 export function ensureOfflineKeysMigrated(): Promise<boolean> {
-  migration ??= (async () => {
+  migration ??= withKeysLock(async () => {
     if (typeof caches === "undefined" || typeof localStorage === "undefined") return false;
     if (localStorage.getItem(KEYS_MIGRATED_FLAG) === KEYS_MIGRATED_VALUE) return true;
     const areas = useOfflineStore.getState().areas;
     if (areas.length > 0) await migrateLegacyTileKeys(areas, await caches.open(OFFLINE_CACHE_NAME));
     localStorage.setItem(KEYS_MIGRATED_FLAG, KEYS_MIGRATED_VALUE);
     return true;
-  })().catch(() => {
+  }).catch(() => {
     migration = null;
     return false;
   });
@@ -200,4 +190,57 @@ async function dropMissing(): Promise<string[]> {
   });
   if (removed.length) useOfflineStore.setState({ areas: remaining });
   return removed;
+}
+
+/**
+ * Urls used by other saved areas must survive when one area is removed,
+ * including older archive versions of the shared depth chart.
+ */
+export function urlsOnlyIn(
+  area: OfflineArea, others: OfflineArea[], legacyKeys?: ReadonlySet<string>, allLegacy = false
+): string[] {
+  // Also the old keys of tiles outside the current bounds, which no current url reaches.
+  const urls = (a: OfflineArea) => {
+    const current = savedUrls(a);
+    if (!legacyKeys?.size) return current;
+    return current.concat(legacyOutsideTileUrls(a, legacyKeys, allLegacy));
+  };
+  // savedUrls already yields cache keys for the chart, so plain urls compare.
+  const keep = new Set(others.flatMap(urls));
+  return urls(area).filter((u) => !keep.has(u));
+}
+
+export async function deleteOfflineArea(area: OfflineArea, send?: WorkerSend): Promise<void> {
+  const migrated = await ensureOfflineKeysMigrated();
+  await withAreaLock(() => withKeysLock(async () => {
+    const { areas, removeArea } = useOfflineStore.getState();
+    // The lock refreshed the store, so use the current copy of the area.
+    const current = areas.find((a) => a.id === area.id);
+    if (!current) return;
+    const others = areas.filter((a) => a.id !== area.id);
+    // Successful migration drops every outside key. Only an interrupted
+    // migration needs a cache listing, shared by the area and its neighbours.
+    const legacyKeys = migrated ? undefined : await savedKeys();
+    const urls = urlsOnlyIn(current, others, legacyKeys);
+    const deleted = await deleteTiles(urls, send);
+    if (!deleted && urls.length) {
+      const present = await savedKeys();
+      const candidates = migrated ? urls : urlsOnlyIn(current, others, present, true);
+      if (candidates.some((u) => present.has(offlineCacheKey(u)))) {
+        throw new Error("Der er stadig gemte fliser. Prøv igen.");
+      }
+    }
+    if (!navigator.locks) await refreshAreas();
+    removeArea(area.id);
+  }));
+}
+
+export function removeOfflineArea(id: string, send?: WorkerSend) {
+  const area = useOfflineStore.getState().areas.find((a) => a.id === id);
+  return area ? deleteOfflineArea(area, send) : Promise.resolve();
+}
+
+async function savedKeys(): Promise<Set<string>> {
+  const cache = await caches.open(OFFLINE_CACHE_NAME);
+  return new Set((await cache.keys()).map((r) => r.url));
 }

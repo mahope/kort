@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState, memo } from "react";
 import { Source, Layer, useMap } from "react-map-gl/maplibre";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { useMapStore } from "@/stores/mapStore";
-import { useMapRegion } from "@/lib/hooks/useMapRegion";
+import { useMapRegion, useNearestCountry } from "@/lib/hooks/useMapRegion";
 import { computeZonedGrid, computeDktmGrid, gridIntersections, type ZonedGridLine } from "@/lib/geo/zoneGrid";
-import { mgrsSquare, isDktmSystem, dktmZoneOf, type GridSystem } from "@/lib/geo/coordinates";
+import { gridForRegion, mgrsSquare, isDktmSystem, dktmZoneOf, type GridSystem } from "@/lib/geo/coordinates";
 import {
   dropOverlapping,
   formatSpacing,
@@ -67,9 +67,10 @@ function UtmGridImpl() {
   const showLabels = useMapStore((s) => s.showGridLabels);
   const labelFormat = useMapStore((s) => s.gridLabelFormat);
   const savedZoneMode = useMapStore((s) => s.utmZoneMode);
-  const system = useMapStore((s) => s.gridSystem);
+  const region = useMapRegion();
+  const system = gridForRegion(useMapStore((s) => s.gridSystem), region);
   // Outside Denmark the grid follows the GPS zones; "32 for all of Denmark" is Danish only.
-  const nordic = useMapRegion() === "nordic";
+  const nordic = region === "nordic";
   const dktmZone = isDktmSystem(system) ? dktmZoneOf(system) : null;
   const zoneMode = system === "mgrs" || nordic ? "std" : savedZoneMode;
   const [view, setView] = useState<ViewInfo | null>(null);
@@ -249,6 +250,7 @@ function GridBadge({
   requested: number | null;
   coarsened: boolean;
 }) {
+  const datum = useNearestCountry() === "gl" ? "WGS84" : "ETRS89";
   let note: string | null = null;
   if (!spacing) note = "Zoom ind for at se gitteret";
   else if (coarsened && requested) note = `Zoom ind for ${formatSpacing(requested)}`;
@@ -259,7 +261,7 @@ function GridBadge({
       data-testid="utm-grid-badge"
     >
       <div className="font-semibold">
-        {system === "mgrs" ? `MGRS ${square} · WGS84` : isDktmSystem(system) ? `DKTM${zone} · ETRS89` : `UTM ${zone}N · ETRS89`}{spacing ? ` · ${formatSpacing(spacing)}` : ""}
+        {system === "mgrs" ? `MGRS ${square} · WGS84` : isDktmSystem(system) ? `DKTM${zone} · ETRS89` : `UTM ${zone}N · ${datum}`}{spacing ? ` · ${formatSpacing(spacing)}` : ""}
       </div>
       {note && <div className="text-slate-600">{note}</div>}
     </div>

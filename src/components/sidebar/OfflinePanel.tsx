@@ -193,7 +193,7 @@ export function OfflinePanel() {
       {baseLayer !== "none" && !baseSaveable && (
         <p className="text-xs text-text-secondary" role="note">
           {nordic
-            ? "Kortene over Norge og Sverige (Kartverket, OpenTopoMap) må ikke hentes i bulk, så baggrundskortet gemmes ikke."
+            ? "Det topografiske kort uden for Danmark kan ikke gemmes offline."
             : baseLayer === "osm"
             ? "OpenStreetMap-fliser må ikke hentes i bulk, så baggrundskortet gemmes ikke."
             : baseLayer === "okort"

@@ -1,10 +1,11 @@
 import type { BaseLayer, MapStyle, OverlayId } from "@/types/map";
-import type { MapRegion } from "@/lib/geo/regions";
+import { topoCountryAt, type MapRegion } from "@/lib/geo/regions";
+import type { LngLatBounds } from "@/lib/geo/utmGrid";
 import { DATAFORSYNINGEN_TOKEN, MAP_STYLES, SKAERMKORT_AVAILABLE } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
 import { SOEKORT_CLIPPED, SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
 import { getBrand } from "@/config/brand";
-import { DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
+import { NORDIC_BOUNDS, DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
 
 /**
  * The Danish raster layers come through our own tile route (/api/tiles), which
@@ -472,6 +473,67 @@ export const NORDIC_TOPO_SOURCES: readonly { id: string; cfg: RasterSourceConfig
   { id: "nordic-opentopomap", cfg: OPENTOPOMAP_SOURCE },
   { id: "nordic-kartverket", cfg: KARTVERKET_TOPO_SOURCE },
 ];
+
+interface NationalTopo {
+  paced?: boolean;
+  id: string;
+  name: string;
+  cfg: RasterSourceConfig;
+}
+
+function nationalTopo(id: string, name: string, credit: string, maxzoom: number, attribution = credit): NationalTopo {
+  return {
+    id: `nordic-${id}`, name, paced: id === "fo" || id === "mapant" || id === "fi",
+    cfg: {
+      tiles: [`${TILE_ORIGIN}/api/tiles/${id}/{z}/{x}/{y}.png`],
+      bounds: NORDIC_BOUNDS[id], tileSize: 256, maxzoom, noOffline: true, attribution, credit,
+    },
+  };
+}
+
+const GREENLAND = nationalTopo("gl", "Klimadatastyrelsen", "© Klimadatastyrelsen, CC BY 4.0", 15);
+
+export const FAROE_TERMS = "https://www.foroyakort.fo/um-foeroyakort/terms-and-conditions-in-english";
+export const FAROE_CREDIT = "Data from the Faroese Environment Agency, Umhvørvisstovan: topo_20, webservice";
+const FAROES = nationalTopo("fo", "Umhvørvisstovan", FAROE_CREDIT, 15, `<a href='${FAROE_TERMS}'>${FAROE_CREDIT}</a>`);
+
+export const ICELAND_CREDIT = "© Náttúrufræðistofnun Íslands (IS 50V), CC BY 4.0";
+const ICELAND: NationalTopo = {
+  id: "nordic-is", name: "Náttúrufræðistofnun Íslands",
+  cfg: {
+    tiles: ["https://gis.lmi.is/mapcache/web-mercator/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap" +
+      "&SRS=EPSG:3857&WIDTH=256&HEIGHT=256&LAYERS=LMI_Kort&STYLES=&FORMAT=image/png&BBOX={bbox-epsg-3857}"],
+    bounds: [-25, 63, -13, 67.5], tileSize: 256, maxzoom: 15, noOffline: true,
+    attribution: ICELAND_CREDIT, credit: ICELAND_CREDIT,
+  },
+};
+
+export const MAPANT_CREDIT = "MapAnt.fi, National Land Survey of Finland (laserscanning og topografisk database, 2016), CC BY 4.0";
+export function nlsCredit(date: Date): string {
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return `© Maanmittauslaitos (National Land Survey of Finland), Maastokartta ${month}/${date.getUTCFullYear()}, CC BY 4.0`;
+}
+const MAPANT = nationalTopo("mapant", "MapAnt.fi / Maanmittauslaitos", MAPANT_CREDIT, 16,
+  "<a href='https://www.mapant.fi/about.php'>MapAnt.fi</a>, <a href='https://www.maanmittauslaitos.fi/en'>National Land Survey of Finland</a>, CC BY 4.0");
+const FINLAND = nationalTopo("fi", "Maanmittauslaitos", nlsCredit(new Date()), 18);
+const FINLAND_FALLBACK: NationalTopo = {
+  id: "nordic-fi-open", name: "OpenTopoMap/OpenStreetMap", cfg: OPENTOPOMAP_SOURCE,
+};
+
+export const NATIONAL_TOPOS = [GREENLAND, FAROES, ICELAND, MAPANT, FINLAND, FINLAND_FALLBACK];
+
+export function nationalSource(country: ReturnType<typeof topoCountryAt>, baseLayer: BaseLayer, nlsEnabled = false): NationalTopo | undefined {
+  if (country === "fi") return baseLayer === "mapant" ? MAPANT : nlsEnabled ? FINLAND : FINLAND_FALLBACK;
+  if (country === "fo") return FAROES;
+  if (country === "is") return ICELAND;
+  if (country === "gl") return GREENLAND;
+}
+
+export function printSource(baseLayer: BaseLayer, where: { nlsEnabled?: boolean; country?: ReturnType<typeof topoCountryAt>; bounds: LngLatBounds }) {
+  const { west, east, north, south } = where.bounds;
+  const country = where.country ?? topoCountryAt((west + east) / 2, (north + south) / 2);
+  return nationalSource(country, baseLayer, where.nlsEnabled);
+}
 
 export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
   contours: {

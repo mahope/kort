@@ -40,6 +40,7 @@ const DEFAULT_OVERLAYS: OverlayState[] = [
 ];
 
 interface MapStore {
+  nlsEnabled: boolean;
   viewState: MapViewState;
   style: MapStyle;
   baseLayer: BaseLayer;
@@ -79,6 +80,7 @@ export const useMapStore = create<MapStore>()(persist((set) => ({
     pitch: 0,
   },
   style: DEFAULT_STYLE,
+  nlsEnabled: false,
   baseLayer: "dtk25",
   overlays: DEFAULT_OVERLAYS,
   soekortVariant: DEFAULT_SOEKORT_VARIANT,

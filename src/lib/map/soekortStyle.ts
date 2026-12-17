@@ -27,6 +27,8 @@ const FONT = ["Open Sans Regular"];
 // can still point at the legacy soekort.pmtiles; unknown archives keep the legacy land mask.
 const DEFAULT_URL = "https://tiles.mahoje.dk/soekort-v2.pmtiles";
 const CLIPPED_ARCHIVE = "/soekort-v2.pmtiles";
+/** The archive offline areas saved before soekortUrl was recorded hold. */
+export const LEGACY_SOEKORT_URL = "https://tiles.mahoje.dk/soekort.pmtiles";
 
 export function depthArchive(configured?: string) {
   const url = configured || DEFAULT_URL;

@@ -192,6 +192,9 @@ describe("deserializeState validation of numeric params", () => {
   };
   const none = { lat: undefined, lng: undefined, zoom: undefined };
 
+  it.each([[64.18, -51.72], [83.5, -31], [62, -6.77], [64.15, -21.94], [66.5, 25.73]])("accepts Nordic centres %s,%s", (lat, lng) => {
+    expect(view(`c=${lat},${lng},13`)).toEqual({ lat, lng, zoom: 13 });
+  });
   it("accepts a valid view", () => {
     expect(view("c=56,10,13")).toEqual({ lat: 56, lng: 10, zoom: 13 });
   });

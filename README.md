@@ -1,6 +1,6 @@
-# Kort: print-ready topographic maps of Denmark
+# Kort: print-ready topographic maps of Denmark and the Nordic region
 
-Free, print-ready topographic maps of Denmark as PDF. Pick a scale, paper size
+Free, print-ready topographic maps of Denmark and the Nordic region as PDF. Pick a scale, paper size
 and grid, and download. No login, no cookies.
 
 **Live:** [kort.mahoje.dk](https://kort.mahoje.dk) · also runs as
@@ -68,10 +68,20 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
 - **Magnetic declination** (WMM2025) on screen and as a diagram in the PDF.
 - **Norway and Sweden:** the map switches to Kartverket and OpenTopoMap when you
   pan across the border.
+- **North Atlantic and Finland:** the centre selects Greenland's Åbent land,
+  Faroese topo_20, Iceland's LMI_Kort or Finland's Maastokartta. Finland uses
+  OpenTopoMap without a key. MapAnt Finland is offered only where the centre selects Finland.
+  Panning offshore switches both the map and print summary to standard topography.
 - **Import and draw:** GPX, GeoJSON and KML files; draw routes and measure distances.
-- **Search** addresses and place names (Danish and Norwegian).
+- **Search** Danish addresses and Nordic place names (except Sweden).
+  If the bundled Nordic index fails to load, Danish results remain available
+  and the partial response is never cached.
 - **Share** a map view as a URL; bookmarks and print history in the browser.
 - **PWA:** installable, works offline with cached tiles, and can save an area for offline use.
+  After the first online map visit and worker installation, `/om` and `/topografisk-kort-print` also open offline without a prior visit.
+  Updates keep the previous offline page until its replacement assets are cached.
+  Deletion waits for cache key migration and keeps the entry if the worker removes nothing and exclusive tiles remain.
+  If migration stops, deletion checks only legacy keys listed in the cache.
 - **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on the two production domains.
 - Light and dark theme, desktop sidebar and mobile bottom sheet.
 
@@ -109,11 +119,15 @@ npx vitest run      # unit tests
 npm run build       # production build
 ```
 
+Check on-demand loading of jsPDF, Terra Draw and the map bundle against a local
+production server with `BASE=http://localhost:3000 PLAYWRIGHT_DIR=/path/to/node_modules node tests/e2e/bundle.mjs`.
+
 Unused code is checked with `npx knip@6.44.1`; `knip.json` lists the known
 false positives.
 
 On touch devices, the map and About page use 44 px targets and the map's
-text-entry fields use at least 16 px type. See the
+text-entry fields use at least 16 px type. The open sheet reserves space for the
+PDF button, bottom safe area and scrollable controls in landscape. See the
 [touch audit](docs/screenshots/issue-23/NOTES.md) for the Playwright checks
 and screenshots for both brands.
 
@@ -130,11 +144,21 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
 | `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort-v2.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`; v2 is clipped to coast and lakes, the legacy `soekort.pmtiles` stays online). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
+| `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
 | `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering pilot](scripts/okort/README.md), visible inside covered cells only |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key
 must be called through a server-side route.
+
+### Finnish maps
+
+Register in [NLS My Account (OmaTili)](https://omatili.maanmittauslaitos.fi/),
+create an API key for open interfaces and add it as `NLS_API_KEY` in the
+Dokploy application's runtime environment. Save and redeploy each brand.
+Never use a build argument or a `NEXT_PUBLIC_` variable. Check that `/api/nls`
+returns `{"enabled":true}` and that Helsinki loads PNGs from `/api/tiles/fi/`.
+MapAnt needs no key. See [Nordic sources and print limits](docs/nordic.md).
 
 ## Deploy
 
@@ -188,7 +212,8 @@ src/
   with grid, scale bar, north arrow, declination diagram and credits. The scale
   bar and print calibration line have matching white boxes for legibility.
   On sheets with a neighbour below, both boxes sit above the overlap strip.
-  Nothing is rendered on the server.
+  PDF export requires internet even for saved areas. An offline click explains
+  this before downloading the PDF code. Nothing is rendered on the server.
 - **Search:** addresses come from Adressevælger. Place names are searched in our
   own `/api/stednavne` over a snapshot of Danske Stednavne
   (`data/stednavne.tsv.gz`), because DAWA closed in October 2026 and no live

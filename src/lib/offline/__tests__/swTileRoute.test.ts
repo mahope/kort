@@ -24,7 +24,7 @@ function keyOf(req: string | Request): string {
 
 type MatchHook = (key: string, store: Map<string, Response>) => void;
 
-function fakeCaches(opts: { full?: boolean; beforeMatch?: MatchHook } = {}) {
+function fakeCaches(opts: { full?: boolean; beforeMatch?: MatchHook; add?: (path: string) => Promise<void> } = {}) {
   const stores = new Map<string, Map<string, Response>>();
   const open = async (name: string) => {
     if (!stores.has(name)) stores.set(name, new Map());
@@ -40,7 +40,7 @@ function fakeCaches(opts: { full?: boolean; beforeMatch?: MatchHook } = {}) {
       },
       delete: async (req: string | Request) => m.delete(keyOf(req)),
       keys: async () => [...m.keys()].map((u) => new Request(u)),
-      add: async () => {},
+      add: opts.add ?? (async () => {}),
     };
   };
   return {
@@ -62,7 +62,7 @@ function fakeCaches(opts: { full?: boolean; beforeMatch?: MatchHook } = {}) {
 
 function loadWorker(
   network: { online: boolean },
-  opts: { full?: boolean; origin?: string; beforeMatch?: MatchHook; respond?: (url: string) => Response | undefined } = {}
+  opts: { full?: boolean; origin?: string; add?: (path: string) => Promise<void>; beforeMatch?: MatchHook; respond?: (url: string) => Response | undefined } = {}
 ) {
   const handlers: Record<string, Handler> = {};
   const caches = fakeCaches(opts);
@@ -81,11 +81,13 @@ function loadWorker(
   const src = readFileSync("public/sw.js", "utf8");
   new Function("self", "caches", "fetch", "navigator", src)(self, caches.api, fetchFn, { onLine: network.online });
 
-  async function request(url: string, headers?: Record<string, string>): Promise<Response | undefined> {
+  async function request(url: string, headers?: Record<string, string>, navigate = false): Promise<Response | undefined> {
     let responded: Promise<Response> | undefined;
     const pending: Promise<unknown>[] = [];
+    const req = new Request(url, { headers });
+    if (navigate) Object.defineProperty(req, "mode", { value: "navigate" });
     handlers.fetch({
-      request: new Request(url, { headers }),
+      request: req,
       respondWith: (p: Promise<Response>) => (responded = p),
       waitUntil: (p: Promise<unknown>) => pending.push(p),
     });
@@ -110,9 +112,38 @@ function loadWorker(
 }
 
 describe("service worker and the tile route", () => {
+  it.each(["stednavne?q=Thingvellir", ...["gl", "fo", "fi", "mapant"].map((id) => `tiles/${id}/12/1970/1140.png`)])(
+    "leaves cancellation and prioritization of %s to the browser",
+    async (path) => {
+      const { request } = loadWorker({ online: true });
+      expect(await request(`${ORIGIN}/api/${path}`)).toBeUndefined();
+    }
+  );
+
   const network = { online: true };
   beforeEach(() => {
     network.online = true;
+  });
+
+  it.each(["/", "/om"])("keeps the previous offline page if a script fails on %s", async (path) => {
+    let fail = true;
+    const script = "/_next/static/new.js";
+    const html = `<script src="${script}"></script>`;
+    const sw = loadWorker(network, {
+      respond: (url) => new Response(new URL(url, ORIGIN).pathname === "/om" ? html : "/_next/static/map.js"),
+      add: async (url) => {
+        if (fail && url === script) throw new Error("chunk unavailable");
+      },
+    });
+    const cache = await sw.caches.api.open("topoprint-v3");
+    await cache.put("/om", new Response("old"));
+    await cache.put("/_next/static/old.js", new Response("old script"));
+    await sw.request(ORIGIN + path, undefined, true);
+    expect(await (await cache.match("/om"))?.text()).toBe("old");
+    expect(await cache.match("/_next/static/old.js")).toBeDefined();
+    fail = false;
+    await sw.request(ORIGIN + path, undefined, true);
+    expect(await (await cache.match("/om"))?.text()).toBe(html);
   });
 
   it("caches a route tile seen on screen and serves it offline", async () => {
@@ -208,7 +239,9 @@ describe("service worker and the tile route", () => {
     // Across 54.3° N south of Gedser: the move stopped (storage full) before
     // dropping these, and they have no current url to reach them by.
     const a = { bounds: { north: 54.32, south: 54.28, east: 11.98, west: 11.95 }, layerIds: ["dtk25"] };
-    const outside = legacyOutsideTileUrls(a);
+    const saved = areaTiles(a.bounds).map((tile) =>
+      offlineCacheKey(expandTileUrl(LEGACY_TILE_TEMPLATES.dtk25, tile)));
+    const outside = legacyOutsideTileUrls(a, new Set(saved));
     expect(outside.length).toBeGreaterThan(0);
     const sw = loadWorker(network);
     const offline = await sw.caches.api.open(OFFLINE_CACHE_NAME);
