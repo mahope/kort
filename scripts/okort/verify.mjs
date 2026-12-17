@@ -1,9 +1,9 @@
-import { open, readdir, readFile } from "node:fs/promises";
+import { open, opendir, readFile } from "node:fs/promises";
 import { PMTiles, tileIdToZxy, TileType } from "pmtiles";
 import assert from "node:assert/strict";
 import { cells, root } from "./grid.mjs";
 
-const path = root + "/okort-pilot.pmtiles";
+const path = root + "/" + (process.env.ARCHIVE || "okort-pilot.pmtiles");
 const handle = await open(path);
 try {
   const archive = new PMTiles({
@@ -18,13 +18,25 @@ try {
   assert.equal(header.tileType, TileType.Png);
   assert.equal(header.maxZoom, 17);
   assert.deepEqual((await archive.getMetadata()).cells, cells);
-  const names = (await readdir(root + "/xyz")).filter(name => name.endsWith(".png"));
-  assert.equal(names.length, header.numAddressedTiles);
-  for (const name of names) {
-    const tile = await archive.getZxy(...tileIdToZxy(Number.parseInt(name, 10)));
-    assert.ok(tile && Buffer.from(tile.data).equals(await readFile(root + "/xyz/" + name)), name);
+  let count = 0;
+  async function check(folder, name, shard) {
+    const id = Number.parseInt(name, 10);
+    assert.equal(name, id + ".png");
+    if (shard !== undefined) assert.equal(String(Math.floor(id / 4096)), shard);
+    const tile = await archive.getZxy(...tileIdToZxy(id));
+    assert.ok(tile && Buffer.from(tile.data).equals(await readFile(folder + "/" + name)), name);
+    count++;
   }
-  console.log("Verified", names.length, "tiles and", cells.length, "cells");
+  const xyz = root + "/xyz";
+  for await (const entry of await opendir(xyz)) {
+    if (entry.isDirectory()) {
+      const folder = xyz + "/" + entry.name;
+      for await (const item of await opendir(folder))
+        if (item.name.endsWith(".png")) await check(folder, item.name, entry.name);
+    } else if (entry.name.endsWith(".png")) await check(xyz, entry.name);
+  }
+  assert.equal(count, header.numAddressedTiles);
+  console.log("Verified", count, "tiles and", cells.length, "cells");
 } finally {
   await handle.close();
 }
