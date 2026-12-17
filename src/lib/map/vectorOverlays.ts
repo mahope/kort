@@ -1,5 +1,5 @@
 import type { ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecification } from "maplibre-gl";
-import { SEAMARK_ICON_PREFIX, seamarkIconId } from "./seamarkIcons";
+import { SEAMARK_BASE_GAP, SEAMARK_ICON_PREFIX, seamarkIconId } from "./seamarkIcons";
 
 /**
  * Lake depths, historical lake charts and wrecks: small GeoJSON snapshots in
@@ -164,7 +164,9 @@ export function vectorOverlayLayers(
       const zoff = Math.log2(scale);
       const size: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10.5 + zoff, 0.65 * scale, 13 + zoff, 1.35 * scale];
       const minzoom = 10.5 + zoff;
-      const icon = { "icon-anchor": "bottom", "icon-size": size, "icon-allow-overlap": true } as const;
+      // The offset puts the small position circle, not the image edge, on the point.
+      const offset: [number, number] = [0, SEAMARK_BASE_GAP];
+      const icon = { "icon-anchor": "bottom", "icon-offset": offset, "icon-size": size, "icon-allow-overlap": true } as const;
       return [
         {
           id: `${sourceId}-flare`, source: sourceId, type: "symbol", minzoom,

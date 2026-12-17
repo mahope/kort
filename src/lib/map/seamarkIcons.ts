@@ -6,16 +6,18 @@ import type { Map as MaplibreMap } from "maplibre-gl";
  * pillars with two-cone topmarks for the cardinal marks, and so on. Fixed
  * beacons (stakes and withies) are a thin pole with the same topmark.
  *
- * MapLibre asks for an image the first time a layer needs it
- * (`styleimagemissing`), so the screen map and the PDF map draw only the
- * symbols in view. Images are drawn at RATIO times their CSS size, which keeps
- * them sharp when the PDF scales them up for 300 dpi.
+ * MapLibre asks for an image the first time a tile needs it (the missing-image
+ * resolver), so the screen map and the PDF map draw only the symbols they use.
+ * Images are drawn at RATIO times their CSS size, which keeps them sharp when
+ * the PDF scales them up for 300 dpi.
  */
 
 export const SEAMARK_ICON_PREFIX = "sm-";
 /** Symbol box in CSS pixels at screen size; the position is the bottom centre. */
 const SEAMARK_ICON_SIZE = { width: 16, height: 22 };
 const RATIO = 4;
+/** CSS px between the charted position (the small circle) and the bottom of the image. */
+export const SEAMARK_BASE_GAP = 1.5;
 
 const SEAMARK_MARKS = [
   "port", "starboard", "north", "east", "south", "west", "danger", "safe", "special", "other", "light",
@@ -123,13 +125,18 @@ function topmark(ctx: Ctx, mark: SeamarkMark, x: number, y: number) {
       return;
     case "special":
       ctx.save();
-      ctx.strokeStyle = YELLOW;
-      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(x - 2.5, y + 0.5);
       ctx.lineTo(x + 2.5, y + 5.5);
       ctx.moveTo(x + 2.5, y + 0.5);
       ctx.lineTo(x - 2.5, y + 5.5);
+      // A dark edge under the yellow, so the cross reads on a pale sea and on paper.
+      ctx.lineCap = "round";
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.strokeStyle = YELLOW;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
       return;
@@ -234,7 +241,7 @@ function drawSeamarkIcon(id: string): { width: number; height: number; data: Uin
   ctx.lineJoin = "round";
   ctx.strokeStyle = OUTLINE;
   const x = width / 2;
-  const base = height - 1.5;
+  const base = height - SEAMARK_BASE_GAP;
   const { mark, beacon } = parsed;
   if (mark === "flare") {
     flare(ctx, x, base, 11);
@@ -251,30 +258,16 @@ function drawSeamarkIcon(id: string): { width: number; height: number; data: Uin
   return { width: canvas.width, height: canvas.height, data: image.data };
 }
 
-/** Every icon id the seamark layers can ask for. */
-function allSeamarkIconIds(): string[] {
-  const ids = [seamarkIconId("flare")];
-  for (const mark of SEAMARK_MARKS) ids.push(seamarkIconId(mark), seamarkIconId(mark, true));
-  return ids;
-}
-
-function addIcon(map: MaplibreMap, id: string) {
-  if (map.hasImage(id)) return;
-  const image = drawSeamarkIcon(id);
-  if (image) map.addImage(id, image, { pixelRatio: RATIO });
-}
-
-const attached = new WeakSet<MaplibreMap>();
-
 /**
- * Adds the seamark symbols to `map` now, and again whenever a new style drops
- * them (`styleimagemissing`). Safe to call more than once per map.
+ * Lets `map` draw seamark symbols when a tile asks for them. A missing-image
+ * resolver (unlike a `styleimagemissing` listener) answers the request that
+ * asked, and stays in place when a new style drops the added images. Call it
+ * before the seamark layers load their data.
  */
 export function attachSeamarkIcons(map: MaplibreMap): void {
-  for (const id of allSeamarkIconIds()) addIcon(map, id);
-  if (attached.has(map)) return;
-  attached.add(map);
-  map.on("styleimagemissing", (e: { id: string }) => {
-    if (e.id.startsWith(SEAMARK_ICON_PREFIX)) addIcon(map, e.id);
+  map.setMissingStyleImageResolver((id) => {
+    if (!id.startsWith(SEAMARK_ICON_PREFIX) || map.hasImage(id)) return;
+    const image = drawSeamarkIcon(id);
+    if (image) map.addImage(id, image, { pixelRatio: RATIO });
   });
 }

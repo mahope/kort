@@ -45,7 +45,9 @@ def classify(tags):
     elif role == "special_purpose":
         mark = "special"
     else:
-        mark = SHAPE_BY_COLOUR.get(colour, "other")
+        # Mooring, installation and other buoys are not navigation marks:
+        # a yellow mooring buoy must not get the special mark's cross.
+        mark = "other"
     return mark, beacon, lit
 
 

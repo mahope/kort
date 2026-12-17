@@ -69,11 +69,6 @@ function collapseAttributionOnTouch(e: { target: import("maplibre-gl").Map }) {
   e.target.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
 }
 
-function onMapLoad(e: { target: import("maplibre-gl").Map }) {
-  attachSeamarkIcons(e.target);
-  collapseAttributionOnTouch(e);
-}
-
 export function MapContainer() {
   // MapLibre fetches tiles/style with CORS, so the connection must be opened
   // with crossOrigin to be reused. Runs in an effect: this component is
@@ -82,6 +77,12 @@ export function MapContainer() {
     preconnect("https://api.dataforsyningen.dk", { crossOrigin: "anonymous" });
   }, []);
   const mapRef = useRef<MapRef>(null);
+  // The ref arrives when the map is created, before any tile asks for a seamark symbol.
+  const setMapRef = useCallback((ref: MapRef | null) => {
+    mapRef.current = ref;
+    const map = ref?.getMap();
+    if (map) attachSeamarkIcons(map);
+  }, []);
   // A failed tile is asked for again instead of staying a grey square.
   const tileRetry = useMemo(() => screenTileRetry(), []);
   useEffect(() => () => tileRetry.stop(), [tileRetry]);
@@ -198,12 +199,12 @@ export function MapContainer() {
 
   return (
     <Map
-      ref={mapRef}
+      ref={setMapRef}
       {...viewState}
       padding={padding}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      onLoad={onMapLoad}
+      onLoad={collapseAttributionOnTouch}
       onError={tileRetry.onError}
       onSourceData={tileRetry.onSourceData}
       mapStyle={mapStyle}

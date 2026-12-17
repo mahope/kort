@@ -173,4 +173,5 @@ public/data/soekort. Only point locations and the chart symbol are retained:
 beacon (stake or withy) and `l: 1` a lit buoy or beacon. The app draws the
 symbols in `src/lib/map/seamarkIcons.ts`. The 17 December 2026 snapshot has
 6,095 points. © OpenStreetMap contributors, ODbL via Geofabrik. Use the same
-PBF as the lake mask.
+PBF as the lake mask. The symbol rules are tested by `python3 test_marks.py`
+(no GDAL needed).
