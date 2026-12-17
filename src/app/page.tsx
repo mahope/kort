@@ -41,7 +41,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex h-screen w-screen supports-[height:100dvh]:h-dvh overflow-hidden">
+    <div className="relative flex h-screen w-screen supports-[height:100dvh]:h-dvh overflow-hidden">
       <OfflineBanner />
       <Sidebar />
       <main className="relative flex-1">
