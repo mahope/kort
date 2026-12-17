@@ -5,9 +5,12 @@ export const root = process.env.WORK || homedir() + "/dev/okort-out";
 function square(x, y, size) {
   return Array.from({ length: size ** 2 }, (_, i) => [x + (i % size), y + Math.floor(i / size)]);
 }
-export const cells = process.env.GRID
+export const entries = process.env.GRID
   ? JSON.parse(readFileSync(process.env.GRID, "utf8"))
   : [...square(549, 6293, 5), ...square(532, 6220, 2)];
+export const cells = entries.map((cell) =>
+  cell.length === 3 && Number.isSafeInteger(cell[2]) && cell[2] > 0 ? cell.slice(0, 2) : cell,
+);
 if (
   !cells.length ||
   new Set(cells.map(String)).size !== cells.length ||

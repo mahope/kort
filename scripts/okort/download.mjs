@@ -46,11 +46,11 @@ if (process.argv.includes("--catalog")) {
     if (meta.currentPage !== page) throw Error("Unexpected catalog page");
     for (const sheet of result.availableFileDownloads) {
       const [, y, x] = sheet.fileName.match(/^punktsky_1km_(\d+)_(\d+)\.laz$/i);
-      grid.push([Number(x), Number(y)]);
+      grid.push([Number(x), Number(y), sheet.fileSizeInBytes]);
     }
     console.log(page, "/", meta.totalPages);
     if (page === meta.totalPages) {
-      if (new Set(grid.map(String)).size !== meta.totalCount) throw Error("Incomplete national grid");
+      if (new Set(grid.map(([x, y]) => x + "," + y)).size !== meta.totalCount) throw Error("Incomplete national grid");
       break;
     }
   }
