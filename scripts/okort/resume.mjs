@@ -1,5 +1,17 @@
-import { open, readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { link, open, readFile, rm, writeFile } from "node:fs/promises";
 import sharp from "sharp";
+
+export async function publishManifest(path, contents) {
+  const tmp = path + "." + randomUUID() + ".part";
+  try {
+    await writeFile(tmp, contents, { flag: "wx" });
+    // Linking a complete file fails atomically if another plan already owns the block.
+    await link(tmp, path);
+  } finally {
+    await rm(tmp, { force: true });
+  }
+}
 
 export async function validLaz(path, bytes) {
   let handle;

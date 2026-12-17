@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { createWriteStream, existsSync } from "node:fs";
-import { mkdir, open, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { validLaz } from "./resume.mjs";
@@ -82,14 +82,7 @@ if (process.argv.includes("--catalog")) {
       await request(files + "GetPointCloudFile", { Id: sheet.id }, async (r) => {
         const tmp = base + ".part";
         await pipeline(r.body, createWriteStream(tmp));
-        const handle = await open(tmp);
-        try {
-          const { buffer } = await handle.read(Buffer.alloc(4));
-          if (buffer.toString() !== "LASF" || (await handle.stat()).size !== sheet.fileSizeInBytes)
-            throw Error("Invalid LAZ");
-        } finally {
-          await handle.close();
-        }
+        if (!await validLaz(tmp, sheet.fileSizeInBytes)) throw Error("Invalid LAZ");
         await rename(tmp, base + ".laz");
       });
     }

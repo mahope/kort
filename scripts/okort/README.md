@@ -113,6 +113,12 @@ writer per block. Stop the whole process group before restarting. Retry the same
 command with unchanged inputs. Incomplete transfers restart per file. Completed
 LAZ are checked by size and LAS signature. Only targets request the five WFS
 layers. Verified outputs skip rendering. A failed stage leaves LAZ for retry.
+The worker publishes the complete block manifest without replacing an existing
+plan. It atomically updates metrics.json after each successful stage. A retry
+keeps the previous disk peak and timings for reused downloads and renders.
+Disk samples can miss files renamed or removed during measurement. Other
+sampling errors are reported after the running command exits. A retry clears
+the private batch directory even when all sheets are complete.
 Successful verification and optional upload leave the sheet pairs, WFS cache,
 block manifest and metrics.json and remove only the planned LAZ files.
 
