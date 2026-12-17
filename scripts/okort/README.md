@@ -1,4 +1,4 @@
-# Orienteering pilot
+# Orienteering maps
 
 Use Node 22.23+, the app lockfile (including sharp and pmtiles), and the upstream
 [Karttapullautin v2.16.1](https://github.com/karttapullautin/karttapullautin/releases/tag/v2.16.1)
@@ -14,9 +14,9 @@ node scripts/okort/render.mjs
 ```
 
 The default grid is 25 km² in Rold Skov and 4 km² south of Silkeborg. WORK sets
-an absolute scratch/output directory (default ~/dev/okort-out), JOBS the concurrency
+an absolute scratch/output directory (default ~/dev/okort-out), JOBS the download concurrency
 (default 2), PULLAUTA the absolute binary path. GRID can name a JSON array of
-unique [easting km, northing km] pairs in EPSG:25832. The downloader queries the
+unique [easting km, northing km] pairs in EPSG:25832 or triples with fileSizeInBytes. The downloader queries the
 [point cloud API](https://datafordeler.dk/dataoversigt/danmarks-hoejdemodel-dhm/dhm-fildownload-punktsky/)
 by inset bounds and verifies the 2023 sheet name, LAS signature and catalog length.
 GetPointCloudFile currently sends raw LAZ labelled application/zip. WFS requests
@@ -56,29 +56,94 @@ Header bounds cover both forests. The cells metadata excludes the intervening
 gap. Verify compares every tile byte for byte with the staging PNG via pmtiles.
 Publish the archive separately from the app. It must support CORS and HTTP Range.
 
-## National batch (not run)
+## Neighbour rendering
+
+Use a fresh WORK for new inputs. Put LAZ files in `$WORK/data/<north>_<east>.laz`
+and GeoDanmark JSON for the requested cells beside them. Set GRID to just the
+requested cells. The renderer includes available immediate neighbours, including
+diagonals, and only publishes requested cells. A missing neighbour is indistinguishable
+from ocean in standalone mode. Use the planner and worker for complete input checks.
+
+Karttapullautin 2.16.1 reads LAS bounds, builds overlap dependencies and then drops
+existing output targets (`src/plan.rs`). Empty `out/<id>.png` markers in disposable
+scratch leave ring files available as sources. Batch extraction adds 127 m
+(`src/constants.rs`, `src/process.rs`). Each 2 × 2 group shares decompression.
+Two renderer threads crop to LAS bounds and write `<id>_depr.png` and its PGW.
+We remove the two extra canvas pixels, position the raster by its pixel centre,
+overlay WFS and publish `sheets/<id>/map.png` (2400²) with `map.pgw` (EPSG:25832).
+Inspect remaining edge differences with the [national study](../../docs/research/2026-12-okort-national.md).
+
+## Plan from metadata only
+
+Use the full catalogue even for a single test block. The following commands do
+not download LAZ or run workers. Keep each frozen plan in its own workspace.
 
 ```sh
-export WORK=/mnt/batch/okort-2023 JOBS=3
+export WORK="$HOME/okort-plan" KEY_FILE="$HOME/.config/kort/datafordeler.key"
 node scripts/okort/download.mjs --catalog
-export GRID="$WORK/denmark.json"
-node scripts/okort/download.mjs && node scripts/okort/render.mjs &&
-  node scripts/okort/pack.mjs --crs EPSG:25832 && node scripts/okort/verify.mjs
+node scripts/okort/blocks.mjs "$WORK/denmark.json" > "$WORK/blocks.json"
+node scripts/okort/blocks.mjs "$WORK/denmark.json" 2 > "$WORK/test.json"
+node scripts/okort/blocks.mjs "$WORK/denmark.json" 10 54000000000 > "$WORK/fit.json"
 ```
 
-The catalog command pages through metadata only. Freeze that list before
-splitting it into disjoint JSON batches for multiple machines. Render locally,
-retain the sheets, then pack once with the complete grid. Do not mix partial
-pyramids at batch boundaries. Budget for millions of files and enough inodes.
-A national archive needs a new filename and a different offline policy.
+The planner requires sized triples. Refresh legacy pair lists with --catalog.
+IDs name the southwest kilometre in north_east order. Each JSON entry includes
+size, target sheets, distinct touching ring sheets, total LAZ bytes, requiredBytes
+and cpuSeconds (the original 36 s/sheet baseline, excluding extra neighbour work).
+The optional byte limit subdivides oversized 10 km blocks into 5 km blocks once.
+Check requiredBytes again. Route remaining exceptions to larger disks.
+Never combine plans by ID. Different sizes can share an origin.
 
-The catalog reported 50,135 sheets on 2026-12-16. Scaling 29 forest sheets
-(13.66 GB inputs, 188 MB rendered, 106 MB each for the pyramid and archive)
-gives about 23.6 TB input, 325 GB sheets, 183 GB each for PNGs and PMTiles,
-or 24.3 TB together plus scratch and filesystem overhead. Allow at least 26 TB
-if retaining all LAZ. Staging one batch at a time reduces this substantially.
-Measured render CPU was about 36 s/km² plus 1.4 s/km² to pack, about 520
-CPU-hours nationwide excluding downloads and verification. Coastal and open
-cells may be much smaller. Tune concurrency against RAM, bandwidth and provider
-limits before scaling. Single-sheet rendering can interrupt contours and create
-vegetation seams. Add buffered neighbours before a national release.
+## One Linux worker
+
+On a fresh Ubuntu 24.04+ checkout run `scripts/okort/worker-setup.sh` as the
+worker account with sudo or as root. It installs OS tools, Node if needed, the
+locked Sharp graph only and a checksum-pinned separate GPL renderer. Provision
+the key file with mode 0600 and copy the chosen JSON plan. For the 2 km example:
+
+```sh
+export WORK="$HOME/okort-test" BLOCKS="$HOME/okort-plan/test.json"
+export KEY_FILE="$HOME/.config/kort/datafordeler.key"
+unset UPLOAD
+node scripts/okort/block.mjs 6294_550
+```
+
+JOBS defaults to eight downloads. Each process owns `$WORK/<id>`. Allow a single
+writer per block. Stop the whole process group before restarting. Retry the same
+command with unchanged inputs. Incomplete transfers restart per file. Completed
+LAZ are checked by size and LAS signature. Only targets request the five WFS
+layers. Verified outputs skip rendering. A failed stage leaves LAZ for retry.
+The worker publishes the complete block manifest without replacing an existing
+plan. It atomically updates metrics.json after each successful stage. A retry
+keeps the previous disk peak and timings for reused downloads and renders.
+Disk samples can miss files renamed or removed during measurement. Other
+sampling errors are reported after the running command exits. A retry clears
+the private batch directory even when all sheets are complete.
+Successful verification and optional upload leave the sheet pairs, WFS cache,
+block manifest and metrics.json and remove only the planned LAZ files.
+
+UPLOAD is a trusted shell command executed inside the block directory with
+BLOCK_ID set. For example, `export UPLOAD='rsync -a sheets/ storage:/srv/run-01/sheets/'`.
+Use SSH agent authentication and a verified host key. Keep secrets out of the
+command. Require a zero exit only after durable transfer. Retries can repeat
+an upload. Without UPLOAD the local sheets are the only copy.
+
+## Central pack
+
+On a separate machine use the full app lockfile (`npm ci --ignore-scripts`).
+Collect all blocks into one run-specific sheets directory, with no block level
+between sheets and the cell ID. Freeze the inputs before starting. Set GRID to
+the complete sized catalogue, never the block plan. Use a fresh xyz directory.
+
+```sh
+export WORK=/srv/run-01 GRID=/srv/run-01/denmark.json ARCHIVE=okort-2023.pmtiles
+node scripts/okort/pack.mjs --crs EPSG:25832
+node scripts/okort/verify.mjs
+```
+
+The packer checks dimensions and hashes the ordered inputs before reusing
+staged tiles. It shards xyz by groups of 4096 Hilbert IDs. Verification streams
+directories and compares every PNG with the PMTiles reader. Legacy flat pilot
+staging remains readable by verify. Allow 1 TB free and at least 3 million
+free inodes per new run, plus any previous retained archive. Do not publish this
+file through the pilot's whole-archive offline download.

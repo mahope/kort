@@ -1,7 +1,8 @@
 import sharp from "sharp";
 import { zxyToTileId, tileIdToZxy, TileType } from "pmtiles";
-import { mkdir, readFile, rename, open, stat } from "node:fs/promises";
+import { mkdir, readFile, rename, open, stat, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { forwardTm, inverseTm, WGS84 } from "../../src/lib/geo/tm.ts";
 import { root, cells } from "./grid.mjs";
@@ -15,9 +16,27 @@ const dir = root + "/xyz";
 await mkdir(dir, { recursive: true });
 const sheets = new Set(cells.map(String));
 const cache = new Map();
-const ids = new Set();
+let ids = new Set();
+const ordered = [];
 const bounds = [180, 90, -180, -90];
-const file = (id) => dir + "/" + id + ".png";
+const shard = id => dir + "/" + Math.floor(id / 4096);
+const file = id => shard(id) + "/" + id + ".png";
+
+// A resumed pyramid must have exactly the same sources, including along joins.
+const hash = createHash("sha256").update("okort-xyz-v2");
+for (const [e, n] of cells) {
+  const path = root + "/sheets/" + n + "_" + e + "/map.png";
+  const bytes = await readFile(path);
+  const meta = await sharp(bytes).metadata();
+  if (meta.format !== "png" || meta.width !== 2400 || meta.height !== 2400 || meta.space !== "srgb")
+    throw Error("Invalid sheet " + path);
+  hash.update(JSON.stringify([e, n, bytes.length])).update(bytes);
+}
+const digest = hash.digest("hex");
+if ((await readdir(dir)).length) {
+  if (!existsSync(dir + "/sources") || await readFile(dir + "/sources", "utf8") !== digest)
+    throw Error("Stale xyz staging area, use a fresh WORK");
+} else await writeFile(dir + "/sources", digest);
 for (const [e, h] of cells) {
   const corners = [
     [0, 0],
@@ -97,12 +116,20 @@ async function raster(x, y) {
   }
   return sharp(pixels, { raw: { width: 256, height: 256, channels: 4 } });
 }
+let children;
 for (let z = max; z >= min; z--) {
-  const level = [...ids].filter((id) => tileIdToZxy(id)[0] === z).sort((a, b) => a - b);
+  const level = [...ids].sort((a, b) => a - b);
+  const parents = new Set();
+  let folder;
   console.log("z", z, level.length);
   for (const id of level) {
+    ordered.push(id);
+    if (folder !== shard(id)) {
+      folder = shard(id);
+      await mkdir(folder, { recursive: true });
+    }
     const [, x, y] = tileIdToZxy(id);
-    if (z > min) ids.add(zxyToTileId(z - 1, x >> 1, y >> 1));
+    if (z > min) parents.add(zxyToTileId(z - 1, x >> 1, y >> 1));
     if (existsSync(file(id))) continue;
     let image;
     if (z === max) image = await raster(x, y);
@@ -110,7 +137,7 @@ for (let z = max; z >= min; z--) {
       const parts = [];
       for (let i = 0; i < 4; i++) {
         const child = zxyToTileId(z + 1, x * 2 + (i % 2), y * 2 + (i >> 1));
-        if (ids.has(child)) parts.push({ input: file(child), left: 256 * (i % 2), top: 256 * (i >> 1) });
+        if (children.has(child)) parts.push({ input: file(child), left: 256 * (i % 2), top: 256 * (i >> 1) });
       }
       const mosaic = await sharp({ create: { width: 512, height: 512, channels: 4, background: "#0000" } })
         .composite(parts)
@@ -121,6 +148,8 @@ for (let z = max; z >= min; z--) {
     await image.png().toFile(file(id) + ".part");
     await rename(file(id) + ".part", file(id));
   }
+  children = ids;
+  ids = parents;
 }
 
 // PMTiles v3 columnar directories, contiguous tile data in Hilbert order.
@@ -144,20 +173,19 @@ function directory(entries) {
   entries.forEach((entry, i) => put(i === 0 ? entry.offset + 1 : 0));
   return gzipSync(Buffer.from(bytes));
 }
-const entries = [];
-let size = 0;
-for (const id of [...ids].sort((a, b) => a - b)) {
-  const length = (await stat(file(id))).size;
-  entries.push({ id, run: 1, length, offset: size });
-  size += length;
-}
-const leaves = [],
-  pointers = [];
-let leafSize = 0;
-for (let i = 0; i < entries.length; i += 4096) {
-  const leaf = directory(entries.slice(i, i + 4096));
+ordered.sort((a, b) => a - b);
+const leaves = [], pointers = [];
+let leafSize = 0, size = 0;
+for (let i = 0; i < ordered.length; i += 4096) {
+  const entries = [];
+  for (const id of ordered.slice(i, i + 4096)) {
+    const length = (await stat(file(id))).size;
+    entries.push({ id, run: 1, length, offset: size });
+    size += length;
+  }
+  const leaf = directory(entries);
   leaves.push(leaf);
-  pointers.push({ id: entries[i].id, run: 0, length: leaf.length, offset: leafSize });
+  pointers.push({ id: ordered[i], run: 0, length: leaf.length, offset: leafSize });
   leafSize += leaf.length;
 }
 const index = directory(pointers);
@@ -174,7 +202,7 @@ header.write("PMTiles");
 header[7] = 3;
 const m = 127 + index.length,
   l = m + meta.length;
-[127, index.length, m, meta.length, l, leafSize, l + leafSize, size, ids.size, ids.size, ids.size].forEach((value, i) =>
+[127, index.length, m, meta.length, l, leafSize, l + leafSize, size, ordered.length, ordered.length, ordered.length].forEach((value, i) =>
   header.writeBigUInt64LE(BigInt(value), 8 + i * 8),
 );
 header.set([1, 2, 1, TileType.Png, min, max], 96);
@@ -183,14 +211,14 @@ header[118] = 14;
 const center = inverseTm((cells[0][0] + 0.5) * 1000, (cells[0][1] + 0.5) * 1000, params);
 header.writeInt32LE(Math.round(center.lng * 1e7), 119);
 header.writeInt32LE(Math.round(center.lat * 1e7), 123);
-const dest = root + "/okort-pilot.pmtiles";
+const dest = root + "/" + (process.env.ARCHIVE || "okort-pilot.pmtiles");
 const output = await open(dest + ".part", "w");
 try {
   for (const block of [header, index, meta, ...leaves]) await output.writeFile(block);
-  for (const { id } of entries) await output.writeFile(await readFile(file(id)));
+  for (const id of ordered) await output.writeFile(await readFile(file(id)));
   if ((await output.stat()).size !== l + leafSize + size) throw Error("Incomplete archive");
 } finally {
   await output.close();
 }
 await rename(dest + ".part", dest);
-console.log(dest, bounds, ids.size, size);
+console.log(dest, bounds, ordered.length, size);

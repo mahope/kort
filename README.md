@@ -264,7 +264,8 @@ src/
   The optional [orienteering pilot](scripts/okort/README.md) uses
   `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS
   for both app origins. The layer picker retries unavailable coverage when
-  reopened or when the browser comes back online.
+  reopened or when the browser comes back online. The [national run study](docs/research/2026-12-okort-national.md)
+  covers neighbour rendering, block sizing and storage requirements.
 
 More detail: [Norway and Sweden](docs/nordic.md) ·
 [grids and declination](docs/grids-and-declination.md) ·
