@@ -19,11 +19,14 @@ an absolute scratch/output directory (default ~/dev/okort-out), JOBS the downloa
 unique [easting km, northing km] pairs in EPSG:25832 or triples with fileSizeInBytes. The downloader queries the
 [point cloud API](https://datafordeler.dk/dataoversigt/danmarks-hoejdemodel-dhm/dhm-fildownload-punktsky/)
 by inset bounds and verifies the 2023 sheet name, LAS signature and catalog length.
-SHEET_IDS can name a JSON object mapping `<north>_<east>` to the catalogue's file id;
-for sheets with a known size the downloader then skips the per-sheet lookup, which
-fails with HTTP 500 when many workers query it at once. Failed requests are retried
-with exponential backoff and jitter (ATTEMPTS, default 9, about eight minutes), honouring
-Retry-After. Client errors other than 408 and 429 are not retried.
+SHEET_IDS can name an absolute path to a JSON object mapping `<north>_<east>` to the
+catalogue's file id (`--catalog` writes it as `denmark-ids.json`). For sheets with a known
+size the downloader then skips the per-sheet lookup, which fails with HTTP 500 when many
+workers query it at once. The map is trusted: on that path only the LAS signature and
+size are checked, not the sheet name. Failed requests are retried with exponential
+backoff and jitter (ATTEMPTS, default 9, two to six minutes in total), honouring a
+Retry-After given in seconds. Client errors other than 408 and 429 are not retried, and
+an invalid body (LAZ or WFS) gets two more tries.
 GetPointCloudFile currently sends raw LAZ labelled application/zip. WFS requests
 use a 5 m bleed to include strokes across boundaries. Hidden stream links and pipes are excluded using synligVandloebsmidte. Only shapes and path
 classification are retained. Rerun after interruption. Use a fresh WORK when
