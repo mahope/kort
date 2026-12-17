@@ -37,6 +37,7 @@ import { topoCountryAt } from "@/lib/geo/regions";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
+import { attachSeamarkIcons } from "@/lib/map/seamarkIcons";
 import { LakeChartPopup } from "./LakeChartPopup";
 import { SoekortLayers } from "./SoekortLayers";
 import { PrintFrame } from "./PrintFrame";
@@ -76,6 +77,12 @@ export function MapContainer() {
     preconnect("https://api.dataforsyningen.dk", { crossOrigin: "anonymous" });
   }, []);
   const mapRef = useRef<MapRef>(null);
+  // The ref arrives when the map is created, before any tile asks for a seamark symbol.
+  const setMapRef = useCallback((ref: MapRef | null) => {
+    mapRef.current = ref;
+    const map = ref?.getMap();
+    if (map) attachSeamarkIcons(map);
+  }, []);
   // A failed tile is asked for again instead of staying a grey square.
   const tileRetry = useMemo(() => screenTileRetry(), []);
   useEffect(() => () => tileRetry.stop(), [tileRetry]);
@@ -192,7 +199,7 @@ export function MapContainer() {
 
   return (
     <Map
-      ref={mapRef}
+      ref={setMapRef}
       {...viewState}
       padding={padding}
       onMove={onMove}

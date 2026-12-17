@@ -167,7 +167,7 @@ export function BottomSheet({ children, footer }: BottomSheetProps) {
       <div
         id="sheet-settings"
         data-sheet-scroll
-        className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-4 max-md:pt-0 ${position === "min" ? "max-md:pointer-coarse:invisible max-md:pointer-coarse:pb-0" : ""}`}
+        className={`relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-4 max-md:pt-0 ${position === "min" ? "max-md:pointer-coarse:invisible max-md:pointer-coarse:pb-0" : ""}`}
       >
         {children}
       </div>
