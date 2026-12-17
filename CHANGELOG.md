@@ -7,6 +7,40 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+### Added
+- Topographic maps for Greenland (Klimadatastyrelsen), the Faroe Islands
+  (Umhvørvisstovan), Iceland (Náttúrufræðistofnun Íslands) and Finland
+  (OpenTopoMap and MapAnt Finland; the official NLS map when the server has
+  `NLS_API_KEY`), with GeoNames place search in all four (#120).
+- Iceland in the PDF draws IS 50V vector contours (20 m, labelled every 100 m)
+  on top of the raster, so the terrain reads on paper (#122).
+- Sweden uses Lantmäteriet's Topografisk webbkarta when the server has
+  `LANTMATERIET_API_KEY`; OpenTopoMap stays the fallback (#122).
+- *Orienteringskort (beta)*: LiDAR orienteering maps built with
+  Karttapullautin for Rold Skov and Silkeborg Vesterskov, as a base layer and
+  in the PDF (#117). The pipeline lives in `scripts/okort/`.
+- *Søkort* in the PDF: a depth legend, 30 m and 50 m contours and 4,726
+  seamarks as vector symbols (#123).
+
+### Changed
+- *Søkort* now loads `soekort-v2.pmtiles`, where depth bands and contours are
+  clipped to the coastline and lake shores, so no blue runs over land. Offline
+  areas saved with the old file keep working (#123).
+- The PDF credits sit in the bottom margin instead of over the map (#123).
+- *Skærmkort* is hidden while Dataforsyningen's CDN is down (it returns on
+  Datafordeleren in 2027); old links with `l=sk` open DTK25. Label glyphs are
+  served from the app itself (#115).
+- Smaller JavaScript on first load: / from 721 to 549 KB and /om from 679 to
+  152 KB gzipped (#121).
+
+### Fixed
+- Offline pages, PDF error handling, the mobile layout and deleting saved
+  tiles; deleting an area only removes its own tiles (#121).
+- Updated vite, minimatch and semver; `npm audit` reports no vulnerabilities
+  (#118, #119).
+
 ### Added
 - *Søkort*, our own depth layer: depth bands, contours and soundings as vector
   tiles from `tiles.mahoje.dk/soekort.pmtiles` (Danmarks Dybdemodel in Danish
@@ -111,4 +145,5 @@ License. It sums up everything built since the first version in February 2026.
 - MapLibre 6, rotatable public tokens via build arguments, lazy-loaded jsPDF
   and terra-draw (#47, #50, #53).
 
+[0.1.1]: https://github.com/mahope/kort/releases/tag/v0.1.1
 [0.1.0]: https://github.com/mahope/kort/releases/tag/v0.1.0
