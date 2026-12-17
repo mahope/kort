@@ -18,6 +18,10 @@ All notable changes to this project are documented here. The format is based on
   and 0₂.
 
 ### Fixed
+- The orienteering-map downloader no longer gives up a whole block on a short
+  run of HTTP 500s from Datafordeler: requests back off exponentially, and
+  workers can skip the per-sheet lookup with file ids from the national
+  catalogue (`SHEET_IDS`).
 - The page could scroll on desktop, pushing the map up and leaving a white
   band below it: hidden "opens in a new tab" texts at the bottom of the sidebar
   stretched the page once the sidebar grew taller than the window.
