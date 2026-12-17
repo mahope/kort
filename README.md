@@ -66,10 +66,10 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   lines that meet the map frame are labelled on each sheet, including lines
   clipped at the edge of the frame.
 - **Magnetic declination** (WMM2025) on screen and as a diagram in the PDF.
-- **Norway and Sweden:** the map switches to Kartverket and OpenTopoMap when you
-  pan across the border.
+- **Norway and Sweden:** Kartverket covers Norway. Sweden uses Lantmäteriet
+  when licensed and configured, otherwise OpenTopoMap.
 - **North Atlantic and Finland:** the centre selects Greenland's Åbent land,
-  Faroese topo_20, Iceland's LMI_Kort or Finland's Maastokartta. Finland uses
+  Faroese topo_20, Iceland's LMI_Kort with labelled IS 50V contours in detailed PDFs or Finland's Maastokartta. Finland uses
   OpenTopoMap without a key. MapAnt Finland is offered only where the centre selects Finland.
   Panning offshore switches both the map and print summary to standard topography.
 - **Import and draw:** GPX, GeoJSON and KML files; draw routes and measure distances.
@@ -144,6 +144,7 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
 | `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort-v2.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`; v2 is clipped to coast and lakes, the legacy `soekort.pmtiles` stays online). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
+| `LANTMATERIET_API_KEY` | empty: OpenTopoMap | Server-only Swedish system account (`username:password`). Paid access, see below. |
 | `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
 | `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering pilot](scripts/okort/README.md), visible inside covered cells only |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
@@ -151,13 +152,34 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key
 must be called through a server-side route.
 
+### Swedish maps
+
+1. Sign in as an organisation in [Geotorget](https://geotorget.lantmateriet.se/).
+   Create or choose a [system account](https://www.lantmateriet.se/sv/geotorget-produktstod/guider/konton-och-behorigheter/)
+   under **Mitt konto → Behörigheter → Systemkonto**.
+2. Open [Topografisk webbkarta Visning, cache](https://geotorget.lantmateriet.se/geodataprodukter/topografisk-webbkarta-visning-cache-api)
+   → **Beställning**. Select that system account, check the fee and confirm
+   the agreement covers public display, proxy delivery and downloadable PDFs
+   for the relevant domains before ordering. Verify the grant under **Mitt konto → Behörigheter**.
+3. Set `LANTMATERIET_API_KEY` to the system account's literal `username:password`
+   in the server runtime secrets for each licensed deployment. The WMTS uses
+   HTTP Basic. A personal login or a free overview token will not work.
+   Restart the application and check `/api/nls` for `lantmaterietEnabled: true`,
+   then verify PNG responses from `/api/tiles/se/` in Sweden and the PDF credit.
+   The flag checks configuration only. On rejected credentials, remove the
+   variable and restart to restore OpenTopoMap. Failed tiles never silently
+   switch providers under the wrong credit.
+
+See [sample A4 prints and screenshots](docs/screenshots/island-sverige/).
+The Swedish examples use OpenTopoMap without credentials.
+
 ### Finnish maps
 
 Register in [NLS My Account (OmaTili)](https://omatili.maanmittauslaitos.fi/),
 create an API key for open interfaces and add it as `NLS_API_KEY` in the
 Dokploy application's runtime environment. Save and redeploy each brand.
 Never use a build argument or a `NEXT_PUBLIC_` variable. Check that `/api/nls`
-returns `{"enabled":true}` and that Helsinki loads PNGs from `/api/tiles/fi/`.
+includes `"enabled":true` and that Helsinki loads PNGs from `/api/tiles/fi/`.
 MapAnt needs no key. See [Nordic sources and print limits](docs/nordic.md).
 
 ## Deploy
@@ -271,8 +293,8 @@ The map data is **not** covered by the MIT License. Danish map data comes from
 [Datafordeleren](https://datafordeler.dk/) and [Dataforsyningen](https://dataforsyningen.dk/) under CC BY 4.0, which requires
 credit. The app shows it on the map, in the PDF footer and on the
 [/kilder](https://kort.mahoje.dk/kilder) page, and so must your copy. Outside
-Denmark: © [Kartverket](https://www.kartverket.no/) (CC BY 4.0) and ©
-[OpenTopoMap](https://opentopomap.org/) (CC-BY-SA) with data from ©
+Denmark: © [Kartverket](https://www.kartverket.no/) (CC BY 4.0) and
+© Lantmäteriet (when licensed), [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA) with data from ©
 OpenStreetMap contributors and elevation data from SRTM and
 [Sonny](https://sonny.4lima.de/).
 

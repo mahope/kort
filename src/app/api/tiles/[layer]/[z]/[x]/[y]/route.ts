@@ -11,7 +11,7 @@ import {
   TILE_ROUTE_MAX_ZOOM,
   type TileFormat,
 } from "@/lib/tiles/routeLayers";
-import { nordicTileUrl } from "@/lib/tiles/nordic";
+import { nordicTileUrl, swedishAuthorization } from "@/lib/tiles/nordic";
 import { tileCacheControl, tileMimeType, upstreamTileUrl } from "@/lib/tiles/upstream";
 
 // Tiles for the Danish raster layers. The Datafordeler API key is added here,
@@ -112,7 +112,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   if (isTileRouteLayer(layer) ? !TILE_ROUTE_FORMATS[layer].includes(format) : format !== "png") return fail(400, "Formatet findes ikke for laget");
   const tile: TileCoord = { z: Number(zs), x: Number(xs), y: Number(ym[1]) };
   const n = 2 ** tile.z;
-  if (tile.z > TILE_ROUTE_MAX_ZOOM || tile.x >= n || tile.y >= n) return fail(400, "Ugyldig flise");
+  if ((layer === "se" && tile.z > 17) || tile.z > TILE_ROUTE_MAX_ZOOM || tile.x >= n || tile.y >= n) return fail(400, "Ugyldig flise");
   if (!tileIntersects(tile, isTileRouteLayer(layer) ? DENMARK_TILE_BOUNDS : NORDIC_BOUNDS[layer])) return fail(404, "Flisen ligger uden for kortet");
 
   const rate = limiter.hit(clientKey(req));
@@ -123,7 +123,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   const mime = tileMimeType(format);
 
   if (layer === "fi" && !process.env.NLS_API_KEY?.trim()) return fail(503, "NLS er ikke tilgængelig");
-  const limited = layer === "fo" || layer === "mapant" || layer === "fi";
+  const authorization = layer === "se" ? swedishAuthorization() : undefined;
+  if (layer === "se" && !authorization) return fail(503, "Lantmäteriet er ikke tilgængelig");
+  const limited = layer === "se" || layer === "fo" || layer === "mapant" || layer === "fi";
   if (limited && waiting.length >= 64) return fail(503, "Prøv igen senere");
   if (limited) await acquire();
   let body: Uint8Array<ArrayBuffer> | null;
@@ -134,6 +136,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
     const url = isTileRouteLayer(layer) ? upstreamTileUrl(layer, tile, format, apiKey) : nordicTileUrl(layer, tile);
     const upstream = await uninstrumentedFetch()(url, {
       cache: "no-store",
+      headers: authorization ? { Authorization: authorization } : undefined,
       redirect: "error",
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
@@ -168,7 +171,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
     headers: {
       "Content-Type": mime,
       "Content-Length": String(body.byteLength),
-      "Cache-Control": isTileRouteLayer(layer) ? tileCacheControl(layer) : "public, max-age=86400, s-maxage=86400",
+      "Cache-Control": layer === "se" ? "private, no-store" : isTileRouteLayer(layer) ? tileCacheControl(layer) : "public, max-age=86400, s-maxage=86400",
       "X-Content-Type-Options": "nosniff",
       // Which upstream answered (no URL, no key): handy when checking a deploy.
       "X-Tile-Source": source,

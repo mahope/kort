@@ -483,7 +483,7 @@ interface NationalTopo {
 
 function nationalTopo(id: string, name: string, credit: string, maxzoom: number, attribution = credit): NationalTopo {
   return {
-    id: `nordic-${id}`, name, paced: id === "fo" || id === "mapant" || id === "fi",
+    id: `nordic-${id}`, name, paced: id === "se" || id === "fo" || id === "mapant" || id === "fi",
     cfg: {
       tiles: [`${TILE_ORIGIN}/api/tiles/${id}/{z}/{x}/{y}.png`],
       bounds: NORDIC_BOUNDS[id], tileSize: 256, maxzoom, noOffline: true, attribution, credit,
@@ -520,19 +520,23 @@ const FINLAND_FALLBACK: NationalTopo = {
   id: "nordic-fi-open", name: "OpenTopoMap/OpenStreetMap", cfg: OPENTOPOMAP_SOURCE,
 };
 
-export const NATIONAL_TOPOS = [GREENLAND, FAROES, ICELAND, MAPANT, FINLAND, FINLAND_FALLBACK];
+export const SWEDEN_CREDIT = "© Lantmäteriet";
+const SWEDEN = nationalTopo("se", "Lantmäteriet", SWEDEN_CREDIT, 17);
 
-export function nationalSource(country: ReturnType<typeof topoCountryAt>, baseLayer: BaseLayer, nlsEnabled = false): NationalTopo | undefined {
+export const NATIONAL_TOPOS = [SWEDEN, GREENLAND, FAROES, ICELAND, MAPANT, FINLAND, FINLAND_FALLBACK];
+
+export function nationalSource(country: ReturnType<typeof topoCountryAt>, baseLayer: BaseLayer, nlsEnabled = false, lantmaterietEnabled = false): NationalTopo | undefined {
+  if (country === "se" && lantmaterietEnabled) return SWEDEN;
   if (country === "fi") return baseLayer === "mapant" ? MAPANT : nlsEnabled ? FINLAND : FINLAND_FALLBACK;
   if (country === "fo") return FAROES;
   if (country === "is") return ICELAND;
   if (country === "gl") return GREENLAND;
 }
 
-export function printSource(baseLayer: BaseLayer, where: { nlsEnabled?: boolean; country?: ReturnType<typeof topoCountryAt>; bounds: LngLatBounds }) {
+export function printSource(baseLayer: BaseLayer, where: { nlsEnabled?: boolean; lantmaterietEnabled?: boolean; country?: ReturnType<typeof topoCountryAt>; bounds: LngLatBounds }) {
   const { west, east, north, south } = where.bounds;
   const country = where.country ?? topoCountryAt((west + east) / 2, (north + south) / 2);
-  return nationalSource(country, baseLayer, where.nlsEnabled);
+  return nationalSource(country, baseLayer, where.nlsEnabled, where.lantmaterietEnabled);
 }
 
 export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {

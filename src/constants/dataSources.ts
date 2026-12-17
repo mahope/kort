@@ -1,6 +1,6 @@
 import { OKORT_CREDIT, OKORT_NOTE } from "@/lib/map/okort";
 import type { BaseLayer, OverlayId } from "@/types/map";
-import { MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
+import { SWEDEN_CREDIT, MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
 
 /**
  * Every outside data source the site uses, for the /kilder page. A test checks
@@ -45,6 +45,12 @@ export const DATA_SOURCES: DataSource[] = [
     licence: "CC BY 4.0", licenceUrl: "https://www.geonames.org/export/", credit: "© GeoNames, CC BY 4.0",
   },
   {
+    id: "se", name: "Sverige (Topografisk webbkarta Visning, cache)", provider: "Lantmäteriet",
+    usedFor: "Svensk topografi på skærm og i PDF, når der er en aftale med Lantmäteriet.",
+    delivery: "WMTS via vores server.", licence: "Betalt brugsret efter aftale",
+    licenceUrl: "https://www.lantmateriet.se/sv/geodata/vara-produkter/Villkor-och-avgifter/", credit: SWEDEN_CREDIT,
+  },
+  {
     id: "fi", name: "Finland (Maastokartta)", provider: "Maanmittauslaitos",
     usedFor: "Finlands topografiske kort. Uden API-nøgle vises OpenTopoMap.",
     delivery: "WMTS via vores server (WGS84 Pseudo-Mercator).", licence: "CC BY 4.0",
@@ -59,7 +65,7 @@ export const DATA_SOURCES: DataSource[] = [
   {
     id: "is", name: "Island (IS 50V)", provider: "Náttúrufræðistofnun Íslands",
     usedFor: "Topografisk kort over Island med relief og højdekurver.",
-    delivery: "WMS (gis.lmi.is, LMI_Kort).", licence: "CC BY 4.0",
+    delivery: "WMS (LMI_Kort) og WFS (IS 50V Hæðarlínur) til brune højdekurver med tal i PDF.", licence: "CC BY 4.0",
     licenceUrl: "https://www.natt.is/is/midlun/opin-gogn", credit: ICELAND_CREDIT,
   },
   {
@@ -328,7 +334,7 @@ export const DATA_SOURCES: DataSource[] = [
     name: "OpenTopoMap",
     provider: "OpenTopoMap, OpenStreetMap-bidragydere, SRTM og Sonny (højdedata)",
     usedFor:
-      "Basiskortet i Sverige, i Finland uden NLS-nøgle og under Kartverkets kort langs grænsen. Lantmäteriet har ikke et gratis detaljeret webkort (se README).",
+      "Basiskortet i Sverige uden adgang til Lantmäteriet, i Finland uden NLS-nøgle og under Kartverkets kort langs grænsen. Lantmäteriet har ikke et gratis detaljeret webkort (se README).",
     delivery:
       "PNG-fliser fra tile.opentopomap.org (til zoom 17). Gemmes aldrig offline, fordi værten beder om, at serveren ikke belastes med masse-download.",
     licence: "Kortfliser CC-BY-SA, data ODbL (OpenStreetMap)",

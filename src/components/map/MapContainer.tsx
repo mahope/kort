@@ -103,16 +103,19 @@ export function MapContainer() {
   const region = useMapRegion();
   const nordic = usesNordicTopo(baseLayer, region);
 
+  const lantmaterietEnabled = useMapStore((s) => s.lantmaterietEnabled);
   const nlsEnabled = useMapStore((s) => s.nlsEnabled);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/nls", { signal: controller.signal })
       .then((r) => r.json())
-      .then((data) => useMapStore.setState({ nlsEnabled: data.enabled === true }))
+      .then((data) => useMapStore.setState({
+        nlsEnabled: data.enabled === true, lantmaterietEnabled: data.lantmaterietEnabled === true,
+      }))
       .catch(() => {}); // OpenTopoMap remains available if the probe fails.
     return () => controller.abort();
   }, []);
-  const selected = nordic ? nationalSource(topoCountryAt(viewState.longitude, viewState.latitude), baseLayer, nlsEnabled) : undefined;
+  const selected = nordic ? nationalSource(topoCountryAt(viewState.longitude, viewState.latitude), baseLayer, nlsEnabled, lantmaterietEnabled) : undefined;
   // Reserve browser connections for place searches. A queue at the proxy
   // alone leaves every HTTP/1.1 socket occupied by waiting raster requests.
   const paced = selected?.paced;

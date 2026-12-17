@@ -61,8 +61,10 @@ fjernes kun de ældste vinduer. Tælleren ligger i processens hukommelse og nuls
 
 ### North Atlantic and Finnish maps
 
-Only gis.lmi.is is a new browser origin (CORS WMS, img-src and connect-src).
+Only gis.lmi.is is a new browser origin (CORS WMS and WFS, img-src and connect-src).
 api.dataforsyningen.dk, gis.us.fo, www.mapant.fi and
 avoin-karttakuva.maanmittauslaitos.fi are contacted by the tile route for
 these layers. The latter three need no browser CSP permission. /api/nls
-reveals only whether the runtime key is set. GeoNames is a local snapshot.
+reveals only Finnish and Swedish configuration flags. The server alone
+contacts maps.lantmateriet.se with Basic authentication. Swedish tiles
+use no-store and are excluded from offline saving. GeoNames is a local snapshot.

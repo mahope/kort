@@ -137,7 +137,7 @@ export async function generatePdf({
   }
 
   const mapState = useMapStore.getState();
-  const { nlsEnabled } = mapState;
+  const { nlsEnabled, lantmaterietEnabled } = mapState;
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
@@ -158,6 +158,7 @@ export async function generatePdf({
   const imgData = await timed("render", () => renderMapToImage({
     onTileProgress: (tilesLoaded, tilesTotal) => onProgress?.({ stage: "render", tilesLoaded, tilesTotal }),
     bounds,
+    scale,
     canvasWidth: layout.canvasWidth,
     canvasHeight: layout.canvasHeight,
     pxPerMm: layout.canvasWidth / layout.mapWidthMm,
@@ -167,7 +168,7 @@ export async function generatePdf({
     importedLayers,
     drawnFeatures,
     bearing,
-    region, nlsEnabled,
+    region, nlsEnabled, lantmaterietEnabled,
     soekortVariant: mapState.soekortVariant,
     onSoekortSources: (found, zoom) => { depthSources = found; depthZoom = zoom; },
   }));
@@ -188,7 +189,7 @@ export async function generatePdf({
     pdf.addImage(imgData, "JPEG", layout.marginMm, layout.marginMm, layout.mapWidthMm, layout.mapHeightMm)
   );
 
-  const where = { region, bounds, nlsEnabled };
+  const where = { region, bounds, nlsEnabled, lantmaterietEnabled };
   const margins = drawThirdPartyCredits(pdf, layout, where, depthSources);
 
   // Draw UTM grid lines + margin labels if enabled
@@ -641,6 +642,7 @@ export function drawThirdPartyCredits(
 interface PrintPlace {
   country?: ReturnType<typeof topoCountryAt>;
   nlsEnabled?: boolean;
+  lantmaterietEnabled?: boolean;
   region: MapRegion;
   bounds: PrintFrameBounds;
 }
@@ -734,7 +736,7 @@ async function generateMultiPagePdf({
 }: GeneratePdfOptions): Promise<void> {
   const mapState = useMapStore.getState();
   const printState = usePrintStore.getState();
-  const { nlsEnabled } = mapState;
+  const { nlsEnabled, lantmaterietEnabled } = mapState;
   const style: MapStyle = mapState.style;
   const baseLayer: BaseLayer = mapState.baseLayer;
   const overlays: OverlayState[] = mapState.overlays;
@@ -807,6 +809,7 @@ async function generateMultiPagePdf({
       const overviewImg = await renderMapToImage({
         onTileProgress: (tilesLoaded, tilesTotal) => onProgress?.({ stage: "render", tilesLoaded, tilesTotal }),
         bounds: totalBounds,
+        scale: (groundW * 1000) / place.w,
         canvasWidth: Math.round((place.w / 25.4) * 100),
         canvasHeight: Math.round((place.h / 25.4) * 100),
         pxPerMm: 100 / 25.4,
@@ -816,7 +819,7 @@ async function generateMultiPagePdf({
         importedLayers,
         drawnFeatures,
         bearing: 0,
-        region, country, nlsEnabled,
+        region, country, nlsEnabled, lantmaterietEnabled,
         soekortVariant: mapState.soekortVariant,
         onSoekortSources: addDepthSources,
       });
@@ -830,7 +833,7 @@ async function generateMultiPagePdf({
         overlapMm,
         assembled: assembledSizeCm(layout, gridCols, gridRows, overlapMm),
       });
-      const overviewPlace = { region, country, nlsEnabled, bounds: totalBounds };
+      const overviewPlace = { region, country, nlsEnabled, lantmaterietEnabled, bounds: totalBounds };
       drawAttribution(pdf, layout, scale, null, "Oversigt, ikke i målestok", mapDataCredit(baseLayer, overviewPlace));
       drawDepthLegend(pdf, layout, legend, pageSources, pageZoom);
       creditBoxes.push({ page: 1, where: overviewPlace });
@@ -849,6 +852,7 @@ async function generateMultiPagePdf({
       const imgData = await renderMapToImage({
         onTileProgress: (tilesLoaded, tilesTotal) => onProgress?.({ stage: "render", tilesLoaded, tilesTotal }),
         bounds: cell.bounds,
+        scale,
         canvasWidth: layout.canvasWidth,
         canvasHeight: layout.canvasHeight,
         pxPerMm: layout.canvasWidth / layout.mapWidthMm,
@@ -858,7 +862,7 @@ async function generateMultiPagePdf({
         importedLayers,
         drawnFeatures,
         bearing,
-        region, country, nlsEnabled,
+        region, country, nlsEnabled, lantmaterietEnabled,
         soekortVariant: mapState.soekortVariant,
         onSoekortSources: addDepthSources,
       });
@@ -898,13 +902,13 @@ async function generateMultiPagePdf({
       if (printState.showNorthArrow ?? (baseLayer !== "none")) drawNorthArrow(pdf, layout, bearing);
       drawControlLine(pdf, layout, bottomInsetMm);
 
-      const sheetPlace = { region, country, nlsEnabled, bounds: cell.bounds };
+      const sheetPlace = { region, country, nlsEnabled, lantmaterietEnabled, bounds: cell.bounds };
       drawAttribution(pdf, layout, scale, gridInfo, undefined, mapDataCredit(baseLayer, sheetPlace));
       drawDepthLegend(pdf, layout, legend, pageSources, pageZoom);
       // Once on the assembled map (sheet A1), not a white box on every sheet.
       // Its credits cover every sheet, since the box speaks for the whole map.
       if (i === 0) {
-        const where = { region, country, nlsEnabled, bounds: totalBounds };
+        const where = { region, country, nlsEnabled, lantmaterietEnabled, bounds: totalBounds };
         creditBoxes.push({ page: pageNo, where });
       }
       drawDeclination(declinationDiagram, pdf, layout, cell.bounds, gridInfo, bearing);

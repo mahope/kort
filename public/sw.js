@@ -19,7 +19,7 @@ const TILE_ROUTE_PREFIX = "/api/tiles/";
 const OFFLINE_FILE_HOSTS = ["tiles.mahoje.dk"];
 
 function isTileRoute(url) {
-  return url.origin === self.location.origin && url.pathname.startsWith(TILE_ROUTE_PREFIX) && !/^\/api\/tiles\/(gl|fo|fi|mapant)\//.test(url.pathname);
+  return url.origin === self.location.origin && url.pathname.startsWith(TILE_ROUTE_PREFIX) && !/^\/api\/tiles\/(gl|fo|fi|se|mapant)\//.test(url.pathname);
 }
 
 function isOfflineFile(url) {

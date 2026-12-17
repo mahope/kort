@@ -138,17 +138,18 @@ export default function SourcesPage() {
             </h2>
             <p className="text-text-secondary mb-3">
               Kortets midte afgør, hvilket topografisk kort du ser og får på papir. I Norge viser det
-              Kartverkets topografiske kort, og i Sverige og langs grænsen OpenTopoMap, som bygger på OpenStreetMap og
+              Kartverkets topografiske kort. I Sverige bruger vi Lantmäteriets kort, når vi har adgang til det.
+              Ellers viser vi OpenTopoMap, som bygger på OpenStreetMap og
               højdedata fra SRTM og Sonny. Gitter, misvisning og PDF virker som i Danmark, med den lokale UTM-zone som på en GPS.
             </p>
             <p className="text-text-secondary mb-3">
               I Grønland bruger vi Klimadatastyrelsens Åbent land, på Færøerne Umhvørvisstovans kort i 1:20.000
-              og i Island IS 50V. I Finland bruger vi Maastokartta fra Maanmittauslaitos, når serveren har en
+              og i Island IS 50V. På detaljerede udskrifter af Island tegner vi brune højdekurver for hver 20 meter med højdetal på 100-meterkurverne.
+              I Finland bruger vi Maastokartta fra Maanmittauslaitos, når serveren har en
               API-nøgle, og ellers OpenTopoMap. Du kan også vælge MapAnts orienteringskort i Finland.
             </p>
             <p className="text-text-secondary">
-              Lantmäteriet har ikke et gratis, detaljeret webkort: det gratis oversigtskort er for groft til print i 1:25.000 og
-              lukker 31. december 2026, og det detaljerede koster penge. Derfor bruger vi OpenTopoMap i Sverige. De danske
+              De danske
               lag (fx DHM-højdekurver og matrikelskel) har ingen data uden for Danmark.
             </p>
           </section>
