@@ -4,10 +4,12 @@ import { homedir } from "node:os";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { validSheet, world } from "./resume.mjs";
 import sharp from "sharp";
 import { cells, root } from "./grid.mjs";
 
-const binary = process.env.PULLAUTA || homedir() + "/dev/tools/karttapullautin-2.16.1/target/release/pullauta";
+const pilot = homedir() + "/dev/tools/karttapullautin-2.16.1/target/release/pullauta";
+const binary = process.env.PULLAUTA || (existsSync(pilot) ? pilot : "pullauta");
 const styles = {
   soe: 'fill="#55bcef" stroke="#0086cb" stroke-width="1.5"',
   vandloebsmidte: 'stroke="#0086cb" stroke-width="1.6"',
@@ -30,12 +32,16 @@ function lines(geometry) {
 }
 const ini = await readFile(new URL("pullauta.ini", import.meta.url), "utf8");
 const scratch = resolve(root, ".okort-batch");
-const pending = cells.filter(([e, n]) => !existsSync(root + "/sheets/" + n + "_" + e + "/map.png") ||
-  !existsSync(root + "/sheets/" + n + "_" + e + "/map.pgw"));
+const groups = new Map();
+for (const [e, n] of cells) {
+  if (await validSheet(root + "/sheets/" + n + "_" + e, [e, n])) continue;
+  const tile = Math.floor(n / 2) + "_" + Math.floor(e / 2);
+  if (!groups.has(tile)) groups.set(tile, []);
+  groups.get(tile).push([e, n]);
+}
 
-// Bound uncompressed XYZ staging and checkpoint each small group.
-for (let i = 0; i < pending.length; i += 4) {
-  const group = pending.slice(i, i + 4);
+// A 2x2 group shares one extraction of its 4x4 neighbourhood.
+for (const group of groups.values()) {
   const targets = new Set(group.map(([e, n]) => n + "_" + e));
   const inputs = new Set(targets);
   for (const [e, n] of group)
@@ -98,8 +104,7 @@ async function compose(x, y, id) {
     .composite([{ input: image, left: col, top: row }, { input: Buffer.from(svg + "</svg>") }])
     .png()
     .toFile(dir + "/map.tmp.png");
-  const pixel = 1 / scale;
-  await writeFile(dir + "/map.pgw", [pixel, 0, 0, -pixel, x + pixel / 2, y + 1000 - pixel / 2].join("\n") + "\n");
+  await writeFile(dir + "/map.pgw", world(x, y));
   await rename(dir + "/map.tmp.png", dir + "/map.png");
   console.log("Rendered", id);
 }

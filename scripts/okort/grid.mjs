@@ -28,7 +28,7 @@ export async function eachCell(task) {
         const start = Date.now();
         const id = y + "_" + x;
         try {
-          await task(x * 1000, y * 1000, id);
+          await task(x * 1000, y * 1000, id, i);
           console.log(i + 1, "/", cells.length, id, (Date.now() - start) / 1000, "s");
         } catch (error) {
           console.error(id, error.message);

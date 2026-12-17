@@ -24,3 +24,12 @@ test("reject ambiguous sizes and duplicate coordinates", () => {
   for (const input of [[], [[2, 3]], [[2, 3, 0]], [[2, 3, 1], [2, 3, 2]]])
     expect(() => plan(input)).toThrow();
 });
+
+test("split only oversized blocks without losing neighbours at either boundary", () => {
+  const catalog = [[544, 6294, 1e9], [545, 6294, 1e9], [549, 6294, 1], [550, 6294, 1]];
+  const blocks = plan(catalog, 10, 10e9);
+  expect(blocks.map(b => b.size)).toEqual([5, 5, 10]);
+  expect(blocks[1].ring).toEqual([catalog[0], catalog[3]]);
+  expect(blocks.flatMap(b => b.sheets)).toEqual(catalog);
+  expect(blocks[0].requiredBytes).toBe(20030000000);
+});
