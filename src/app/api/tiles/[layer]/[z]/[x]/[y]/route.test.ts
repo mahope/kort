@@ -4,6 +4,8 @@ import { GET } from "./route";
 
 // A fake key: the route must put it on the upstream request and nowhere else.
 const KEY = "test-dafo-key-not-real";
+const SWEDISH_ACCOUNT = "system:" + KEY;
+const BASIC_TOKEN = btoa(SWEDISH_ACCOUNT);
 // Mols Bjerge at zoom 14.
 const MOLS = { z: "14", x: "8672", y: "5084" };
 
@@ -35,10 +37,12 @@ afterEach(() => {
 
 async function expectNoKeyLeak(res: Response) {
   const text = await res.clone().text();
-  expect(text).not.toContain(KEY);
   expect(text).not.toContain("datafordeler.dk");
-  for (const [, value] of res.headers) expect(value).not.toContain(KEY);
-  for (const args of warn.mock.calls) expect(String(args.join(" "))).not.toContain(KEY);
+  for (const secret of [KEY, BASIC_TOKEN]) {
+    expect(text).not.toContain(secret);
+    for (const [, value] of res.headers) expect(value).not.toContain(secret);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(secret);
+  }
 }
 
 describe("GET /api/tiles/[layer]/[z]/[x]/[y]", () => {
@@ -227,4 +231,31 @@ it("paces even fast MapAnt responses across screen and PDF requests", async () =
   fetchMock.mockImplementation(() => { starts.push(Date.now()); return image(); });
   await Promise.all([call("mapant", "10", "580", "282.png"), call("mapant", "10", "581", "282.png")]);
   expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(250);
+});
+
+it("keeps Swedish Basic credentials on the server and restricts the WMTS matrix", async () => {
+  vi.stubEnv("LANTMATERIET_API_KEY", "");
+  expect((await call("se", "10", "547", "302.png")).status).toBe(503);
+  vi.stubEnv("LANTMATERIET_API_KEY", SWEDISH_ACCOUNT);
+  expect((await call("se", "18", "140000", "78000.png")).status).toBe(400);
+  expect((await call("se", "10", "100", "300.png")).status).toBe(404);
+  expect(fetchMock).not.toHaveBeenCalled();
+  fetchMock.mockResolvedValue(image());
+  const res = await call("se", "10", "547", "302.png");
+  expect(res.status).toBe(200);
+  expect(res.headers.get("Cache-Control")).toContain("no-store");
+  const [url, options] = fetchMock.mock.calls[0];
+  expect(url).toBe("https://maps.lantmateriet.se/topowebb/v1.1/wmts/1.0.0/topowebb/default/3857/10/302/547.png");
+  expect(new Headers(options.headers).get("Authorization")).toBe("Basic " + BASIC_TOKEN);
+  await expectNoKeyLeak(res);
+});
+
+it("keeps rejected Swedish Basic credentials out of the response and logs", async () => {
+  vi.stubEnv("LANTMATERIET_API_KEY", SWEDISH_ACCOUNT);
+  const authorization = "Basic " + BASIC_TOKEN;
+  fetchMock.mockResolvedValue(new Response(authorization, { status: 401, headers: { Authorization: authorization } }));
+  const res = await call("se", "10", "547", "302.png");
+  expect(res.status).toBe(502);
+  expect(warn).toHaveBeenCalled();
+  await expectNoKeyLeak(res);
 });

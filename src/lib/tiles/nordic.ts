@@ -1,9 +1,19 @@
 import { DATAFORSYNINGEN_TOKEN } from "@/lib/map/styles";
 import { tileBBox3857, type TileCoord } from "./bbox";
 
+// Geotorget system accounts use HTTP Basic, not the open overview token.
+export function swedishAuthorization(): string | undefined {
+  const account = process.env.LANTMATERIET_API_KEY?.trim();
+  if (!account || !/^[^:]+:.+$/.test(account)) return;
+  return "Basic " + Buffer.from(account).toString("base64");
+}
+
 // Server only. No part of the upstream URL comes from a query parameter.
 export function nordicTileUrl(layer: string, tile: TileCoord): string {
   const { z, x, y } = tile;
+  if (layer === "se") {
+    return `https://maps.lantmateriet.se/topowebb/v1.1/wmts/1.0.0/topowebb/default/3857/${z}/${y}/${x}.png`;
+  }
   if (layer === "mapant") return `https://www.mapant.fi/wmts/wmts_EPSG3857.php?z=${z}&x=${x}&y=${y}`;
   if (layer === "fi") {
     const key = process.env.NLS_API_KEY?.trim();

@@ -206,6 +206,10 @@ describe("generatePdf floor map", () => {
     expect(renderMapToImage).toHaveBeenCalledTimes(10);
     const overviewCall = renderMapToImage.mock.calls[0][0];
     expect(overviewCall.bearing).toBe(0);
+    // Three 277 mm sheets with two 10 mm overlaps at 1:10,000.
+    const place = overviewPlacement(calculatePdfLayout("A4", "portrait"), 5500, 8110);
+    expect(overviewCall.scale).toBeCloseTo(8110000 / place.h);
+    for (const [sheet] of renderMapToImage.mock.calls.slice(1)) expect(sheet.scale).toBe(10000);
   });
 
   it("renders A0 at most at 150 dpi, and lower on a device with a small canvas limit", async () => {
@@ -215,6 +219,7 @@ describe("generatePdf floor map", () => {
       scale: 10000, paperFormat: "A0", orientation: "portrait", dpi: 300,
     });
     // jsdom has no WebGL, so the device limit is the 4096 px fallback.
+    expect(renderMapToImage.mock.calls[0][0].scale).toBe(10000);
     const { canvasWidth, canvasHeight } = renderMapToImage.mock.calls[0][0];
     const at150 = calculatePdfLayout("A0", "portrait", 150);
     expect(Math.max(canvasWidth, canvasHeight)).toBeLessThanOrEqual(4096);

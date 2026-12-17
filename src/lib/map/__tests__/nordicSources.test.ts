@@ -181,3 +181,11 @@ it("does not print an empty island layer in the open Atlantic", () => {
   const bounds = { west: -12, east: -11.9, south: 62, north: 62.1 };
   expect(mapDataCredit("dtk25", { region: "nordic", bounds })).toContain("OpenTopoMap");
 });
+
+it("credits the licensed Swedish map only when enabled", () => {
+  const where = { region: "nordic" as const, bounds: DALSLAND, lantmaterietEnabled: true };
+  expect(mapDataCredit("dtk25", where)).toBe("Kortdata: Lantmäteriet");
+  expect(thirdPartyCredits(where).credits).toContain("© Lantmäteriet");
+  expect(mapDataCredit("dtk25", { ...where, lantmaterietEnabled: false })).toContain("OpenTopoMap");
+  expect(mapDataCredit("dtk25", { ...where, bounds: JOTUNHEIMEN })).toBe("Kortdata: Kartverket");
+});
