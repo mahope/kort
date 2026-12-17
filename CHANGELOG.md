@@ -7,6 +7,21 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+- Buoys, beacons and lights on the Danish chart are drawn with chart symbols
+  (IALA A): red cans, green cones, cardinal marks with their topmarks, isolated
+  danger, safe water and yellow special marks, stakes for fixed beacons and a
+  magenta flare on lights. They used to be coloured dots, and every cardinal
+  mark was an anonymous black dot. The snapshot now also has fixed beacons
+  (6,095 marks instead of 4,726).
+- Soundings under half a metre are left out; they lined every coast with 0, 0₁
+  and 0₂.
+
+### Fixed
+- The page could scroll on desktop, pushing the map up and leaving a white
+  band below it: hidden "opens in a new tab" texts at the bottom of the sidebar
+  stretched the page once the sidebar grew taller than the window.
+
 ## [0.1.1] - 2026-12-17
 
 ### Added

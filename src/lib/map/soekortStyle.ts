@@ -133,6 +133,12 @@ type Layer = Record<string, unknown> & {
 
 const inList = (values: number[]): ExpressionSpecification => ["in", ["get", "d"], ["literal", values]];
 
+/**
+ * Soundings below this depth (metres) are left out: they are 50 m model cells
+ * that touch the shore, and lined every coast with 0, 0₁ and 0₂.
+ */
+const MIN_SOUNDING = 0.5;
+
 /** Depth number: whole metres, and below 10 m the decimal in a smaller size (as on charts). */
 function soundingText(): ExpressionSpecification {
   const d: ExpressionSpecification = ["get", "d"];
@@ -264,7 +270,7 @@ export function soekortLayers(
       source: sourceId,
       "source-layer": "depth_labels",
       minzoom: z(v.shoalMinZoom),
-      filter: ["==", ["get", "k"], "s"],
+      filter: ["all", ["==", ["get", "k"], "s"], [">=", ["get", "d"], MIN_SOUNDING]],
       layout: {
         ...placement,
         "text-field": soundingText(),
@@ -286,7 +292,7 @@ export function soekortLayers(
       source: sourceId,
       "source-layer": "depth_labels",
       minzoom: z(v.gridMinZoom),
-      filter: ["==", ["get", "k"], "g"],
+      filter: ["all", ["==", ["get", "k"], "g"], [">=", ["get", "d"], MIN_SOUNDING]],
       layout: {
         ...placement,
         "text-field": soundingText(),

@@ -5,6 +5,7 @@ import { chartsInBounds, lakeChartDetails, lakeChartImageUrl, parseLakeCharts, t
 import { soekortDataUrl, vectorOverlayLayers, vectorOverlaySource } from "../vectorOverlays";
 import { overlaySource, OVERLAY_SOURCES } from "../sources";
 import { DATAFORSYNINGEN_TOKEN } from "../styles";
+import { parseSeamarkIconId, seamarkIconId } from "../seamarkIcons";
 
 const DIR = join(__dirname, "..", "..", "..", "..", "public", "data", "soekort");
 const read = (name: string) => JSON.parse(readFileSync(join(DIR, name), "utf8"));
@@ -96,9 +97,33 @@ describe("vector overlay layers", () => {
     expect(overlaySource("soemaerker", "dk", true).vector).toBe("soemaerker");
     expect(overlaySource("soemaerker", "dk", false)).toBe(OVERLAY_SOURCES.soemaerker);
     expect(overlaySource("soemaerker", "nordic", true)).toBe(OVERLAY_SOURCES.soemaerker);
-    expect(vectorOverlayLayers("soemaerker", "marks", 1).map((l) => l.type)).toEqual(["circle", "circle"]);
-    const points = read("soemaerker.geojson").features;
-    expect(new Set(points.map((p: { properties: { mark: string } }) => p.properties.mark))).toEqual(new Set(["green", "red", "yellow", "light", "buoy"]));
+    expect(vectorOverlayLayers("soemaerker", "marks", 1).map((l) => l.type)).toEqual(["symbol", "symbol"]);
+  });
+
+  it("draws every seamark in the snapshot with a chart symbol it knows", () => {
+    const points: { properties: { mark: string; b?: number; l?: number } }[] = read("soemaerker.geojson").features;
+    const marks = new Set(points.map((p) => p.properties.mark));
+    // The cardinal marks used to be anonymous black dots.
+    for (const m of ["port", "starboard", "north", "east", "south", "west", "danger", "safe", "special", "light"]) {
+      expect(marks).toContain(m);
+    }
+    for (const p of points) {
+      expect(parseSeamarkIconId(seamarkIconId(p.properties.mark, p.properties.b === 1))).not.toBeNull();
+    }
+    expect(points.some((p) => p.properties.b === 1)).toBe(true);
+    expect(points.some((p) => p.properties.l === 1)).toBe(true);
+  });
+
+  it("picks the icon from the mark and whether it is a beacon, with a flare on lit buoys", () => {
+    const [flareLayer, markLayer] = vectorOverlayLayers("soemaerker", "marks", 1);
+    expect(flareLayer.id).toBe("marks-flare");
+    expect((flareLayer as { filter?: unknown }).filter).toEqual(["==", ["get", "l"], 1]);
+    const image = (markLayer as { layout?: Record<string, unknown> }).layout?.["icon-image"];
+    expect(image).toEqual(["concat", "sm-", ["get", "mark"], ["case", ["==", ["get", "b"], 1], "-b", ""]]);
+    expect(parseSeamarkIconId("sm-north-b")).toEqual({ mark: "north", beacon: true });
+    expect(parseSeamarkIconId("sm-flare")).toEqual({ mark: "flare", beacon: false });
+    expect(parseSeamarkIconId("sm-nope")).toBeNull();
+    expect(parseSeamarkIconId("other-icon")).toBeNull();
   });
 
   it("serves each snapshot from our own origin", () => {

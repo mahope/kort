@@ -178,6 +178,15 @@ describe("søkort style", () => {
     expect(shoals(print) - shoals(screen)).toBeCloseTo(Math.log2(300 / 96), 6);
   });
 
+  it("leaves out soundings under half a metre, the 50 m cells that touch the shore", () => {
+    const { labels } = soekortLayers("d");
+    const soundings = labels.filter((l) => /^d-(shoals|soundings)-/.test(l.id));
+    expect(soundings.length).toBeGreaterThan(0);
+    for (const layer of soundings) {
+      expect(JSON.stringify((layer as { filter?: unknown }).filter)).toContain('[">=",["get","d"],0.5]');
+    }
+  });
+
   it("gives the shallow-water variant a band for each of the first metres", () => {
     expect(SOEKORT_VARIANTS.lavvande.bands.map(([d]) => d)).toEqual([0, 1, 2, 3, 4, 5, 10]);
     expect(SOEKORT_VARIANTS.klassisk.bands.map(([d]) => d)).toEqual([0, 2, 5, 10, 20]);

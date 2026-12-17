@@ -167,6 +167,10 @@ PMTiles attribution, so the hosted file carries them on its own.
 
 Run `python3 /scripts/marks.py /work/dk.osm.pbf /work/soemaerker.geojson`
 inside the build image (working directory /work), then copy the result to
-public/data/soekort. Only point locations and the symbol class are retained.
-The December 2026 snapshot has 4,726 points. © OpenStreetMap contributors,
-ODbL via Geofabrik. Use the same PBF as the lake mask.
+public/data/soekort. Only point locations and the chart symbol are retained:
+`mark` is the IALA A class (`port`, `starboard`, `north`, `east`, `south`,
+`west`, `danger`, `safe`, `special`, `other` or `light`), `b: 1` marks a fixed
+beacon (stake or withy) and `l: 1` a lit buoy or beacon. The app draws the
+symbols in `src/lib/map/seamarkIcons.ts`. The 17 December 2026 snapshot has
+6,095 points. © OpenStreetMap contributors, ODbL via Geofabrik. Use the same
+PBF as the lake mask.

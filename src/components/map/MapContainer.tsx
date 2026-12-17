@@ -37,6 +37,7 @@ import { topoCountryAt } from "@/lib/geo/regions";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
+import { attachSeamarkIcons } from "@/lib/map/seamarkIcons";
 import { LakeChartPopup } from "./LakeChartPopup";
 import { SoekortLayers } from "./SoekortLayers";
 import { PrintFrame } from "./PrintFrame";
@@ -66,6 +67,11 @@ const RASTER_BASE_LAYERS = getRasterBaseLayers("screen");
 function collapseAttributionOnTouch(e: { target: import("maplibre-gl").Map }) {
   if (!window.matchMedia("(pointer: coarse)").matches) return;
   e.target.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+}
+
+function onMapLoad(e: { target: import("maplibre-gl").Map }) {
+  attachSeamarkIcons(e.target);
+  collapseAttributionOnTouch(e);
 }
 
 export function MapContainer() {
@@ -197,7 +203,7 @@ export function MapContainer() {
       padding={padding}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      onLoad={collapseAttributionOnTouch}
+      onLoad={onMapLoad}
       onError={tileRetry.onError}
       onSourceData={tileRetry.onSourceData}
       mapStyle={mapStyle}

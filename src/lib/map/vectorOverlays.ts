@@ -1,4 +1,5 @@
 import type { ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecification } from "maplibre-gl";
+import { SEAMARK_ICON_PREFIX, seamarkIconId } from "./seamarkIcons";
 
 /**
  * Lake depths, historical lake charts and wrecks: small GeoJSON snapshots in
@@ -157,23 +158,30 @@ export function vectorOverlayLayers(
 ): LayerSpecification[] {
   switch (kind) {
     case "soemaerker": {
-      const mm = pxPerMm;
-      const light: ExpressionSpecification = ["==", ["get", "mark"], "light"];
-      const minzoom = 10.5 + Math.log2(mm / SCREEN_PX_PER_MM);
+      // Chart symbols from seamarkIcons.ts, a cardinal mark about 6 mm tall from
+      // 1:25.000 and smaller further out, so a harbour does not turn into a clump.
+      const scale = pxPerMm / SCREEN_PX_PER_MM;
+      const zoff = Math.log2(scale);
+      const size: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10.5 + zoff, 0.65 * scale, 13 + zoff, 1.35 * scale];
+      const minzoom = 10.5 + zoff;
+      const icon = { "icon-anchor": "bottom", "icon-size": size, "icon-allow-overlap": true } as const;
       return [
         {
-          id: `${sourceId}-mark`, source: sourceId, type: "circle", minzoom,
-          paint: {
-            "circle-radius": ["case", light, 1.25 * mm, 0.8 * mm],
-            "circle-color": ["match", ["get", "mark"], "red", "#bb353b", "green", "#00724e",
-              "yellow", "#f1bc2c", "light", "#fff4b0", "#243749"],
-            "circle-stroke-color": ["case", light, "#823d77", "#ffffff"],
-            "circle-stroke-width": 0.3 * mm, "circle-opacity": opacity, "circle-stroke-opacity": opacity,
-          },
+          id: `${sourceId}-flare`, source: sourceId, type: "symbol", minzoom,
+          filter: ["==", ["get", "l"], 1],
+          layout: { ...icon, "icon-image": seamarkIconId("flare"), "icon-ignore-placement": true },
+          paint: { "icon-opacity": opacity },
         },
         {
-          id: `${sourceId}-light`, source: sourceId, type: "circle", minzoom, filter: light,
-          paint: { "circle-radius": 0.46 * mm, "circle-color": "#823d77", "circle-opacity": opacity },
+          id: `${sourceId}-mark`, source: sourceId, type: "symbol", minzoom,
+          layout: {
+            ...icon,
+            "icon-image": ["concat", SEAMARK_ICON_PREFIX, ["get", "mark"], ["case", ["==", ["get", "b"], 1], "-b", ""]],
+            // Soundings and names give way to the marks, not the other way round.
+            "icon-ignore-placement": false,
+            "symbol-sort-key": ["match", ["get", "mark"], "light", 1, 0],
+          },
+          paint: { "icon-opacity": opacity },
         },
       ];
     }
