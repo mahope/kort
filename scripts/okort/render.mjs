@@ -2,9 +2,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { homedir } from "node:os";
 import { existsSync } from "node:fs";
-import { copyFile, mkdir, readFile, rename, rm } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import sharp from "sharp";
-import { eachCell, root } from "./grid.mjs";
+import { cells, root } from "./grid.mjs";
 
 const binary = process.env.PULLAUTA || homedir() + "/dev/tools/karttapullautin-2.16.1/target/release/pullauta";
 const styles = {
@@ -27,22 +28,49 @@ function lines(geometry) {
       throw Error("Unexpected WFS geometry " + geometry.type);
   }
 }
-await eachCell(async (x, y, id) => {
-  const dir = root + "/sheets/" + id;
-  const data = root + "/data/" + id;
-  if (existsSync(dir + "/map.png")) return;
-  await mkdir(dir, { recursive: true });
-  await copyFile(new URL("pullauta.ini", import.meta.url), dir + "/pullauta.ini");
-  if (!existsSync(dir + "/terrain.png")) {
-    await promisify(execFile)(binary, [data + ".laz"], {
-      cwd: dir,
+const ini = await readFile(new URL("pullauta.ini", import.meta.url), "utf8");
+const scratch = resolve(root, ".okort-batch");
+const pending = cells.filter(([e, n]) => !existsSync(root + "/sheets/" + n + "_" + e + "/map.png") ||
+  !existsSync(root + "/sheets/" + n + "_" + e + "/map.pgw"));
+
+// Bound uncompressed XYZ staging and checkpoint each small group.
+for (let i = 0; i < pending.length; i += 4) {
+  const group = pending.slice(i, i + 4);
+  const targets = new Set(group.map(([e, n]) => n + "_" + e));
+  const inputs = new Set(targets);
+  for (const [e, n] of group)
+    for (let x = e - 1; x <= e + 1; x++)
+      for (let y = n - 1; y <= n + 1; y++)
+        if (existsSync(root + "/data/" + y + "_" + x + ".laz")) inputs.add(y + "_" + x);
+
+  await rm(scratch, { recursive: true, force: true });
+  await mkdir(scratch + "/in", { recursive: true });
+  await mkdir(scratch + "/out");
+  try {
+    await writeFile(scratch + "/pullauta.ini", ini);
+    for (const id of inputs) {
+      await symlink(resolve(root, "data", id + ".laz"), scratch + "/in/" + id + ".laz");
+      // 2.16.1 plan.rs builds dependencies before excluding existing outputs.
+      if (!targets.has(id)) await writeFile(scratch + "/out/" + id + ".png", "");
+    }
+    await promisify(execFile)(binary, [], {
+      cwd: scratch,
       env: { ...process.env, RAYON_NUM_THREADS: "2" },
     });
-    await rename(dir + "/pullautus_depr.png", dir + "/terrain.png");
-    await rm(dir + "/temp", { recursive: true, force: true });
+    for (const [e, n] of group) await compose(e * 1000, n * 1000, n + "_" + e);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
   }
-  const [dx, , , dy, left, top] = (await readFile(dir + "/pullautus.pgw", "utf8")).trim().split(/\s+/).map(Number);
-  if (!(dx > 0 && dy < 0 && Math.abs(left - x) < 5 && Math.abs(top - y - 1000) < 5)) throw Error("Check world file");
+}
+
+async function compose(x, y, id) {
+  const dir = root + "/sheets/" + id;
+  const data = root + "/data/" + id;
+  const base = scratch + "/out/" + id + "_depr";
+  await mkdir(dir, { recursive: true });
+  const [dx, , , dy, left, top] = (await readFile(base + ".pgw", "utf8")).trim().split(/\s+/).map(Number);
+  if (!(dx > 0 && dy === -dx && left >= x - 1 && left < x + 1001 && top > y - 1 && top <= y + 1001))
+    throw Error("Check world file for " + id);
   const width = 2400;
   let svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="2400" viewBox="0 0 1000 1000" fill="none" fill-rule="evenodd" stroke-linejoin="round">';
@@ -56,21 +84,22 @@ await eachCell(async (x, y, id) => {
         "<path " + (path ? 'stroke="#171717" stroke-width="1.5" stroke-dasharray="8 3"' : style) + ' d="' + d + '"/>';
     }
   }
-  // DHM sheets cover the full kilometre. Align the raster to the exact grid.
-  const terrain = sharp(dir + "/terrain.png");
+  // Batch crops to LAS header bounds (sometimes partial at the coast).
+  // Exclude the two extra canvas pixels and preserve the ground scale.
+  const terrain = sharp(base + ".png");
   const size = await terrain.metadata();
-  const col = Math.max(0, Math.round((x - left) / dx));
-  const row = Math.max(0, Math.round((y + 1000 - top) / dy));
-  await terrain
-    .extract({
-      left: col,
-      top: row,
-      width: Math.min(size.width - col, Math.round(1000 / dx)),
-      height: Math.min(size.height - row, Math.round(-1000 / dy)),
-    })
-    .resize(width, width, { fit: "fill" })
-    .composite([{ input: Buffer.from(svg + "</svg>") }])
+  const scale = width / 1000;
+  const image = await terrain.extract({ left: 0, top: 0, width: size.width - 2, height: size.height - 2 })
+    .resize(Math.max(1, Math.round((size.width - 2) * dx * scale)),
+      Math.max(1, Math.round((size.height - 2) * dx * scale)), { fit: "fill" }).png().toBuffer();
+  const col = Math.round((left - dx / 2 - x) * scale);
+  const row = Math.round((y + 1000 - top - dx / 2) * scale);
+  await sharp({ create: { width, height: width, channels: 3, background: "white" } })
+    .composite([{ input: image, left: col, top: row }, { input: Buffer.from(svg + "</svg>") }])
     .png()
     .toFile(dir + "/map.tmp.png");
+  const pixel = 1 / scale;
+  await writeFile(dir + "/map.pgw", [pixel, 0, 0, -pixel, x + pixel / 2, y + 1000 - pixel / 2].join("\n") + "\n");
   await rename(dir + "/map.tmp.png", dir + "/map.png");
-});
+  console.log("Rendered", id);
+}
