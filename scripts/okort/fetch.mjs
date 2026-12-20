@@ -2,7 +2,7 @@
 // Datafordeler closed our first user on 18 Dec 2026 over load, so every limit here is fixed and low:
 // at most two requests in flight, a cap on requests per minute and on MB/s for the whole process
 // (every body, JSON included), and requests only inside the agreed night window (22-05
-// Europe/Copenhagen). A 401/403 halts every request in the process at once.
+// Europe/Copenhagen). A 401/403 halts every request in the process at once, and so does 05:00.
 import { createWriteStream } from "node:fs";
 import { readFile, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -18,7 +18,7 @@ export const JOBS = number("JOBS", 2, 2);
 let perMinute = number("CALLS_PER_MIN", 20, 60);
 const MBPS = number("MAX_MBPS", 4, 4);
 
-/** Thrown for 401/403: the caller must stop everything and tell a human. */
+/** Thrown for 401/403 or a missing key: the caller must stop everything and tell a human. */
 export class AuthError extends Error {}
 /** Thrown when the night window has closed; the caller resumes next night. */
 export class WindowClosed extends Error {}
@@ -41,7 +41,12 @@ export function mayStart(t = new Date()) {
 
 let key;
 async function apiKey() {
-  key ??= (await readFile(process.env.KEY_FILE || homedir() + "/.config/kort/datafordeler.key", "utf8")).trim();
+  try {
+    key ??= (await readFile(process.env.KEY_FILE || homedir() + "/.config/kort/datafordeler.key", "utf8")).trim();
+  } catch {
+    throw halt(new AuthError("API key file unreadable"));
+  }
+  if (!key) throw halt(new AuthError("API key file empty"));
   return key;
 }
 
@@ -53,6 +58,19 @@ function halt(error) {
   abort.abort(halted);
   return halted;
 }
+
+// At 05:00 every open transfer is aborted, even one that is waiting for the server.
+let closed;
+const closing = new AbortController();
+let watcher;
+function watchWindow() {
+  watcher ??= setInterval(() => {
+    if (inNightWindow()) return;
+    closed ??= new WindowClosed("Night window closed during a transfer");
+    closing.abort(closed);
+  }, 5000).unref();
+}
+const fatal = () => halted ?? closed;
 
 // One shared schedule for request starts and one shared byte budget.
 let nextStart = 0;
@@ -71,8 +89,8 @@ async function slot() {
 // The next moment the byte budget is free. Idle time is never saved up as a burst allowance.
 let free = 0;
 async function account(n) {
-  if (halted) throw halted;
-  if (!inNightWindow()) throw new WindowClosed("Night window closed during a transfer");
+  if (fatal()) throw fatal();
+  if (!inNightWindow()) throw (closed ??= new WindowClosed("Night window closed during a transfer"));
   free = Math.max(free, Date.now()) + n / (MBPS * 1e6) * 1000;
   const ahead = free - Date.now();
   if (ahead > 0) await wait(ahead);
@@ -109,37 +127,40 @@ export async function get(endpoint, params, consume, { label = endpoint.split("/
     try {
       const url = new URL(endpoint);
       url.search = new URLSearchParams({ ...params, apikey: await apiKey() });
+      watchWindow();
       stats.requests++;
-      const response = await fetch(url, { signal: AbortSignal.any([AbortSignal.timeout(1800000), abort.signal]), redirect: "error" });
+      const signal = AbortSignal.any([AbortSignal.timeout(1800000), abort.signal, closing.signal]);
+      const response = await fetch(url, { signal, redirect: "error" });
       status = response.status;
       if (status === 401 || status === 403) {
-        await response.body?.cancel();
-        throw halt(new AuthError(label + " HTTP " + status));
+        halt(new AuthError(label + " HTTP " + status));
+        await response.body?.cancel().catch(() => {});
+        throw halted;
       }
       if (response.ok) {
         try {
           return await consume(response);
         } catch (error) {
-          if (halted || error instanceof WindowClosed) throw halted ?? error;
+          if (fatal() || error instanceof WindowClosed) throw fatal() ?? error;
           status = "invalid body";
         }
       } else {
         retryAfter = Number(response.headers.get("retry-after")) || 0;
-        await response.body?.cancel();
+        await response.body?.cancel().catch(() => {});
         if (status >= 400 && status < 500 && status !== 408 && status !== 429) break;
         stats.throttled++;
         // Back off for the rest of the process, not just this request.
         perMinute = Math.max(2, perMinute / 2);
       }
     } catch (error) {
-      if (halted) throw halted;
+      if (fatal()) throw fatal();
       if (error instanceof WindowClosed) throw error;
       status ??= "unavailable";
     }
     if (attempt < attempts - 1) {
       const backoff = Math.min(300, 15 * 2 ** attempt) * (0.5 + Math.random());
       console.error(label + " HTTP " + status + ", retry " + (attempt + 1) + " in " + Math.round(backoff) + " s");
-      await Promise.race([wait(1000 * Math.max(backoff, Math.min(retryAfter, 600))), new Promise(ok => abort.signal.addEventListener("abort", ok))]);
+      await wait(1000 * Math.max(backoff, Math.min(retryAfter, 600)), undefined, { signal: abort.signal }).catch(() => {});
       if (halted) throw halted;
     }
   }

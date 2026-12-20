@@ -175,7 +175,7 @@ still running at 05:00 is aborted, at most two are in flight (JOBS ≤ 2),
 CALLS_PER_MIN defaults to 20 (≤ 60) and every body, JSON included, counts
 towards MAX_MBPS for the whole process (default and ceiling 4 MB/s). Every 429
 or 5xx halves the request rate for the rest of the run, and a 401/403 aborts
-every open request at once. Exit code 3 means 401/403: stop everything and alert a
+every open request at once. Exit code 3 means 401/403 or an unreadable key file: stop everything and alert a
 human. Exit code 4 means the window closed; rerun the next night. The catalogue
 must name 1 km GeoTIFFs (`…_1km_<north>_<east>.tif`); cells without a tile
 (open sea) are skipped like a missing neighbour.
