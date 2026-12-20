@@ -133,6 +133,7 @@ async function convert(pdal, cell) {
     if (!existsSync(out + ".part.laz") || (await pointCount(out + ".part.laz")) === 0) {
       await rm(out + ".part.laz", { force: true });
       await writeFile(root + "/data/" + id(cell) + ".empty", "");
+      console.log("empty", id(cell));
       return;
     }
     await rename(out + ".part.laz", out);

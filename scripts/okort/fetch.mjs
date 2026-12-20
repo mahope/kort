@@ -160,8 +160,8 @@ export async function get(endpoint, params, consume, { label = endpoint.split("/
     if (attempt < attempts - 1) {
       const backoff = Math.min(300, 15 * 2 ** attempt) * (0.5 + Math.random());
       console.error(label + " HTTP " + status + ", retry " + (attempt + 1) + " in " + Math.round(backoff) + " s");
-      await wait(1000 * Math.max(backoff, Math.min(retryAfter, 600)), undefined, { signal: abort.signal }).catch(() => {});
-      if (halted) throw halted;
+      await wait(1000 * Math.max(backoff, Math.min(retryAfter, 600)), undefined, { signal: AbortSignal.any([abort.signal, closing.signal]) }).catch(() => {});
+      if (fatal()) throw fatal();
     }
   }
   stats.failed++;
