@@ -36,7 +36,7 @@ export function SeaBadge() {
   if (!seaOn) return null;
   return (
     <div
-      className="pointer-events-none absolute left-14 top-[4.25rem] z-[1] rounded bg-white/90 px-2 py-1 text-xs font-semibold leading-tight text-slate-900 shadow-sm"
+      className="pointer-events-none absolute left-14 top-[4.25rem] min-[620px]:max-md:landscape:has-[+[data-move-banner]]:left-[calc(50%+1.5rem)] z-[1] rounded bg-white/90 px-2 py-1 text-xs font-semibold leading-tight text-slate-900 shadow-sm"
       role="note"
       data-testid="sea-badge"
     >

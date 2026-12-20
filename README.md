@@ -126,6 +126,11 @@ npm run build       # production build
 Check on-demand loading of jsPDF, Terra Draw and the map bundle against a local
 production server with `BASE=http://localhost:3000 PLAYWRIGHT_DIR=/path/to/node_modules node tests/e2e/bundle.mjs`.
 
+With the same environment variables and a default mahoje build, run
+`node tests/e2e/move-banner.mjs` to check the legacy host with saved offline
+areas and the sea warning on mobile and desktop. The test routes the old host
+to the local server and blocks tile requests.
+
 Unused code is checked with `npx knip@6.44.1`; `knip.json` lists the known
 false positives.
 

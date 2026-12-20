@@ -48,8 +48,9 @@ export function MoveBanner({ map = false }: { map?: boolean }) {
   return (
     <aside
       aria-label="Ny adresse til kortet"
+      data-move-banner
       className={map
-        ? "absolute inset-x-3 top-24 z-[2] mx-auto w-fit max-w-[calc(100%-1.5rem)] max-md:top-16 max-md:[[role=note]+&]:top-24 min-[620px]:max-md:landscape:inset-x-auto min-[620px]:max-md:landscape:left-16 min-[620px]:max-md:landscape:top-2 min-[620px]:max-md:landscape:max-w-[calc(50%-5.5rem)]"
+        ? "absolute inset-x-3 top-24 z-[2] mx-auto w-fit max-w-[calc(100%-1.5rem)] max-md:top-16 max-md:[[role=note]+&]:top-24 min-[620px]:max-md:landscape:inset-x-auto min-[620px]:max-md:landscape:left-16 min-[620px]:max-md:landscape:top-2 min-[620px]:max-md:landscape:[[role=note]+&]:top-2 min-[620px]:max-md:landscape:max-w-[calc(50%-5.5rem)]"
         : "relative z-10"}
     >
       <div className="flex items-center justify-center gap-1 rounded border border-border bg-surface pl-3 pr-1 text-sm leading-snug text-foreground shadow-sm">
