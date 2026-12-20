@@ -69,6 +69,21 @@ for (const group of groups.values()) {
   }
 }
 
+// Optional OpenStreetMap paths (osm.mjs, ODbL). GeoDanmark wins: OSM lines within 8 m of a
+// GeoDanmark centre line are masked out, so the same path is never drawn twice with an offset.
+async function osmPaths(file, toPath, roads) {
+  if (!existsSync(file)) return "";
+  const styleFor = { track: 'stroke-width="2.1" stroke-dasharray="12 3"' };
+  let out = "";
+  for (const { geometry, kind } of JSON.parse(await readFile(file, "utf8")))
+    out += '<path stroke="#171717" ' + (styleFor[kind] || 'stroke-width="1.5" stroke-dasharray="8 3"') + ' d="' + toPath(geometry) + '"/>';
+  if (!out) return "";
+  return '<mask id="osm" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="1200">' +
+    '<rect x="-100" y="-100" width="1200" height="1200" fill="#fff"/>' +
+    (roads ? '<path stroke="#000" stroke-width="16" stroke-linecap="round" d="' + roads + '"/>' : "") +
+    '</mask><g mask="url(#osm)">' + out + "</g>";
+}
+
 async function compose(x, y, id) {
   const dir = root + "/sheets/" + id;
   const data = root + "/data/" + id;
@@ -80,16 +95,20 @@ async function compose(x, y, id) {
   const width = 2400;
   let svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="2400" viewBox="0 0 1000 1000" fill="none" fill-rule="evenodd" stroke-linejoin="round">';
+  const toPath = (geometry) => lines(geometry)
+    .map((line) => "M" + line.map(([e, n]) => (e - x).toFixed(2) + "," + (y + 1000 - n).toFixed(2)).join(" "))
+    .join("");
+  let roads = "";
   for (const [layer, style] of Object.entries(styles)) {
     const features = JSON.parse(await readFile(data + "." + layer + ".json", "utf8"));
     for (const { geometry, path } of features) {
-      const d = lines(geometry)
-        .map((line) => "M" + line.map(([e, n]) => (e - x).toFixed(2) + "," + (y + 1000 - n).toFixed(2)).join(" "))
-        .join("");
+      const d = toPath(geometry);
+      if (layer === "vejmidte") roads += d;
       svg +=
         "<path " + (path ? 'stroke="#171717" stroke-width="1.5" stroke-dasharray="8 3"' : style) + ' d="' + d + '"/>';
     }
   }
+  svg += await osmPaths(data + ".osm.json", toPath, roads);
   // Batch crops to LAS header bounds (sometimes partial at the coast).
   // Exclude the two extra canvas pixels and preserve the ground scale.
   const terrain = sharp(base + ".png");

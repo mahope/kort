@@ -46,6 +46,30 @@ changing settings or refreshing data. Never run two writers on the same cell.
 
 These are pilot hypotheses, not field-calibrated passability estimates.
 
+## OpenStreetMap paths
+
+GeoDanmark misses many small forest paths. In 25 km² of Rold Skov OSM had about
+31 km of `highway=path` and 4 km of bridleways more than 10 m from any GeoDanmark
+centre line, while tracks were almost all in GeoDanmark already. The renderer
+therefore draws optional `<north>_<east>.osm.json` beside the WFS files: paths,
+footways, bridleways and steps as GeoDanmark paths, tracks a little wider. OSM
+lines within 8 m of a GeoDanmark road or path are masked out, so GeoDanmark wins
+and nothing is drawn twice. Without the files the output is unchanged.
+
+```sh
+ogr2ogr -f GeoJSON -t_srs EPSG:25832 -lco COORDINATE_PRECISION=2 -lco RFC7946=NO \
+  -where "highway IN ('path','footway','bridleway','track','steps')" -select highway \
+  stier.geojson denmark-latest.osm.pbf lines
+BLOCKS="$WORK/blocks.json" node scripts/okort/osm.mjs stier.geojson 6290_550 ...
+```
+
+Use the [Geofabrik Denmark extract](https://download.geofabrik.de/europe/denmark.html)
+(GeoJSONSeq is always WGS 84, so use GeoJSON). osm.mjs writes
+`$WORK/wfs/<block>/<north>_<east>.osm.json` for each target sheet (+5 m), beside
+the block WFS from dtm.mjs. The data is © OpenStreetMap contributors under the
+ODbL; the credit on the map, in the PDF, in `dataSources.ts` and in NOTICE.md
+says so.
+
 ## Archive and local preview
 
 ```sh

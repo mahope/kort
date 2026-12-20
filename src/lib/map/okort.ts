@@ -4,7 +4,7 @@ import { latlngToUtm } from "@/lib/geo/utm";
 export const OKORT_ARCHIVE = process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles";
 export const OKORT_URL = "pmtiles://" + OKORT_ARCHIVE;
 export const OKORT_CREDIT =
-  "Orienteringskort genereret med Karttapullautin fra Danmarks Højdemodel og GeoDanmark, Klimadatastyrelsen";
+  "Orienteringskort genereret med Karttapullautin fra Danmarks Højdemodel og GeoDanmark, Klimadatastyrelsen, og stier fra © OpenStreetMap-bidragydere (ODbL)";
 export const OKORT_NOTE =
   "Beta. Kortet er ikke kontrolleret i felten og må ikke bruges til konkurrencer uden kortlægning.";
 export const OKORT_LEGEND =
