@@ -204,6 +204,11 @@ export function MapContainer() {
     if ("flyToTarget" in event && event.flyToTarget === useMapStore.getState().flyToTarget) clearFlyTo();
     updateDtmInView();
   }, [clearFlyTo, updateDtmInView]);
+  // The coverage can arrive before the map exists, so look again once it has loaded.
+  const onLoad = useCallback((event: { target: import("maplibre-gl").Map }) => {
+    collapseAttributionOnTouch(event);
+    updateDtmInView();
+  }, [updateDtmInView]);
 
   return (
     <Map
@@ -212,7 +217,7 @@ export function MapContainer() {
       padding={padding}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      onLoad={collapseAttributionOnTouch}
+      onLoad={onLoad}
       onError={tileRetry.onError}
       onSourceData={tileRetry.onSourceData}
       mapStyle={mapStyle}
