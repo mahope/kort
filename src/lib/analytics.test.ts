@@ -8,12 +8,17 @@ afterEach(() => {
 
 function fakeDom(hostname: string) {
   const appended: Array<{ src: string; defer: boolean; dataset: Record<string, string> }> = [];
-  vi.stubGlobal("window", { location: { hostname } });
+  const listeners: Array<(e: unknown) => void> = [];
+  vi.stubGlobal("window", { location: { hostname, href: `https://${hostname}/` } });
   vi.stubGlobal("document", {
     createElement: () => ({ src: "", defer: false, dataset: {} }),
     head: { appendChild: (el: (typeof appended)[number]) => appended.push(el) },
+    addEventListener: (_type: string, fn: (e: unknown) => void) => listeners.push(fn),
   });
-  return appended;
+  return Object.assign(appended, {
+    click: (href: string) =>
+      listeners.forEach((fn) => fn({ target: { closest: () => ({ href }) } })),
+  });
 }
 
 it.each([
@@ -69,4 +74,19 @@ it("sends events through window.umami once enabled, and not before", async () =>
   await enableAnalytics();
   await trackEvent("PDF Download", { format: "A4" });
   expect(track).toHaveBeenCalledWith("PDF Download", { format: "A4" });
+});
+
+it("tracks outbound link clicks like Plausible did, and ignores internal links", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  const dom = fakeDom("topokortet.dk");
+  const track = vi.fn();
+  (window as unknown as { umami: { track: typeof track } }).umami = { track };
+  const { enableAnalytics } = await import("./analytics");
+  await enableAnalytics();
+  dom.click("https://topokortet.dk/kilder");
+  dom.click("/om");
+  dom.click("mailto:test@example.org");
+  expect(track).not.toHaveBeenCalled();
+  dom.click("https://dataforsyningen.dk/");
+  expect(track).toHaveBeenCalledWith("Outbound Link: Click", { url: "https://dataforsyningen.dk/" });
 });

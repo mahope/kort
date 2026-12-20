@@ -29,6 +29,24 @@ export async function enableAnalytics() {
   // Umami's own guard: the tracker stays silent on any other host.
   script.dataset.domains = hosts.join(",");
   document.head.appendChild(script);
+  document.addEventListener("click", trackOutboundClick, { capture: true });
+}
+
+/** Same event name and prop as Plausible's outbound-link tracking, so imported history lines up. */
+export const OUTBOUND_EVENT = "Outbound Link: Click";
+
+function trackOutboundClick(event: Event) {
+  const target = event.target as Element | null;
+  const link = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!link) return;
+  let url: URL;
+  try {
+    url = new URL(link.href, window.location.href);
+  } catch {
+    return;
+  }
+  if (!url.protocol.startsWith("http") || url.hostname === window.location.hostname) return;
+  void trackEvent(OUTBOUND_EVENT, { url: url.href });
 }
 
 export async function trackEvent(

@@ -44,7 +44,7 @@ describe("security headers (next.config.ts)", () => {
     );
   });
 
-  it("loads the Umami tracker script from stats.mahoje.dk only", () => {
+  it("allows the Umami tracker script from stats.mahoje.dk", () => {
     expect(directive("script-src")).toContain("https://stats.mahoje.dk");
   });
 
