@@ -129,9 +129,9 @@ async function convert(pdal, cell) {
   await writeFile(spec, JSON.stringify({ pipeline }));
   try {
     await promisify(execFile)(pdal[0], [...pdal.slice(1), "pipeline", spec], { maxBuffer: 1 << 24 });
-    if ((await pointCount(out + ".part.laz")) === 0) {
-      // An all-sea tile: no points, nothing to render from.
-      await rm(out + ".part.laz");
+    // An all-sea tile: no points (PDAL may skip the file entirely), nothing to render from.
+    if (!existsSync(out + ".part.laz") || (await pointCount(out + ".part.laz")) === 0) {
+      await rm(out + ".part.laz", { force: true });
       await writeFile(root + "/data/" + id(cell) + ".empty", "");
       return;
     }
