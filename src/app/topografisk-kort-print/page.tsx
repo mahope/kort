@@ -5,6 +5,8 @@ import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import { getBrand } from "@/config/brand";
 import { LINK_CLASS, LINK_MUTED_CLASS } from "@/lib/ui/linkClasses";
 
+const printUrl = getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/";
+
 export const metadata: Metadata = {
   title: "Udskriv Topografisk Kort som PDF - Gratis Dansk Kortudskrivning",
   description:
@@ -13,6 +15,10 @@ export const metadata: Metadata = {
     canonical: "/topografisk-kort-print",
   },
   openGraph: {
+    ...(getBrand().id === "mahoje" && {
+      url: "/topografisk-kort-print",
+      images: ["/opengraph-image"],
+    }),
     title: "Udskriv Topografisk Kort som PDF - Gratis",
     description:
       "Print danske topografiske kort i høj kvalitet. Vælg målestok, papirformat og download som PDF med UTM-gitter.",
@@ -54,6 +60,7 @@ export default function LandingPage() {
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    ...(getBrand().id === "mahoje" && { url: getBrand().baseUrl + "/topografisk-kort-print" }),
     mainEntity: FAQ_ITEMS.map((item) => ({
       "@type": "Question",
       name: item.q,
@@ -88,7 +95,7 @@ export default function LandingPage() {
             papirformat og download med UTM-gitter &mdash; klar til print.
           </p>
           <Link
-            href={getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/"}
+            href={printUrl}
             prefetch={false}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-hover transition-colors"
           >
@@ -203,7 +210,7 @@ export default function LandingPage() {
           </ol>
           <div className="mt-8">
             <Link
-              href={getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/"}
+              href={printUrl}
               prefetch={false}
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover transition-colors"
             >
@@ -280,7 +287,7 @@ export default function LandingPage() {
             Ingen login, ingen betaling. Bare kort.
           </p>
           <Link
-            href={getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/"}
+            href={printUrl}
             prefetch={false}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-hover transition-colors"
           >

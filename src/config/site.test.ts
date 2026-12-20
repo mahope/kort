@@ -41,3 +41,10 @@ it("lists all map guides once and keeps the original Solaris sitemap", () => {
     "/skovkort", "/hoejdekurver", "/kort-til-print", "/4-cm-kort", "/orienteringskort",
     "/vandrekort", "/offline-kort", "/kort-app"].sort());
 });
+
+it.each(["mahoje", "solaris"])("gates the smart banner by brand on %s", async (brand) => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", brand);
+  vi.stubEnv("NEXT_PUBLIC_APP_LINKS", "on");
+  const { metadata } = await import("@/app/layout");
+  expect(metadata.itunes).toEqual(brand === "mahoje" ? { appId: "6842337772" } : undefined);
+});

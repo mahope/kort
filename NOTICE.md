@@ -68,7 +68,7 @@ If you deploy your own copy:
    With your own build of the depth tiles, put your own download date in
    `SOEKORT_DDM_RETRIEVED` (`src/lib/map/sources.ts`); the WMS layers say
    "Indeholder WMS-tjeneste" instead.
-6. Analytics: `src/lib/analytics.ts` only reports on kort.mahoje.dk and
+6. Analytics: `src/lib/analytics.ts` only reports on topokortet.dk, kort.mahoje.dk and
    kort.solaris.dk. Point it at your own Plausible (or remove it) if you want
    statistics for your copy.
 

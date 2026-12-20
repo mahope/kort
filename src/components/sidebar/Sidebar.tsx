@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { SearchBar } from "@/components/search/SearchBar";
 import { LayerSelector } from "./LayerSelector";
@@ -269,10 +270,10 @@ function SidebarContent() {
         <div className="flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
           <span>Kortdata &copy; Klimadatastyrelsen</span>
           <span>&middot;</span>
-          <a href="/kilder" className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2">Datakilder</a>
+          <Link prefetch={false} href="/kilder" className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2">Datakilder</Link>
           <span>&middot;</span>
-          <a href="/om" className="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-text-secondary underline underline-offset-2">Om</a>
-          {brand.id === "mahoje" && <a href="/topografisk-kort-print" className={`inline-flex min-h-11 items-center ${LINK_CLASS}`}>Kortguider</a>}
+          <Link prefetch={false} href="/om" className="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-text-secondary underline underline-offset-2">Om</Link>
+          {brand.id === "mahoje" && <Link prefetch={false} href="/topografisk-kort-print" className={`inline-flex min-h-11 items-center ${LINK_CLASS}`}>Kortguider</Link>}
           <span>&middot;</span>
           <a href={brand.github} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2">Open source på GitHub<span className="sr-only"> (åbner i ny fane)</span></a>
           {brand.id === "solaris" && (

@@ -1,5 +1,6 @@
 import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBrand } from "@/config/brand";
 import { guides } from "@/config/guides";
@@ -47,7 +48,7 @@ export default async function GuidePage(props: Props) {
     <main className="mx-auto max-w-3xl px-6 pb-12 text-foreground sm:px-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <header className="flex items-baseline gap-2 border-b border-border py-4">
-        <a href="/" className="inline-flex min-h-11 items-center font-display text-2xl">Topokortet</a>
+        <Link prefetch={false} href="/" className="inline-flex min-h-11 items-center font-display text-2xl">Topokortet</Link>
         <span className="text-sm text-text-secondary">af Mahoje</span>
       </header>
       <article className="space-y-5 py-9 leading-relaxed sm:py-12">
@@ -67,7 +68,7 @@ export default async function GuidePage(props: Props) {
             <p>{answer}</p>
           </section>
         ))}
-        {slug === "kort-app" && <a className={LINK_CLASS} href="/app/hjaelp">Hjælp til Kort-appen</a>}
+        {slug === "kort-app" && <Link prefetch={false} className={LINK_CLASS} href="/app/hjaelp">Hjælp til Kort-appen</Link>}
       </article>
       <nav aria-label="Flere kort" className="border-y border-border py-5">
         <h2 className="mb-3 text-2xl">Flere kort</h2>
@@ -75,7 +76,7 @@ export default async function GuidePage(props: Props) {
           {guides.filter((g) => g.slug !== slug).map((g) => (
             <li key={g.slug}><a className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href={`/${g.slug}`}>{g.title}</a></li>
           ))}
-          <li><a href="/topografisk-kort-print" className={`inline-flex min-h-11 items-center ${LINK_CLASS}`}>Udskriv topografiske kort</a></li>
+          <li><Link prefetch={false} href="/topografisk-kort-print" className={`inline-flex min-h-11 items-center ${LINK_CLASS}`}>Udskriv topografiske kort</Link></li>
         </ul>
       </nav>
       <footer className="space-y-3 pt-6 text-sm leading-relaxed text-text-secondary">
@@ -86,7 +87,7 @@ export default async function GuidePage(props: Props) {
           <p>{SOEKORT_CREDITS.ddm} (<a className={LINK_CLASS} href={DDM_TERMS_URL}>vilkår</a>).
             {" "}{SOEKORT_CREDITS.emodnet}. {SOEKORT_CREDITS.novana}. Sømærker © OpenStreetMap-bidragydere (ODbL) og OpenSeaMap.</p>
         )}
-        <a className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href="/kilder">Datakilder og licenser</a>
+        <Link prefetch={false} className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href="/kilder">Datakilder og licenser</Link>
       </footer>
     </main>
   );

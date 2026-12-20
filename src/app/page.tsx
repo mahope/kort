@@ -46,11 +46,11 @@ export default function Home() {
     <div className="relative flex h-screen w-screen supports-[height:100dvh]:h-dvh overflow-hidden">
       <OfflineBanner />
       <Sidebar />
-      <main className="relative flex-1" tabIndex={getBrand().id === "mahoje" ? -1 : undefined}>
+      <main className="relative flex-1">
         <MapContainer />
-        {getBrand().id === "mahoje" && <MoveBanner map />}
         <MapControls />
         <SeaBadge />
+        {getBrand().id === "mahoje" && <MoveBanner map />}
         <ServiceWindowNotice />
         <CoordinateReadout />
         <ZoomToPrintAreaButton />

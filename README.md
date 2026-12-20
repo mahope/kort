@@ -3,7 +3,7 @@
 Free, print-ready topographic maps of Denmark and the Nordic region as PDF. Pick a scale, paper size
 and grid, and download. No login, no cookies.
 
-**Live:** [kort.mahoje.dk](https://kort.mahoje.dk) · also runs as
+**Topokortet:** [topokortet.dk](https://topokortet.dk) and [kort.mahoje.dk](https://kort.mahoje.dk), also available as
 [kort.solaris.dk](https://kort.solaris.dk) for the scout group Solaris
 
 **Kort mobile app:** Store links are off by default. Verify both listings in
@@ -270,7 +270,7 @@ src/
   for coverage gaps and examples on both topographic and blank bases.
   The optional [orienteering pilot](scripts/okort/README.md) uses
   `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS
-  for both app origins. The layer picker retries unavailable coverage when
+  for all three app origins. The layer picker retries unavailable coverage when
   reopened or when the browser comes back online. The [national run study](docs/research/2026-12-okort-national.md)
   covers neighbour rendering, block sizing and storage requirements.
 
@@ -300,7 +300,7 @@ The map data is **not** covered by the MIT License. Danish map data comes from
 [Klimadatastyrelsen](https://www.klimadatastyrelsen.dk/) (cadastre: Geodatastyrelsen) via
 [Datafordeleren](https://datafordeler.dk/) and [Dataforsyningen](https://dataforsyningen.dk/) under CC BY 4.0, which requires
 credit. The app shows it on the map, in the PDF footer and on the
-[/kilder](https://kort.mahoje.dk/kilder) page, and so must your copy. Outside
+[/kilder](https://topokortet.dk/kilder) page, and so must your copy. Outside
 Denmark: © [Kartverket](https://www.kartverket.no/) (CC BY 4.0) and
 © Lantmäteriet (when licensed), [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA) with data from ©
 OpenStreetMap contributors and elevation data from SRTM and
