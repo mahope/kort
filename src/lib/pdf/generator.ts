@@ -1,6 +1,6 @@
 import { drawDepthLegend } from "./depthLegend";
 import { SOEKORT_CLIPPED, type SoekortVariant } from "@/lib/map/soekortStyle";
-import { OKORT_CREDIT, OKORT_NOTE, OKORT_LEGEND } from "@/lib/map/okort";
+import { OKORT_CREDIT, OKORT_DTM_NOTE, OKORT_DTM_WARNING, OKORT_NOTE, OKORT_LEGEND, loadedCoverage, withoutVegetationIn } from "@/lib/map/okort";
 import { jsPDF } from "jspdf";
 import type { PaperFormat, Orientation, DpiOption, PrintFrameBounds } from "@/types/print";
 import type { MapStyle, BaseLayer, OverlayState } from "@/types/map";
@@ -601,6 +601,10 @@ export function drawThirdPartyCredits(
     return c.replace(terms, "").replace("Dybdekurver og -tal beregnet af kort.mahoje.dk", "").trim();
   });
   const text = [...new Set(compact), link].join("  |  ");
+  // Bold line: the navigation warning and, for terrain-only orienteering sheets, what white means.
+  const warningText = [notForNavigation && NAVIGATION_WARNING, credits.includes(OKORT_DTM_NOTE) && OKORT_DTM_WARNING]
+    .filter(Boolean).join("  ");
+  const hasWarning = warningText !== "";
   const { marginMm, mapHeightMm, pageWidthMm } = layout;
   pdf.setTextColor(65);
   pdf.setFont("helvetica", "normal");
@@ -610,19 +614,19 @@ export function drawThirdPartyCredits(
   do {
     pdf.setFontSize(size);
     lines = pdf.splitTextToSize(text, mapHeightMm - 2) as string[];
-    if (lines.length <= (notForNavigation ? 3 : 4)) break;
+    if (lines.length <= (hasWarning ? 3 : 4)) break;
     size -= 0.25;
   } while (size > 0);
-  if (notForNavigation) lines.unshift(NAVIGATION_WARNING);
+  if (hasWarning) lines.unshift(warningText);
   lines.forEach((line, i) => {
     // A wrapped source continues alongside its first line, on the same edge.
-    const left = notForNavigation ? i === 0 || i === 3 : i >= 2;
-    const inner = notForNavigation ? i >= 2 : i % 2 === 1;
+    const left = hasWarning ? i === 0 || i === 3 : i >= 2;
+    const inner = hasWarning ? i >= 2 : i % 2 === 1;
     const inset = inner ? 6.3 : 4;
     margins[left ? "left" : "right"] = inset + 0.3;
     const x = left ? inset : pageWidthMm - inset;
     const y = marginMm + (left ? mapHeightMm - 1 : 1);
-    const warning = notForNavigation && i === 0;
+    const warning = hasWarning && i === 0;
     pdf.setFont("helvetica", warning ? "bold" : "normal");
     pdf.setFontSize(warning ? 6.5 : size);
     pdf.text(line, x, y, { angle: left ? 90 : -90 });
@@ -673,7 +677,12 @@ export function thirdPartyCredits(
   const { baseLayer, overlays } = useMapStore.getState();
   const credits: string[] = [];
   let notForNavigation = false;
-  if (baseLayer === "okort") credits.push(OKORT_NOTE, OKORT_LEGEND, OKORT_CREDIT);
+  if (baseLayer === "okort") {
+    // The renderer loads the coverage before an okort print, so it is known here.
+    // The print is the frame turned by the map bearing, so its corners reach past where.bounds.
+    if (where && withoutVegetationIn(loadedCoverage(), where.bounds, useMapStore.getState().viewState.bearing)) credits.push(OKORT_DTM_NOTE);
+    credits.push(OKORT_NOTE, OKORT_LEGEND, OKORT_CREDIT);
+  }
   if (baseLayer === "osm") credits.push("Kort: OpenStreetMap-bidragydere (ODbL)");
   if (where && usesNordicTopo(baseLayer, where.region)) {
     const selected = printSource(baseLayer, where);

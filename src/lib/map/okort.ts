@@ -14,13 +14,65 @@ export const OKORT_NOTE =
 export const OKORT_LEGEND =
   "Gul viser åbent land, grøn viser tæt vegetation, blå viser vand, brune linjer er højdekurver og sorte linjer er stier, veje og klipper.";
 
-export type Coverage = Pick<Header, "minLon" | "maxLon" | "minLat" | "maxLat"> & { cells: Set<string> };
+export const OKORT_DTM_NOTE =
+  "Uden vegetation: dele af kortet er kun lavet ud fra terrænmodellen, fordi punktskyen ikke kunne hentes. Skov, krat og åbent land er ikke vist, så hvidt betyder ikke skov.";
+/** The bold line in the PDF margin when the print touches such a sheet. */
+export const OKORT_DTM_WARNING = "Uden vegetation: hvidt betyder ikke skov.";
+
+/** `dtm`: sheets rendered from the terrain model alone ("uden vegetation"), from the archive's dtmCells. */
+export type Coverage = Pick<Header, "minLon" | "maxLon" | "minLat" | "maxLat"> & { cells: Set<string>; dtm?: Set<string> };
+
+function cellKey(lng: number, lat: number): string {
+  const { easting, northing } = latlngToUtm(lat, lng, 32);
+  return `${Math.floor(easting / 1000)},${Math.floor(northing / 1000)}`;
+}
 
 export function covers(area: Coverage | null, lng: number, lat: number): boolean {
   if (!area || lng < area.minLon || lng > area.maxLon || lat < area.minLat || lat > area.maxLat) return false;
-  const { easting, northing } = latlngToUtm(lat, lng, 32);
-  return area.cells.has(`${Math.floor(easting / 1000)},${Math.floor(northing / 1000)}`);
+  return area.cells.has(cellKey(lng, lat));
 }
+
+/** The 1 km sheet under the point was rendered without vegetation. */
+export function withoutVegetation(area: Coverage | null, lng: number, lat: number): boolean {
+  return !!area?.dtm?.size && covers(area, lng, lat) && area.dtm.has(cellKey(lng, lat));
+}
+
+/**
+ * Any sheet in the box was rendered without vegetation (every 1 km cell the box's UTM extent touches).
+ * `bearing`: the print is the box turned by this many degrees about its centre, as the renderer draws it.
+ */
+export function withoutVegetationIn(
+  area: Coverage | null,
+  b: { west: number; south: number; east: number; north: number },
+  bearing = 0,
+): boolean {
+  if (!area?.dtm?.size) return false;
+  let corners = [[b.west, b.south], [b.west, b.north], [b.east, b.south], [b.east, b.north]]
+    .map(([lng, lat]) => latlngToUtm(lat, lng, 32));
+  if (bearing) {
+    const ce = corners.reduce((s, c) => s + c.easting, 0) / 4, cn = corners.reduce((s, c) => s + c.northing, 0) / 4;
+    const a = (bearing * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+    corners = corners.map(({ easting, northing }) => {
+      const de = easting - ce, dn = northing - cn;
+      return { ...corners[0], easting: ce + de * cos + dn * sin, northing: cn - de * sin + dn * cos };
+    });
+  }
+  const e0 = Math.floor(Math.min(...corners.map(c => c.easting)) / 1000), e1 = Math.floor(Math.max(...corners.map(c => c.easting)) / 1000);
+  const n0 = Math.floor(Math.min(...corners.map(c => c.northing)) / 1000), n1 = Math.floor(Math.max(...corners.map(c => c.northing)) / 1000);
+  // Test the few DTM cells against the extent: a zoomed-out view spans thousands of cells.
+  for (const key of area.dtm) {
+    const [e, n] = key.split(",").map(Number);
+    if (e >= e0 && e <= e1 && n >= n0 && n <= n1) return true;
+  }
+  return false;
+}
+
+let latest: Coverage | null = null;
+/** The coverage once pilotCoverage() has loaded it, for synchronous callers such as the PDF credits. */
+export const loadedCoverage = () => latest;
+
+const validCells = (cells: unknown): cells is number[][] =>
+  Array.isArray(cells) && cells.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger));
 
 let pending: Promise<Coverage | null> | undefined;
 export function pilotCoverage() {
@@ -28,12 +80,14 @@ export function pilotCoverage() {
     const archive = new PMTiles(OKORT_ARCHIVE);
     const header = await archive.getHeader();
     if (![TileType.Png, TileType.Webp].includes(header.tileType)) return null;
-    const { cells } = (await archive.getMetadata()) as { cells: number[][] };
-    if (!Array.isArray(cells) || !cells.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger)))
-      return null;
-    return { ...header, cells: new Set(cells.map(String)) };
+    const { cells, dtmCells } = (await archive.getMetadata()) as { cells: unknown; dtmCells?: unknown };
+    if (!validCells(cells)) return null;
+    // An archive without (valid) dtmCells is all point cloud.
+    const dtm = validCells(dtmCells) ? new Set(dtmCells.map(String)) : undefined;
+    return { ...header, cells: new Set(cells.map(String)), ...(dtm?.size ? { dtm } : {}) };
   })().catch(() => null).then(area => {
     if (!area) pending = undefined;
+    latest = area;
     return area;
   }));
 }

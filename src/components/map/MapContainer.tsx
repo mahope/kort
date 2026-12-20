@@ -1,9 +1,9 @@
 "use client";
 
 import { useOkort } from "@/lib/hooks/useOkort";
-import { OKORT_URL, OKORT_ATTRIBUTION } from "@/lib/map/okort";
+import { OKORT_URL, OKORT_ATTRIBUTION, withoutVegetationIn } from "@/lib/map/okort";
 
-import { useCallback, useRef, useEffect, useMemo } from "react";
+import { useCallback, useRef, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { getMaxParallelImageRequests, setMaxParallelImageRequests } from "maplibre-gl";
 import { preconnect } from "react-dom";
@@ -91,8 +91,15 @@ export function MapContainer() {
   const style = useMapStore((s) => s.style);
   const flyToTarget = useMapStore((s) => s.flyToTarget);
   const chosenBase = useMapStore((s) => s.baseLayer);
-  const { available, loaded } = useOkort();
+  const { available, loaded, area: okortArea } = useOkort();
   const baseLayer = chosenBase === "okort" && !available ? "dtk25" : chosenBase;
+  // Any sheet in view drawn from the terrain model alone: say so on the map itself, not only in the legend.
+  const [dtmInView, setDtmInView] = useState(false);
+  const updateDtmInView = useCallback(() => {
+    const b = baseLayer === "okort" ? mapRef.current?.getBounds?.() : undefined;
+    setDtmInView(!!b && withoutVegetationIn(okortArea, { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }));
+  }, [baseLayer, okortArea]);
+  useEffect(updateDtmInView, [updateDtmInView]);
   useEffect(() => {
     if (!flyToTarget && loaded && chosenBase === "okort" && !available) useMapStore.getState().setBaseLayer("dtk25");
   }, [flyToTarget, chosenBase, loaded, available]);
@@ -195,7 +202,13 @@ export function MapContainer() {
   // A replacement flight can end the previous one after the new target was set.
   const onMoveEnd = useCallback((event: ViewStateChangeEvent) => {
     if ("flyToTarget" in event && event.flyToTarget === useMapStore.getState().flyToTarget) clearFlyTo();
-  }, [clearFlyTo]);
+    updateDtmInView();
+  }, [clearFlyTo, updateDtmInView]);
+  // The coverage can arrive before the map exists, so look again once it has loaded.
+  const onLoad = useCallback((event: { target: import("maplibre-gl").Map }) => {
+    collapseAttributionOnTouch(event);
+    updateDtmInView();
+  }, [updateDtmInView]);
 
   return (
     <Map
@@ -204,7 +217,7 @@ export function MapContainer() {
       padding={padding}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      onLoad={collapseAttributionOnTouch}
+      onLoad={onLoad}
       onError={tileRetry.onError}
       onSourceData={tileRetry.onSourceData}
       mapStyle={mapStyle}
@@ -326,6 +339,11 @@ export function MapContainer() {
       {needsDrawing && <DrawingTools />}
       <UtmGrid />
       <PrintFrame />
+      {dtmInView && (
+        <p role="status" className="pointer-events-none absolute left-3 top-[4.25rem] z-10 max-w-[11rem] rounded-md border border-amber-700/60 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 shadow-sm md:top-16 md:max-w-none md:whitespace-nowrap md:text-sm">
+          Uden vegetation i dele af kortet
+        </p>
+      )}
 
       <NavigationControl position="bottom-right" />
       <ScaleControl position="bottom-right" unit="metric" />

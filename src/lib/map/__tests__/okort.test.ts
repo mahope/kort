@@ -1,7 +1,8 @@
 import { expect, it, vi } from "vitest";
 import { PMTiles, TileType, type Header } from "pmtiles";
-import { covers, pilotCoverage } from "../okort";
+import { covers, pilotCoverage, withoutVegetation, withoutVegetationIn } from "../okort";
 import { areaTilePlan, offlineLayerIds } from "@/lib/offline/tiles";
+import { utmToLatlng } from "@/lib/geo/utm";
 
 const coverage = {
   minLon: 9.5,
@@ -38,6 +39,51 @@ it("shares an in-flight lookup and retries a failed archive on the next request"
     expect(covers(await pilotCoverage(), 9.85, 56.8)).toBe(true);
     await pilotCoverage();
     expect(header).toHaveBeenCalledTimes(2);
+  } finally {
+    header.mockRestore();
+    metadata.mockRestore();
+  }
+});
+
+it("marks sheets rendered without vegetation by point and by print box", () => {
+  const area = { ...coverage, dtm: new Set(["551,6295"]) };
+  // 9.85, 56.8 lies in sheet 551,6295 (Rold Skov); 9.53, 56.13 in 532,6220 (point cloud).
+  expect(withoutVegetation(area, 9.85, 56.8)).toBe(true);
+  expect(withoutVegetation(area, 9.53, 56.13)).toBe(false);
+  expect(withoutVegetation(coverage, 9.85, 56.8)).toBe(false);
+  expect(withoutVegetationIn(area, { west: 9.84, east: 9.86, south: 56.795, north: 56.805 })).toBe(true);
+  expect(withoutVegetationIn(area, { west: 9.52, east: 9.54, south: 56.12, north: 56.14 })).toBe(false);
+  expect(withoutVegetationIn(null, { west: 9.84, east: 9.86, south: 56.795, north: 56.805 })).toBe(false);
+});
+
+it("turns the print box by the bearing before looking for sheets without vegetation", () => {
+  const area = { ...coverage, dtm: new Set(["551,6295"]) };
+  // 250 m wide, 400 m tall, just west of the DTM sheet: turned 90° it reaches 25 m into it.
+  const sw = utmToLatlng(550_700, 6_295_300, 32), ne = utmToLatlng(550_950, 6_295_700, 32);
+  const box = { west: sw.lng, south: sw.lat, east: ne.lng, north: ne.lat };
+  expect(withoutVegetationIn(area, box)).toBe(false);
+  expect(withoutVegetationIn(area, box, 90)).toBe(true);
+  expect(withoutVegetationIn(area, box, -90)).toBe(true);
+  expect(withoutVegetationIn(area, box, 10)).toBe(false);
+});
+
+it("reads dtmCells from the archive and ignores invalid ones", async () => {
+  const header = vi.spyOn(PMTiles.prototype, "getHeader")
+    .mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Png } as Header);
+  const metadata = vi.spyOn(PMTiles.prototype, "getMetadata")
+    .mockResolvedValueOnce({ cells: [[551, 6295], [532, 6220]], dtmCells: [[551, 6295]] });
+  try {
+    // The module caches the first successful lookup; a fresh import starts clean.
+    vi.resetModules();
+    const fresh = await import("../okort");
+    const area = await fresh.pilotCoverage();
+    expect(fresh.withoutVegetation(area, 9.85, 56.8)).toBe(true);
+    expect(fresh.withoutVegetation(area, 9.53, 56.13)).toBe(false);
+    expect(fresh.loadedCoverage()).toBe(area);
+    metadata.mockResolvedValueOnce({ cells: [[551, 6295]], dtmCells: "all" });
+    vi.resetModules();
+    const again = await import("../okort");
+    expect((await again.pilotCoverage())?.dtm).toBeUndefined();
   } finally {
     header.mockRestore();
     metadata.mockRestore();
