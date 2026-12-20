@@ -89,12 +89,29 @@ async function tiles() {
 
 // GeoTIFF -> LAZ with every cell centre as a single-return ground point (class 2), so the unmodified
 // Karttapullautin batch reads it. PDAL may be a wrapper such as a container that mounts WORK.
+async function pointCount(path) {
+  const handle = await open(path);
+  try {
+    const { buffer } = await handle.read(Buffer.alloc(4), 0, 4, 107); // LAS 1.2 legacy point count
+    return buffer.readUInt32LE(0);
+  } finally {
+    await handle.close();
+  }
+}
+
 async function laz() {
   const pdal = (process.env.PDAL || "pdal").split(" ");
   await mkdir(root + "/data", { recursive: true });
-  for (const cell of cells) {
+  const queue = cells.filter(cell => existsSync(root + "/dtm/" + id(cell) + ".tif") && !existsSync(root + "/data/" + id(cell) + ".laz"))[Symbol.iterator]();
+  // Local CPU only, so LAZ_JOBS is free to tune (default 1).
+  await Promise.all(Array.from({ length: Number(process.env.LAZ_JOBS || 1) }, async () => {
+    for (const cell of queue) await convert(pdal, cell);
+  }));
+}
+
+async function convert(pdal, cell) {
+  {
     const tif = root + "/dtm/" + id(cell) + ".tif", out = root + "/data/" + id(cell) + ".laz";
-    if (!existsSync(tif) || existsSync(out)) continue;
     const pipeline = [
       { type: "readers.gdal", filename: tif, header: "Z" },
       // Nodata (sea, outside the survey) is a large negative number in DHM.
@@ -109,10 +126,10 @@ async function laz() {
     await writeFile(spec, JSON.stringify({ pipeline }));
     try {
       await promisify(execFile)(pdal[0], [...pdal.slice(1), "pipeline", spec], { maxBuffer: 1 << 24 });
-      if ((await stat(out + ".part.laz")).size < 400) {
+      if ((await pointCount(out + ".part.laz")) === 0) {
         // An all-sea tile: no points, nothing to render from.
         await rm(out + ".part.laz");
-        continue;
+        return;
       }
       await rename(out + ".part.laz", out);
     } finally {
@@ -186,10 +203,14 @@ async function block(blockId) {
   const blocks = JSON.parse(await readFile(resolve(process.env.BLOCKS), "utf8"));
   const original = blocks.find(b => b.id === blockId);
   if (!original) throw Error("Unknown block id");
+  // SIZES may name a {"<north>_<east>": LAZ bytes} map (0 = no tile) when the files are elsewhere.
+  const sizes = process.env.SIZES ? JSON.parse(await readFile(resolve(process.env.SIZES), "utf8")) : null;
   const sized = [];
   for (const [e, n] of [...original.sheets, ...original.ring]) {
     const path = root + "/data/" + n + "_" + e + ".laz";
-    if (existsSync(path)) sized.push([e, n, (await stat(path)).size]);
+    if (sizes && !(n + "_" + e in sizes)) throw Error("No size for " + n + "_" + e);
+    const bytes = sizes ? sizes[n + "_" + e] : existsSync(path) && (await stat(path)).size;
+    if (bytes) sized.push([e, n, bytes]);
   }
   const { plan } = await import("./blocks.mjs");
   const result = plan(sized, original.size).find(b => b.id === blockId);
