@@ -255,7 +255,36 @@ it("keeps rejected Swedish Basic credentials out of the response and logs", asyn
   const authorization = "Basic " + BASIC_TOKEN;
   fetchMock.mockResolvedValue(new Response(authorization, { status: 401, headers: { Authorization: authorization } }));
   const res = await call("se", "10", "547", "302.png");
-  expect(res.status).toBe(502);
+  expect(res.status).toBe(503);
   expect(warn).toHaveBeenCalled();
   await expectNoKeyLeak(res);
+});
+
+// Last in the file: the pause is process-wide state.
+it("pauses a layer for 15 minutes after its upstream refuses the key, and only that layer", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    fetchMock.mockResolvedValue(new Response("closed", { status: 401 }));
+    expect((await call("dtk25", MOLS.z, MOLS.x, `${MOLS.y}.png`)).status).toBe(503);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Further tiles of the layer are answered without asking upstream.
+    const paused = await call("dtk25", MOLS.z, MOLS.x, `${MOLS.y}.jpg`);
+    expect(paused.status).toBe(503);
+    expect(Number(paused.headers.get("retry-after"))).toBeGreaterThan(800);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expectNoKeyLeak(paused);
+
+    // Other layers keep working.
+    fetchMock.mockResolvedValue(image("image/jpeg"));
+    expect((await call("ortofoto", MOLS.z, MOLS.x, `${MOLS.y}.jpg`)).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // After the pause the layer asks upstream again.
+    vi.setSystemTime(Date.now() + 15 * 60_000 + 1000);
+    expect((await call("dtk25", MOLS.z, MOLS.x, `${MOLS.y}.jpg`)).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
 });
