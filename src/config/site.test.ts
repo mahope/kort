@@ -29,3 +29,14 @@ it("limits the origin override to Topokortet", () => {
   expect(getBrand("mahoje").baseUrl).toBe("https://maps.example.org");
   expect(getBrand("solaris").baseUrl).toBe("https://kort.solaris.dk");
 });
+
+it("lists all map guides once and keeps the original Solaris sitemap", () => {
+  const paths = () => sitemap().map(({ url }) => new URL(url).pathname).sort();
+  const original = ["/", "/om", "/kilder", "/topografisk-kort-print", "/app/hjaelp", "/app/privatliv"];
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "solaris");
+  expect(paths()).toEqual([...original].sort());
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  expect(paths()).toEqual([...original, "/historiske-kort", "/soekort", "/ortofoto",
+    "/skovkort", "/hoejdekurver", "/kort-til-print", "/4-cm-kort", "/orienteringskort",
+    "/vandrekort", "/offline-kort", "/kort-app"].sort());
+});

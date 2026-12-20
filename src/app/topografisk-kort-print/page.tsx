@@ -1,3 +1,4 @@
+import { guides } from "@/config/guides";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppStoreLink } from "@/components/ui/AppStoreLink";
@@ -87,7 +88,7 @@ export default function LandingPage() {
             papirformat og download med UTM-gitter &mdash; klar til print.
           </p>
           <Link
-            href="/"
+            href={getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/"}
             prefetch={false}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-hover transition-colors"
           >
@@ -202,7 +203,7 @@ export default function LandingPage() {
           </ol>
           <div className="mt-8">
             <Link
-              href="/"
+              href={getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/"}
               prefetch={false}
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover transition-colors"
             >
@@ -261,6 +262,17 @@ export default function LandingPage() {
           </p>
         </section>
 
+        {getBrand().id === "mahoje" && (
+          <nav aria-label="Kortguider" className="border-t border-border py-8">
+            <h2 className="mb-4 text-2xl">Kortguider</h2>
+            <ul className="grid gap-x-6 sm:grid-cols-2">
+              {guides.map(({ slug, title }) => (
+                <li key={slug}><a className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href={`/${slug}`}>{title}</a></li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         {/* CTA footer */}
         <section className="py-12 border-t border-border text-center">
           <h2 className="text-xl font-bold mb-2">Klar til at printe?</h2>
@@ -268,7 +280,7 @@ export default function LandingPage() {
             Ingen login, ingen betaling. Bare kort.
           </p>
           <Link
-            href="/"
+            href={getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/"}
             prefetch={false}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-hover transition-colors"
           >
