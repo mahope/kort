@@ -98,6 +98,11 @@ function release() {
   else available++;
 }
 
+// A refused key (401/403) is not retried for a while: hammering a public service with a key it
+// has closed is what gets an account shut down. Per layer (a key can lack one dataset), per process.
+const REFUSED_PAUSE_MS = 15 * 60_000;
+const refusedUntil = new Map<string, number>();
+
 type Params = { layer: string; z: string; x: string; y: string };
 
 export async function GET(req: NextRequest, { params }: { params: Promise<Params> }): Promise<Response> {
@@ -122,6 +127,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   const source = !isTileRouteLayer(layer) ? layer : apiKey ? "datafordeler" : "dataforsyningen";
   const mime = tileMimeType(format);
 
+  const pausedFor = (refusedUntil.get(layer) ?? 0) - Date.now();
+  if (pausedFor > 0) return fail(503, "Kortlaget er midlertidigt utilgængeligt", { "Retry-After": String(Math.ceil(pausedFor / 1000)) });
   if (layer === "fi" && !process.env.NLS_API_KEY?.trim()) return fail(503, "NLS er ikke tilgængelig");
   const authorization = layer === "se" ? swedishAuthorization() : undefined;
   if (layer === "se" && !authorization) return fail(503, "Lantmäteriet er ikke tilgængelig");
@@ -132,6 +139,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   try {
     if (layer === "mapant") await paceMapAnt();
     if (req.signal.aborted) return fail(499, "Afbrudt");
+    // A request that waited in the queue or for pacing may find the layer paused meanwhile.
+    const pausedNow = (refusedUntil.get(layer) ?? 0) - Date.now();
+    if (pausedNow > 0) return fail(503, "Kortlaget er midlertidigt utilgængeligt", { "Retry-After": String(Math.ceil(pausedNow / 1000)) });
     // The timeout covers the body too: a stall mid-tile lands in the catch.
     const url = isTileRouteLayer(layer) ? upstreamTileUrl(layer, tile, format, apiKey) : nordicTileUrl(layer, tile);
     const upstream = await uninstrumentedFetch()(url, {
@@ -146,9 +156,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
     if (!upstream.ok || type !== mime) {
       console.warn(`tiles: ${layer} upstream ${source} answered ${upstream.status} ${type || "-"}`);
       await upstream.body?.cancel().catch(() => {});
-      // Throttling upstream reads as 503 here, so offline saving stops instead of pushing on.
-      const status = upstream.status === 429 || upstream.status === 503 ? 503 : 502;
-      return fail(status, "Kortflisen kunne ikke hentes");
+      const refused = upstream.status === 401 || upstream.status === 403;
+      if (refused) {
+        refusedUntil.set(layer, Date.now() + REFUSED_PAUSE_MS);
+        console.warn(`tiles: ${layer} upstream ${source} refused us, pausing the layer for ${REFUSED_PAUSE_MS / 60_000} min`);
+      }
+      // Throttling and refusals read as 503 here, so offline saving stops instead of pushing on.
+      const status = upstream.status === 429 || upstream.status === 503 || refused ? 503 : 502;
+      return fail(status, "Kortflisen kunne ikke hentes", refused ? { "Retry-After": String(REFUSED_PAUSE_MS / 1000) } : {});
     }
 
     const length = Number(upstream.headers.get("content-length") ?? 0);
