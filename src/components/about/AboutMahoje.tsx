@@ -28,7 +28,7 @@ export default function AboutMahoje() {
           Tilbage til kortet
         </Link>
 
-        <h1 className="text-3xl font-bold mb-2">Om Kort.mahoje.dk</h1>
+        <h1 className="text-3xl font-bold mb-2">Om Topokortet</h1>
         <p className="text-text-secondary mb-10">
           En gratis service til udskrivning af danske topografiske kort
         </p>
@@ -113,19 +113,12 @@ export default function AboutMahoje() {
             </ul>
           </section>
 
-          <section>
-            <h2 className="text-lg font-semibold mb-3">Som app til iPhone</h2>
-            <p className="text-text-secondary">
-              Kort findes også som app til iPhone med position, kompas, spor og
-              kort uden forbindelse. Appen kan også lave PDF til print.{" "}
-              <AppStoreLink className={LINK_CLASS} />.
-            </p>
-          </section>
+          <AppStoreLink />
 
           <section>
             <h2 className="text-lg font-semibold mb-3">Altid gratis</h2>
             <p className="text-text-secondary">
-              Kort.mahoje.dk er gratis og kommer altid til at forblive det. Ingen
+              Topokortet er gratis og kommer altid til at forblive det. Ingen
               login, ingen cookies. Vi bruger{" "}
               <a
                 href="https://plausible.io/"

@@ -1,16 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/Analytics";
+import { MoveBanner } from "@/components/ui/MoveBanner";
 import { getBrand, resolveBrandId } from "@/config/brand";
 import { mobileAppJsonLd } from "@/lib/appStore";
 import { brygada, schibsted } from "@/lib/fonts";
 import "./globals.css";
 
 const brand = getBrand();
+const title = brand.id === "mahoje"
+  ? "Topokortet | Gratis topografisk kort og danmarkskort til print"
+  : `${brand.siteName} - Gratis Topografisk Kortudskrivning`;
 const mobileApp = mobileAppJsonLd(brand);
 
 export const metadata: Metadata = {
   title: {
-    default: `${brand.siteName} - Gratis Topografisk Kortudskrivning`,
+    default: title,
     template: `%s | ${brand.siteName}`,
   },
   description: brand.description,
@@ -20,7 +24,7 @@ export const metadata: Metadata = {
   authors: [brand.jsonLdAuthor],
   creator: brand.jsonLdAuthor.name,
   openGraph: {
-    title: `${brand.siteName} - Gratis Topografisk Kortudskrivning`,
+    title,
     description: brand.ogDescription,
     locale: "da_DK",
     type: "website",
@@ -29,7 +33,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${brand.siteName} - Gratis Topografisk Kortudskrivning`,
+    title,
     description:
       "Udskriv danske topografiske kort i høj kvalitet som PDF. Gratis og uden login.",
   },
@@ -104,6 +108,7 @@ export default function RootLayout({
           />
         )}
         <Analytics />
+        {brandId === "mahoje" && <MoveBanner />}
         {children}
       </body>
     </html>

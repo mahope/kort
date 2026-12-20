@@ -12,6 +12,8 @@ import { ZoomToPrintAreaButton } from "@/components/map/ZoomToPrintAreaButton";
 import { KeyboardShortcuts } from "@/components/map/KeyboardShortcuts";
 import { UrlSync } from "@/components/map/UrlSync";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
+import { MoveBanner } from "@/components/ui/MoveBanner";
+import { getBrand } from "@/config/brand";
 import { ToastContainer } from "@/components/ui/Toast";
 import { registerServiceWorker } from "@/lib/pwa/register";
 import { ensureOfflineKeysMigrated } from "@/lib/offline/areas";
@@ -48,6 +50,7 @@ export default function Home() {
         <MapContainer />
         <MapControls />
         <SeaBadge />
+        {getBrand().id === "mahoje" && <MoveBanner map />}
         <ServiceWindowNotice />
         <CoordinateReadout />
         <ZoomToPrintAreaButton />

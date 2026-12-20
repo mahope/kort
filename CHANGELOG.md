@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- Topokortet on two origins, a dismissible migration notice and eleven Danish map guides.
+- Optional App Store and Google Play badges. Store promotion is disabled by default.
+
 ### Changed
 - Buoys, beacons and lights on the Danish chart are drawn with chart symbols
   (IALA A): red cans, green cones, cardinal marks with their topmarks, isolated

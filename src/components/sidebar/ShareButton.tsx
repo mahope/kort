@@ -1,19 +1,22 @@
 "use client";
 
+import { getBrand } from "@/config/brand";
+import { moveUrl } from "@/lib/url/moveUrl";
 import { useState } from "react";
 
 export function ShareButton() {
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
+    const href = moveUrl(getBrand(), location) ?? location.href;
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback for older browsers
       const input = document.createElement("input");
-      input.value = window.location.href;
+      input.value = href;
       document.body.appendChild(input);
       input.select();
       document.execCommand("copy");

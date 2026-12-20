@@ -11,7 +11,7 @@ import { useImportStore } from "@/stores/importStore";
 import { useDrawStore } from "@/stores/drawStore";
 import { useHistoryStore } from "@/stores/historyStore";
 import { calculatePdfLayout } from "./layout";
-import { getBrand } from "@/config/brand";
+import { dataProducer, getBrand } from "@/config/brand";
 import { renderMapToImage } from "./renderer";
 import {
   KARTVERKET_TOPO_SOURCE,
@@ -577,7 +577,7 @@ export function drawAttribution(
   // Attribution on right
   const domain = getBrand().credit.short;
   const attribution = dataCredit ? nordicPrintCredit(dataCredit, domain) : kdsPrintCredit(domain);
-  pdf.text(attribution, layout.pageWidthMm - layout.marginMm, y, {
+  pdf.text(getBrand().id === "mahoje" ? `Topokortet | ${attribution}` : attribution, layout.pageWidthMm - layout.marginMm, y, {
     align: "right",
   });
 }
@@ -598,7 +598,7 @@ export function drawThirdPartyCredits(
   const terms = `Vilkår: ${DDM_TERMS_PAGE_URL}`;
   const compact = credits.map((c) => {
     if (c.startsWith("Kyst og søer ©") || c.startsWith("Bøjer og fyr: ©")) return "© OpenStreetMap-bidragydere (ODbL)";
-    return c.replace(terms, "").replace("Dybdekurver og -tal beregnet af kort.mahoje.dk", "").trim();
+    return c.replace(terms, "").replace(`Dybdekurver og -tal beregnet af ${dataProducer}`, "").trim();
   });
   const text = [...new Set(compact), link].join("  |  ");
   // Bold line: the navigation warning and, for terrain-only orienteering sheets, what white means.

@@ -11,6 +11,10 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+ARG NEXT_PUBLIC_APP_LINKS=off
+ENV NEXT_PUBLIC_APP_LINKS=$NEXT_PUBLIC_APP_LINKS
+ARG NEXT_PUBLIC_SITE_URL=
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_BRAND=mahoje
 ENV NEXT_PUBLIC_BRAND=$NEXT_PUBLIC_BRAND
 # Public tokens are baked into the client bundle at build time (see docs/tokens.md).

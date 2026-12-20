@@ -1,15 +1,19 @@
-# Kort: print-ready topographic maps of Denmark and the Nordic region
+# Topokortet: print-ready topographic maps of Denmark and the Nordic region
 
 Free, print-ready topographic maps of Denmark and the Nordic region as PDF. Pick a scale, paper size
 and grid, and download. No login, no cookies.
 
-**Live:** [kort.mahoje.dk](https://kort.mahoje.dk) · also runs as
+**Topokortet:** [topokortet.dk](https://topokortet.dk) and [kort.mahoje.dk](https://kort.mahoje.dk), also available as
 [kort.solaris.dk](https://kort.solaris.dk) for the scout group Solaris
 
-**iPhone app:** [Kort on the App Store](https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772).
-kort.mahoje.dk links to it (footer, front page, `/om`, `/topografisk-kort-print`, smart app banner and
-`MobileApplication` JSON-LD); kort.solaris.dk does not. The Android app is not
-live on Google Play yet, so there is no Android link.
+**Kort mobile app:** Store links are off by default. Verify both listings in
+`APP_LINKS` in `src/config/brand.ts`, especially the pending Google Play listing,
+before setting the build argument `NEXT_PUBLIC_APP_LINKS=on` and rebuilding.
+This enables the official badges, Safari smart banner and iOS structured data
+on Topokortet only. Unset the flag and rebuild to disable them.
+
+The [map guides](src/config/guides.ts) are pre-rendered with FAQ structured
+data and link to specific map views. Solaris keeps its existing pages.
 
 [![CI](https://github.com/mahope/kort/actions/workflows/ci.yml/badge.svg)](https://github.com/mahope/kort/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -82,7 +86,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   Updates keep the previous offline page until its replacement assets are cached.
   Deletion waits for cache key migration and keeps the entry if the worker removes nothing and exclusive tiles remain.
   If migration stops, deletion checks only legacy keys listed in the cache.
-- **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on the two production domains.
+- **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on production domains.
 - Light and dark theme, desktop sidebar and mobile bottom sheet.
 
 ## Tech stack
@@ -122,6 +126,11 @@ npm run build       # production build
 Check on-demand loading of jsPDF, Terra Draw and the map bundle against a local
 production server with `BASE=http://localhost:3000 PLAYWRIGHT_DIR=/path/to/node_modules node tests/e2e/bundle.mjs`.
 
+With the same environment variables and a default mahoje build, run
+`node tests/e2e/move-banner.mjs` to check the legacy host with saved offline
+areas and the sea warning on mobile and desktop. The test routes the old host
+to the local server and blocks tile requests.
+
 Unused code is checked with `npx knip@6.44.1`; `knip.json` lists the known
 false positives.
 
@@ -139,7 +148,8 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_BRAND` | `mahoje` | `mahoje` (kort.mahoje.dk) or `solaris` (kort.solaris.dk): name, logo, colours, domain |
+| `NEXT_PUBLIC_BRAND` | `mahoje` | `mahoje` (topokortet.dk and kort.mahoje.dk) or `solaris` (kort.solaris.dk): name, logo, colours, domain |
+| `NEXT_PUBLIC_SITE_URL` | `https://topokortet.dk` | Canonical origin for the mahoje build. Solaris always uses its own origin. |
 | `NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN` | fallback in `src/lib/map/styles.ts` | Map tiles and WMS from Dataforsyningen. Get your own free token at [dataforsyningen.dk](https://dataforsyningen.dk/) if you deploy a copy |
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
@@ -195,6 +205,8 @@ Or `docker compose up` with the variables in your environment. The public
 tokens are build arguments: changing them needs a new build, not just a
 restart. `DATAFORDELER_API_KEY` is the opposite: pass it at runtime
 (`docker run -e DATAFORDELER_API_KEY=…`), never as a build argument.
+
+Create the topokortet.dk site in Plausible before switching traffic. Keep the existing sites for kort.mahoje.dk and kort.solaris.dk. Analytics uses the exact production hostname even with a custom canonical origin. See [domain migration](docs/domain-move.md).
 
 Production runs on Dokploy. Both kort.mahoje.dk and kort.solaris.dk build the
 `Dockerfile` from `main` and deploy automatically on every merge. CI
@@ -263,7 +275,7 @@ src/
   for coverage gaps and examples on both topographic and blank bases.
   The optional [orienteering pilot](scripts/okort/README.md) uses
   `okort-pilot.pmtiles` on the same host. Enable HTTP Range requests and CORS
-  for both app origins. The layer picker retries unavailable coverage when
+  for all three app origins. The layer picker retries unavailable coverage when
   reopened or when the browser comes back online. The [national run study](docs/research/2026-12-okort-national.md)
   covers neighbour rendering, block sizing and storage requirements.
 
@@ -293,7 +305,7 @@ The map data is **not** covered by the MIT License. Danish map data comes from
 [Klimadatastyrelsen](https://www.klimadatastyrelsen.dk/) (cadastre: Geodatastyrelsen) via
 [Datafordeleren](https://datafordeler.dk/) and [Dataforsyningen](https://dataforsyningen.dk/) under CC BY 4.0, which requires
 credit. The app shows it on the map, in the PDF footer and on the
-[/kilder](https://kort.mahoje.dk/kilder) page, and so must your copy. Outside
+[/kilder](https://topokortet.dk/kilder) page, and so must your copy. Outside
 Denmark: © [Kartverket](https://www.kartverket.no/) (CC BY 4.0) and
 © Lantmäteriet (when licensed), [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA) with data from ©
 OpenStreetMap contributors and elevation data from SRTM and

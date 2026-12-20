@@ -16,9 +16,16 @@ export interface Brand {
   credit: { label: string; url: string; short: string };
   github: string;
   jsonLdAuthor: { name: string; url: string };
-  /** The iPhone app. Only the brand that publishes it links to it. */
-  appStore?: { appId: string; name: string; url: string };
+  /** Store badges and iOS metadata. Only the brand that publishes it links to it. */
+  appStore?: typeof APP_LINKS;
 }
+
+const APP_LINKS = {
+  appId: "6842337772",
+  name: "Kort: topo maps, GPS & print",
+  url: "https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772",
+  playUrl: "https://play.google.com/store/apps/details?id=dk.mahoje.kort",
+};
 
 const KEYWORDS = [
   "topografisk kort",
@@ -33,14 +40,17 @@ const KEYWORDS = [
   "Dataforsyningen",
 ];
 
+export const LEGACY_HOST = "kort.mahoje.dk";
+export const TOPO_HOST = "topokortet.dk";
+
 const BRANDS: Record<BrandId, Brand> = {
   mahoje: {
     id: "mahoje",
-    siteName: "Kort.mahoje.dk",
-    domain: "kort.mahoje.dk",
-    baseUrl: "https://kort.mahoje.dk",
+    siteName: "Topokortet",
+    domain: TOPO_HOST,
+    baseUrl: `https://${TOPO_HOST}`,
     description:
-      "Udskriv danske topografiske kort i høj kvalitet. Vælg målestok, papirformat og download som PDF. Gratis og uden login.",
+      "Gratis topografisk kort over Danmark. Se historiske kort og luftfoto, og hent et danmarkskort til print som PDF i din egen målestok.",
     ogDescription:
       "Udskriv danske topografiske kort i høj kvalitet. Vælg målestok, papirformat og download som PDF.",
     tagline: "Gratis topografisk kortudskrivning",
@@ -52,25 +62,21 @@ const BRANDS: Record<BrandId, Brand> = {
       favicon: "/icon.svg",
     },
     themeColor: "#ffffff",
-    analyticsDomain: "kort.mahoje.dk",
+    analyticsDomain: TOPO_HOST,
     og: {
-      title: "Kort.mahoje.dk",
+      title: "Topokortet",
       gradient:
         "linear-gradient(135deg, #1e3a5f 0%, #1e40af 50%, #2563eb 100%)",
     },
     credit: {
       label: "Lavet af Mads Holst Jensen",
       url: "https://mahoje.dk",
-      short: "kort.mahoje.dk",
+      short: TOPO_HOST,
     },
     github: "https://github.com/mahope/kort",
     jsonLdAuthor: { name: "Mads Holst Jensen", url: "https://mahoje.dk" },
-    // Live in the Danish App Store since 6 Dec 2026. No Google Play link until
-    // dk.mahoje.kort answers 200 there.
-    appStore: {
-      appId: "6842337772",
-      name: "Kort: topo maps, GPS & print",
-      url: "https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772",
+    get appStore() {
+      return process.env.NEXT_PUBLIC_APP_LINKS === "on" ? APP_LINKS : undefined;
     },
   },
   solaris: {
@@ -113,5 +119,13 @@ export function resolveBrandId(raw: string | undefined): BrandId {
 
 export function getBrand(id?: BrandId): Brand {
   const resolved = id ?? resolveBrandId(process.env.NEXT_PUBLIC_BRAND);
-  return BRANDS[resolved];
+  const brand = BRANDS[resolved];
+  const override = process.env.NEXT_PUBLIC_SITE_URL;
+  if (resolved === "solaris" || !override) return brand;
+  const url = new URL(override);
+  if (!["http:", "https:"].includes(url.protocol)) throw new Error("Expected an HTTP(S) site URL");
+  return { ...brand, domain: url.hostname, baseUrl: url.origin, credit: { ...brand.credit, short: url.host } };
 }
+
+// Solaris still credits the original producer of the derived datasets.
+export const dataProducer = getBrand().id === "solaris" ? LEGACY_HOST : getBrand().siteName;

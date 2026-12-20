@@ -1,3 +1,4 @@
+import { LEGACY_HOST } from "@/config/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LINK_CLASS } from "@/lib/ui/linkClasses";
@@ -60,7 +61,7 @@ export default function AppPrivacyPage() {
             </p>
             <p className="text-text-secondary">
               Oplysningerne bruges kun til at levere og gendanne købet, ikke til sporing, reklamer eller analyse.
-              Websitet kort.mahoje.dk er gratis, har ingen køb og sender ingen oplysninger til RevenueCat.
+              Websitet {LEGACY_HOST} er gratis, har ingen køb og sender ingen oplysninger til RevenueCat.
             </p>
           </section>
 
@@ -96,10 +97,10 @@ export default function AppPrivacyPage() {
             <ul className="list-disc space-y-1 pl-5 text-text-secondary mb-2">
               <li>
                 Danske kort (topografisk kort, ortofoto, målebordsblade, stednavne, højdekurver og terrænskygge) hentes
-                gennem vores egen server på kort.mahoje.dk, som henter dem hos Klimadatastyrelsen.
+                gennem vores egen server på {LEGACY_HOST}, som henter dem hos Klimadatastyrelsen.
               </li>
               <li>Matrikelskel og dybdemodel hentes direkte hos Klimadatastyrelsen (Dataforsyningen).</li>
-              <li>Højdekurver på 5 og 10 m og søkortdata hentes fra tiles.mahoje.dk og kort.mahoje.dk.</li>
+              <li>Højdekurver på 5 og 10 m og søkortdata hentes fra tiles.mahoje.dk og {LEGACY_HOST}.</li>
               <li>
                 Andre lag hentes hos deres udgivere: OpenStreetMap, OpenTopoMap, Kartverket (Norge), EMODnet og
                 OpenSeaMap.
@@ -158,7 +159,7 @@ export default function AppPrivacyPage() {
               </p>
               <p className="text-text-secondary">
                 The information is used only to provide and restore the purchase, not for tracking, advertising
-                or analytics. The website kort.mahoje.dk is free, has no purchases and sends no information to RevenueCat.
+                or analytics. The website {LEGACY_HOST} is free, has no purchases and sends no information to RevenueCat.
               </p>
             </section>
             <p className="text-text-secondary">
@@ -170,7 +171,7 @@ export default function AppPrivacyPage() {
             <p className="text-text-secondary">
               <strong>Map tiles and search.</strong> To show the map, the app downloads map tiles. The provider sees
               your IP address and which tiles are requested, as with any web map. Danish maps come through our server at
-              kort.mahoje.dk from the Danish Agency for Climate Data; other layers come from Dataforsyningen,
+              {LEGACY_HOST} from the Danish Agency for Climate Data; other layers come from Dataforsyningen,
               tiles.mahoje.dk, OpenStreetMap, OpenTopoMap, Kartverket, EMODnet and OpenSeaMap. Search text goes to the
               Danish address service, our place name search or Kartverket&apos;s place name search. Our server keeps
               ordinary technical access logs (IP address, time and requested address) for operations and abuse

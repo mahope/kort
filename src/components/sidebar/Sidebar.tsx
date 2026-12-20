@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { SearchBar } from "@/components/search/SearchBar";
 import { LayerSelector } from "./LayerSelector";
@@ -174,19 +175,14 @@ function SidebarContent() {
         <div className="border-b border-border pb-3 max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-3 md:pb-4">
           <a
             href={brand.credit.url}
-            className="inline-flex text-[19px] text-foreground hover:text-text-secondary transition-colors max-md:order-2 pointer-coarse:min-h-11 max-md:min-h-11 max-md:items-center max-md:text-[16px]"
+            className="inline-flex items-center text-[16px] text-foreground hover:text-text-secondary transition-colors max-md:order-2 pointer-coarse:min-h-11 max-md:min-h-11 max-md:items-center max-md:text-[16px]"
             aria-label="Mahoje, til mahoje.dk"
           >
-            <MahojeWordmark />
+            <span className="mr-1 text-sm">af</span><MahojeWordmark />
           </a>
-          <h1 className="text-[20px] md:mt-4 md:text-[26px] text-foreground">Topografiske kort</h1>
+          <h1 className="text-[20px] md:mt-4 md:text-[26px] text-foreground">{brand.siteName}</h1>
           <p className="mt-1 text-sm text-text-secondary max-md:hidden">{brand.tagline}</p>
-          {brand.appStore && (
-            <p className="mt-1 text-sm text-text-secondary max-md:hidden">
-              Også som app til iPhone:{" "}
-              <AppStoreLink className={LINK_CLASS} />
-            </p>
-          )}
+          <AppStoreLink className="mt-1 max-md:hidden" />
         </div>
       ) : (
       <div>
@@ -274,9 +270,10 @@ function SidebarContent() {
         <div className="flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
           <span>Kortdata &copy; Klimadatastyrelsen</span>
           <span>&middot;</span>
-          <a href="/kilder" className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2">Datakilder</a>
+          <Link prefetch={false} href="/kilder" className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2">Datakilder</Link>
           <span>&middot;</span>
-          <a href="/om" className="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-text-secondary underline underline-offset-2">Om</a>
+          <Link prefetch={false} href="/om" className="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-text-secondary underline underline-offset-2">Om</Link>
+          {brand.id === "mahoje" && <Link prefetch={false} href="/topografisk-kort-print" className={`inline-flex min-h-11 items-center ${LINK_CLASS}`}>Kortguider</Link>}
           <span>&middot;</span>
           <a href={brand.github} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2">Open source på GitHub<span className="sr-only"> (åbner i ny fane)</span></a>
           {brand.id === "solaris" && (
@@ -287,12 +284,7 @@ function SidebarContent() {
               </a>
             </>
           )}
-          {brand.appStore && (
-            <>
-              <span>&middot;</span>
-              <AppStoreLink className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2" />
-            </>
-          )}
+          <AppStoreLink />
           {brand.id === "mahoje" && (
             <>
               <span>&middot;</span>

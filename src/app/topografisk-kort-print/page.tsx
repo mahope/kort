@@ -1,8 +1,11 @@
+import { guides } from "@/config/guides";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import { getBrand } from "@/config/brand";
 import { LINK_CLASS, LINK_MUTED_CLASS } from "@/lib/ui/linkClasses";
+
+const printUrl = getBrand().id === "mahoje" ? "/?c=56.105,9.685,13&l=dtk&s=25000&f=A4" : "/";
 
 export const metadata: Metadata = {
   title: "Udskriv Topografisk Kort som PDF - Gratis Dansk Kortudskrivning",
@@ -12,6 +15,10 @@ export const metadata: Metadata = {
     canonical: "/topografisk-kort-print",
   },
   openGraph: {
+    ...(getBrand().id === "mahoje" && {
+      url: "/topografisk-kort-print",
+      images: ["/opengraph-image"],
+    }),
     title: "Udskriv Topografisk Kort som PDF - Gratis",
     description:
       "Print danske topografiske kort i høj kvalitet. Vælg målestok, papirformat og download som PDF med UTM-gitter.",
@@ -53,6 +60,7 @@ export default function LandingPage() {
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    ...(getBrand().id === "mahoje" && { url: getBrand().baseUrl + "/topografisk-kort-print" }),
     mainEntity: FAQ_ITEMS.map((item) => ({
       "@type": "Question",
       name: item.q,
@@ -87,7 +95,7 @@ export default function LandingPage() {
             papirformat og download med UTM-gitter &mdash; klar til print.
           </p>
           <Link
-            href="/"
+            href={printUrl}
             prefetch={false}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-hover transition-colors"
           >
@@ -202,7 +210,7 @@ export default function LandingPage() {
           </ol>
           <div className="mt-8">
             <Link
-              href="/"
+              href={printUrl}
               prefetch={false}
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover transition-colors"
             >
@@ -261,6 +269,17 @@ export default function LandingPage() {
           </p>
         </section>
 
+        {getBrand().id === "mahoje" && (
+          <nav aria-label="Kortguider" className="border-t border-border py-8">
+            <h2 className="mb-4 text-2xl">Kortguider</h2>
+            <ul className="grid gap-x-6 sm:grid-cols-2">
+              {guides.map(({ slug, title }) => (
+                <li key={slug}><a className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href={`/${slug}`}>{title}</a></li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         {/* CTA footer */}
         <section className="py-12 border-t border-border text-center">
           <h2 className="text-xl font-bold mb-2">Klar til at printe?</h2>
@@ -268,18 +287,12 @@ export default function LandingPage() {
             Ingen login, ingen betaling. Bare kort.
           </p>
           <Link
-            href="/"
+            href={printUrl}
             prefetch={false}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-hover transition-colors"
           >
             Gå til kortet
           </Link>
-          {getBrand().appStore && (
-            <p className="mt-4 text-sm text-text-secondary">
-              Også som app til iPhone:{" "}
-              <AppStoreLink className={LINK_CLASS} />
-            </p>
-          )}
           <p className="mt-6 text-xs text-text-muted">
             <Link
               href="/om"
@@ -303,12 +316,7 @@ export default function LandingPage() {
             >
               Open source
             </a>
-            {getBrand().appStore && (
-              <>
-                {" "}&middot;{" "}
-                <AppStoreLink className={LINK_MUTED_CLASS} />
-              </>
-            )}
+            <AppStoreLink />
             {" "}&middot;{" "}
             <a
               href={getBrand().credit.url}

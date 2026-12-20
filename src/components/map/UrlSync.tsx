@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { getBrand } from "@/config/brand";
+import { isMoving } from "@/lib/url/moveUrl";
 import { useMapStore } from "@/stores/mapStore";
 import { usePrintStore } from "@/stores/printStore";
 import { serializeState, deserializeState } from "@/lib/url/urlState";
@@ -112,6 +114,8 @@ function updateUrl() {
     gridRows: printState.gridRows,
   });
 
-  const newUrl = `${window.location.pathname}?${qs}`;
+  const moving = isMoving(getBrand(), window.location);
+  const newUrl = `${window.location.pathname}?${qs}${moving ? window.location.hash : ""}`;
   window.history.replaceState(null, "", newUrl);
+  if (moving) window.dispatchEvent(new Event("kort:url"));
 }

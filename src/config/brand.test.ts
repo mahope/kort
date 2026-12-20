@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, vi, describe, it, expect } from "vitest";
 import { resolveBrandId, getBrand } from "./brand";
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("resolveBrandId", () => {
   it("returns solaris for 'solaris'", () => {
@@ -16,8 +18,8 @@ describe("resolveBrandId", () => {
 describe("getBrand", () => {
   it("returns the mahoje brand set", () => {
     const b = getBrand("mahoje");
-    expect(b.domain).toBe("kort.mahoje.dk");
-    expect(b.baseUrl).toBe("https://kort.mahoje.dk");
+    expect(b.domain).toBe("topokortet.dk");
+    expect(b.baseUrl).toBe("https://topokortet.dk");
     expect(b.credit.url).toBe("https://mahoje.dk");
   });
   it("returns the solaris brand set", () => {
@@ -30,6 +32,7 @@ describe("getBrand", () => {
     expect(b.github).toBe("https://github.com/mahope/kort");
   });
   it("links the iPhone app only on the mahoje brand", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_LINKS", "on");
     const app = getBrand("mahoje").appStore;
     expect(app?.url).toBe("https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772");
     expect(app?.url.endsWith(`/id${app?.appId}`)).toBe(true);

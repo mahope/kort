@@ -1,3 +1,4 @@
+import { guides } from "@/config/guides";
 import type { MetadataRoute } from "next";
 import { getBrand } from "@/config/brand";
 
@@ -5,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = getBrand().baseUrl;
 
   return [
+    ...(getBrand().id === "mahoje" ? guides.map(({ slug }) => ({ url: `${baseUrl}/${slug}` })) : []),
     {
       url: baseUrl,
       lastModified: new Date(),
