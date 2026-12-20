@@ -15,7 +15,9 @@ export const OKORT_LEGEND =
   "Gul viser åbent land, grøn viser tæt vegetation, blå viser vand, brune linjer er højdekurver og sorte linjer er stier, veje og klipper.";
 
 export const OKORT_DTM_NOTE =
-  "Uden vegetation: dele af kortet er lavet kun ud fra terrænmodellen, fordi punktskyen ikke kunne hentes. Skov, krat og åbent land er ikke vist, så hvidt betyder ikke skov.";
+  "Uden vegetation: dele af kortet er kun lavet ud fra terrænmodellen, fordi punktskyen ikke kunne hentes. Skov, krat og åbent land er ikke vist, så hvidt betyder ikke skov.";
+/** The bold line in the PDF margin when the print touches such a sheet. */
+export const OKORT_DTM_WARNING = "Uden vegetation: hvidt betyder ikke skov.";
 
 /** `dtm`: sheets rendered from the terrain model alone ("uden vegetation"), from the archive's dtmCells. */
 export type Coverage = Pick<Header, "minLon" | "maxLon" | "minLat" | "maxLat"> & { cells: Set<string>; dtm?: Set<string> };
@@ -35,11 +37,26 @@ export function withoutVegetation(area: Coverage | null, lng: number, lat: numbe
   return !!area?.dtm?.size && covers(area, lng, lat) && area.dtm.has(cellKey(lng, lat));
 }
 
-/** Any sheet in the box was rendered without vegetation (every 1 km cell the box's UTM extent touches). */
-export function withoutVegetationIn(area: Coverage | null, b: { west: number; south: number; east: number; north: number }): boolean {
+/**
+ * Any sheet in the box was rendered without vegetation (every 1 km cell the box's UTM extent touches).
+ * `bearing`: the print is the box turned by this many degrees about its centre, as the renderer draws it.
+ */
+export function withoutVegetationIn(
+  area: Coverage | null,
+  b: { west: number; south: number; east: number; north: number },
+  bearing = 0,
+): boolean {
   if (!area?.dtm?.size) return false;
-  const corners = [[b.west, b.south], [b.west, b.north], [b.east, b.south], [b.east, b.north]]
+  let corners = [[b.west, b.south], [b.west, b.north], [b.east, b.south], [b.east, b.north]]
     .map(([lng, lat]) => latlngToUtm(lat, lng, 32));
+  if (bearing) {
+    const ce = corners.reduce((s, c) => s + c.easting, 0) / 4, cn = corners.reduce((s, c) => s + c.northing, 0) / 4;
+    const a = (bearing * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+    corners = corners.map(({ easting, northing }) => {
+      const de = easting - ce, dn = northing - cn;
+      return { ...corners[0], easting: ce + de * cos + dn * sin, northing: cn - de * sin + dn * cos };
+    });
+  }
   const e0 = Math.floor(Math.min(...corners.map(c => c.easting)) / 1000), e1 = Math.floor(Math.max(...corners.map(c => c.easting)) / 1000);
   const n0 = Math.floor(Math.min(...corners.map(c => c.northing)) / 1000), n1 = Math.floor(Math.max(...corners.map(c => c.northing)) / 1000);
   for (let e = e0; e <= e1; e++) for (let n = n0; n <= n1; n++) if (area.dtm.has(`${e},${n}`)) return true;

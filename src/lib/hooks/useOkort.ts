@@ -22,5 +22,5 @@ export function useOkort(pickerOpen = true) {
   }, [pickerOpen]);
   const available = useMapStore((s) => covers(area ?? null, s.viewState.longitude, s.viewState.latitude));
   const noVegetation = useMapStore((s) => withoutVegetation(area ?? null, s.viewState.longitude, s.viewState.latitude));
-  return { available, loaded: area !== undefined, noVegetation };
+  return { available, loaded: area !== undefined, noVegetation, area: area ?? null };
 }

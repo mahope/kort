@@ -127,7 +127,7 @@ export const DATA_SOURCES: DataSource[] = [
     id: "okort",
     name: "Orienteringskort (beta)",
     provider: "Klimadatastyrelsen via Datafordeleren",
-    usedFor: "Orienteringskort over Rold Skov og Silkeborg Vesterskov. " + OKORT_NOTE + " Hvor punktskyen ikke kunne hentes, kan kortblade være lavet kun ud fra terrænmodellen (DHM Terræn) og er da uden vegetation; det står i signaturforklaringen og i PDF'en.",
+    usedFor: "Orienteringskort over Rold Skov og Silkeborg Vesterskov. " + OKORT_NOTE + " Hvor punktskyen ikke kunne hentes, kan kortblade være lavet alene ud fra terrænmodellen (DHM Terræn) og er da uden vegetation; det står i signaturforklaringen og i PDF'en.",
     delivery: "DHM Punktsky 2023 og GeoDanmark Vektor, omtegnet til rasterfliser i PMTiles. Små stier, som GeoDanmark ikke har, suppleres fra OpenStreetMap (Geofabrik), efterhånden som kortbladene tegnes på ny; hvor GeoDanmark har en vej eller sti, bruges den.",
     licence: KDS_CC_BY + "; stier fra OpenStreetMap: Open Database License (ODbL), https://www.openstreetmap.org/copyright",
     licenceUrl: KDS_LICENCE_URL,

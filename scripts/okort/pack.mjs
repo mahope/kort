@@ -18,8 +18,8 @@ const sheets = new Set(cells.map(String));
 // DTM_CELLS: JSON [east, north] pairs whose sheets came from the terrain model alone ("uden vegetation").
 // The app labels them; a later point-cloud sheet for the same cell simply leaves the list.
 const dtmCells = process.env.DTM_CELLS ? JSON.parse(await readFile(process.env.DTM_CELLS, "utf8")) : [];
-if (!Array.isArray(dtmCells) || dtmCells.some(c => !Array.isArray(c) || c.length !== 2 || !sheets.has(String(c))))
-  throw Error("DTM_CELLS must list [east, north] cells of the grid");
+if (!Array.isArray(dtmCells) || dtmCells.some(c => !Array.isArray(c) || c.length !== 2 || !c.every(Number.isInteger) || !sheets.has(String(c))))
+  throw Error("DTM_CELLS must list [east, north] integer cells of the grid");
 const cache = new Map();
 let ids = new Set();
 const ordered = [];
