@@ -28,8 +28,35 @@ export async function enableAnalytics() {
   script.dataset.websiteId = getBrand().umamiWebsiteId;
   // Umami's own guard: the tracker stays silent on any other host.
   script.dataset.domains = hosts.join(",");
+  // The map state lives in the query string (position, search); report only the path and campaign tags.
+  (window as unknown as { umamiBeforeSend: typeof scrubPayload }).umamiBeforeSend = scrubPayload;
+  script.dataset.beforeSend = "umamiBeforeSend";
   document.head.appendChild(script);
   document.addEventListener("click", trackOutboundClick, { capture: true });
+}
+
+type Payload = { url?: string; referrer?: string } & Record<string, unknown>;
+
+/** Umami before-send hook: keep the path plus utm_ and ref parameters only, like Plausible did. */
+export function scrubPayload(_type: string, payload: Payload): Payload {
+  try {
+    if (payload.url) {
+      const url = new URL(payload.url, window.location.origin);
+      const keep = new URLSearchParams();
+      url.searchParams.forEach((value, key) => {
+        if (/^utm_/i.test(key) || key === "ref") keep.set(key, value);
+      });
+      const query = keep.toString();
+      payload.url = url.pathname + (query ? `?${query}` : "");
+    }
+    if (payload.referrer) {
+      const ref = new URL(payload.referrer);
+      payload.referrer = ref.origin + ref.pathname;
+    }
+  } catch {
+    // Leave the payload as it is rather than drop the event.
+  }
+  return payload;
 }
 
 /** Same event name and prop as Plausible's outbound-link tracking, so imported history lines up. */

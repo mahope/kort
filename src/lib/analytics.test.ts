@@ -9,7 +9,7 @@ afterEach(() => {
 function fakeDom(hostname: string) {
   const appended: Array<{ src: string; defer: boolean; dataset: Record<string, string> }> = [];
   const listeners: Array<(e: unknown) => void> = [];
-  vi.stubGlobal("window", { location: { hostname, href: `https://${hostname}/` } });
+  vi.stubGlobal("window", { location: { hostname, href: `https://${hostname}/`, origin: `https://${hostname}` } });
   vi.stubGlobal("document", {
     createElement: () => ({ src: "", defer: false, dataset: {} }),
     head: { appendChild: (el: (typeof appended)[number]) => appended.push(el) },
@@ -50,6 +50,21 @@ it("loads the Umami tracker with the brand's website id and allowed hosts", asyn
   expect(appended[0].defer).toBe(true);
   expect(appended[0].dataset.websiteId).toBe(getBrand().umamiWebsiteId);
   expect(appended[0].dataset.domains).toBe("topokortet.dk,kort.mahoje.dk");
+});
+
+it("reports only the path and campaign tags, never the map state in the query", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  const appended = fakeDom("topokortet.dk");
+  const { enableAnalytics, scrubPayload } = await import("./analytics");
+  await enableAnalytics();
+  expect(appended[0].dataset.beforeSend).toBe("umamiBeforeSend");
+  expect((window as unknown as { umamiBeforeSend: unknown }).umamiBeforeSend).toBe(scrubPayload);
+  const out = scrubPayload("event", {
+    url: "/?lat=55.1&lng=12.3&q=Hjemvej+1&utm_source=x",
+    referrer: "https://www.google.com/search?q=hemmelig",
+  });
+  expect(out.url).toBe("/?utm_source=x");
+  expect(out.referrer).toBe("https://www.google.com/search");
 });
 
 it("gives each brand its own Umami website", async () => {
