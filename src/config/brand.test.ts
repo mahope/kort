@@ -16,8 +16,8 @@ describe("resolveBrandId", () => {
 describe("getBrand", () => {
   it("returns the mahoje brand set", () => {
     const b = getBrand("mahoje");
-    expect(b.domain).toBe("kort.mahoje.dk");
-    expect(b.baseUrl).toBe("https://kort.mahoje.dk");
+    expect(b.domain).toBe("topokortet.dk");
+    expect(b.baseUrl).toBe("https://topokortet.dk");
     expect(b.credit.url).toBe("https://mahoje.dk");
   });
   it("returns the solaris brand set", () => {

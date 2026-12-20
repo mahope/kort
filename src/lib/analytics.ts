@@ -1,4 +1,4 @@
-import { getBrand } from "@/config/brand";
+import { getBrand, LEGACY_HOST } from "@/config/brand";
 
 let initialized = false;
 
@@ -7,12 +7,13 @@ export async function enableAnalytics() {
   // Only count visits on the brand's own production domain, so local
   // development and self-hosted copies never report to our Plausible.
   const brand = getBrand();
-  if (window.location.hostname !== brand.domain) return;
+  const domain = window.location.hostname;
+  if (domain !== brand.analyticsDomain && !(brand.id === "mahoje" && domain === LEGACY_HOST)) return;
   initialized = true;
 
   const { init } = await import("@plausible-analytics/tracker");
   init({
-    domain: brand.analyticsDomain,
+    domain,
     endpoint: "https://analytics.holstjensen.eu/api/event",
     autoCapturePageviews: true,
     outboundLinks: true,

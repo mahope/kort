@@ -1,3 +1,4 @@
+import { dataProducer } from "@/config/brand";
 import { OKORT_CREDIT, OKORT_NOTE } from "@/lib/map/okort";
 import type { BaseLayer, OverlayId } from "@/types/map";
 import { SWEDEN_CREDIT, MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
@@ -84,7 +85,7 @@ export const DATA_SOURCES: DataSource[] = [
     name: "Skærmkortet (vector tiles)",
     provider: "Klimadatastyrelsen via Dataforsyningen",
     usedFor: "Basiskortet Skærmkort i fire stilarter. Det er midlertidigt slået fra, fordi Klimadatastyrelsen først genåbner det på Datafordeleren i 1. kvartal 2027; links til Skærmkort åbner Topografisk kort 1:25.000 i stedet.",
-    delivery: "Vector tiles (EPSG:3857) med Klimadatastyrelsens officielle MapLibre-stilarter. Kortets tekster bruger skrifttypen Open Sans (SIL Open Font License), som kort.mahoje.dk selv leverer.",
+    delivery: `Vector tiles (EPSG:3857) med Klimadatastyrelsens officielle MapLibre-stilarter. Kortets tekster bruger skrifttypen Open Sans (SIL Open Font License), som ${dataProducer} selv leverer.`,
     licence: KDS_CC_BY,
     licenceUrl: KDS_LICENCE_URL,
     credit: KDS_CREDIT,
@@ -148,13 +149,13 @@ export const DATA_SOURCES: DataSource[] = [
   {
     id: "kurver",
     name: "Højdekurver 5 og 10 m med højdetal",
-    provider: "Beregnet af kort.mahoje.dk fra Klimadatastyrelsens højdemodel (DHM)",
+    provider: `Beregnet af ${dataProducer} fra Klimadatastyrelsens højdemodel (DHM)`,
     usedFor: "Rolige højdekurver med tal til print i 1:25.000 og 1:50.000.",
     delivery: "Egne vector tiles i én PMTiles-fil på tiles.mahoje.dk, hentet med HTTP range requests.",
     licence: "CC BY 4.0 (afledt af DHM)",
     licenceUrl: KDS_LICENCE_URL,
     credit:
-      "\"Højdekurver beregnet fra © Klimadatastyrelsen (DHM)\" på kortet og \"Højdekurver beregnet af kort.mahoje.dk fra Klimadatastyrelsens højdemodel (DHM)\" på PDF'en. CC BY kræver, at vi siger, at kurverne er bearbejdede.",
+      `\"Højdekurver beregnet fra © Klimadatastyrelsen (DHM)\" på kortet og \"Højdekurver beregnet af ${dataProducer} fra Klimadatastyrelsens højdemodel (DHM)\" på PDF'en. CC BY kræver, at vi siger, at kurverne er bearbejdede.`,
     layers: ["kurver5", "kurver10"],
   },
   {
@@ -207,9 +208,9 @@ export const DATA_SOURCES: DataSource[] = [
   },
   {
     id: "soekort",
-    name: "Søkort: dybder, dybdekurver og dybdetal (kort.mahoje.dk)",
+    name: `Søkort: dybder, dybdekurver og dybdetal (${dataProducer})`,
     provider:
-      "Beregnet af kort.mahoje.dk fra Danmarks Dybdemodel 50 m (Geodatastyrelsen), EMODnet Bathymetry og dybdekortene over danske søer (Miljøstyrelsen, NOVANA)",
+      `Beregnet af ${dataProducer} fra Danmarks Dybdemodel 50 m (Geodatastyrelsen), EMODnet Bathymetry og dybdekortene over danske søer (Miljøstyrelsen, NOVANA)`,
     usedFor:
       "Laget Søkort: dybdebånd, dybdekurver og dybdetal i danske farvande (Dybdemodellen), grovere uden for dem (EMODnet, til 59° N) og i 80 søer (NOVANA). To stile: klassisk søkort og lavt vand (bånd ved 1, 2, 3, 4 og 5 m) til kano, kajak og jolle. I version 2 er dybderne klippet til kysten og søerne med data fra © OpenStreetMap-bidragydere (ODbL).",
     delivery: `Én PMTiles-fil med vektorfliser (tiles.mahoje.dk), bygget af vores script scripts/soekort/ddm-pmtiles af Dybdemodellens GeoTIFF fra Geodatastyrelsens åbne download, hentet ${SOEKORT_DDM_RETRIEVED}. Filen må gemmes offline.`,

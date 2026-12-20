@@ -4,7 +4,7 @@ import type { LngLatBounds } from "@/lib/geo/utmGrid";
 import { DATAFORSYNINGEN_TOKEN, MAP_STYLES, SKAERMKORT_AVAILABLE } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
 import { SOEKORT_CLIPPED, SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
-import { getBrand } from "@/config/brand";
+import { dataProducer, getBrand } from "@/config/brand";
 import { NORDIC_BOUNDS, DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
 
 /**
@@ -163,9 +163,9 @@ const NOVANA_TERMS_TEXT = "Indeholder data, som benyttes i henhold til vilkår f
 
 /** PDF credit per source in soekort.pmtiles; only the sources in the frame are printed. */
 export const SOEKORT_CREDITS: Record<SoekortSrc, string> = {
-  ddm: `Dybder: ${SOEKORT_DDM_TEXT}. ${DDM_NOT_FOR_NAVIGATION}. Vilkår: ${DDM_TERMS_PAGE_URL}. Dybdekurver og -tal beregnet af kort.mahoje.dk`,
+  ddm: `Dybder: ${SOEKORT_DDM_TEXT}. ${DDM_NOT_FOR_NAVIGATION}. Vilkår: ${DDM_TERMS_PAGE_URL}. Dybdekurver og -tal beregnet af ${dataProducer}`,
   emodnet: "Dybder: EMODnet Bathymetry (CC BY 4.0)",
-  novana: `Sødybder: Miljøstyrelsen/Danmarks Miljøportal (NOVANA), bearbejdet af kort.mahoje.dk. ${NOVANA_TERMS_TEXT}`,
+  novana: `Sødybder: Miljøstyrelsen/Danmarks Miljøportal (NOVANA), bearbejdet af ${dataProducer}. ${NOVANA_TERMS_TEXT}`,
 };
 
 /**
@@ -558,7 +558,7 @@ export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
     tileSize: 512,
     attribution: "Højdekurver beregnet fra &copy; Klimadatastyrelsen (DHM)",
     // CC BY: say on the PDF that the lines are derived, not Klimadatastyrelsen's own.
-    credit: "Højdekurver beregnet af kort.mahoje.dk fra Klimadatastyrelsens højdemodel (DHM)",
+    credit: `Højdekurver beregnet af ${dataProducer} fra Klimadatastyrelsens højdemodel (DHM)`,
     contourInterval: 5,
     noOffline: true,
   },
@@ -567,7 +567,7 @@ export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
     tileSize: 512,
     attribution: "Højdekurver beregnet fra &copy; Klimadatastyrelsen (DHM)",
     // CC BY: say on the PDF that the lines are derived, not Klimadatastyrelsen's own.
-    credit: "Højdekurver beregnet af kort.mahoje.dk fra Klimadatastyrelsens højdemodel (DHM)",
+    credit: `Højdekurver beregnet af ${dataProducer} fra Klimadatastyrelsens højdemodel (DHM)`,
     contourInterval: 10,
     noOffline: true,
   },
@@ -668,7 +668,7 @@ export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
     attribution:
       "Sødybder: <a href='https://arealdata.miljoeportal.dk/'>Danmarks Miljøportal</a> (NOVANA). Indeholder data, som benyttes i henhold til <a href='https://miljoeportal.dk/dataansvar/vilkaar-for-brug/'>vilkår for brug af danske offentlige data</a>",
     credit:
-      "Sødybder: Miljøstyrelsen/Danmarks Miljøportal (NOVANA), forenklet af kort.mahoje.dk. Indeholder data, som benyttes i henhold til vilkår for brug af danske offentlige data",
+      `Sødybder: Miljøstyrelsen/Danmarks Miljøportal (NOVANA), forenklet af ${dataProducer}. Indeholder data, som benyttes i henhold til vilkår for brug af danske offentlige data`,
     noOffline: true,
     notForNavigation: true,
   },

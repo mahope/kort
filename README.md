@@ -1,4 +1,4 @@
-# Kort: print-ready topographic maps of Denmark and the Nordic region
+# Topokortet: print-ready topographic maps of Denmark and the Nordic region
 
 Free, print-ready topographic maps of Denmark and the Nordic region as PDF. Pick a scale, paper size
 and grid, and download. No login, no cookies.
@@ -82,7 +82,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   Updates keep the previous offline page until its replacement assets are cached.
   Deletion waits for cache key migration and keeps the entry if the worker removes nothing and exclusive tiles remain.
   If migration stops, deletion checks only legacy keys listed in the cache.
-- **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on the two production domains.
+- **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on production domains.
 - Light and dark theme, desktop sidebar and mobile bottom sheet.
 
 ## Tech stack
@@ -139,7 +139,8 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_BRAND` | `mahoje` | `mahoje` (kort.mahoje.dk) or `solaris` (kort.solaris.dk): name, logo, colours, domain |
+| `NEXT_PUBLIC_BRAND` | `mahoje` | `mahoje` (topokortet.dk and kort.mahoje.dk) or `solaris` (kort.solaris.dk): name, logo, colours, domain |
+| `NEXT_PUBLIC_SITE_URL` | `https://topokortet.dk` | Canonical origin for the mahoje build. Solaris always uses its own origin. |
 | `NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN` | fallback in `src/lib/map/styles.ts` | Map tiles and WMS from Dataforsyningen. Get your own free token at [dataforsyningen.dk](https://dataforsyningen.dk/) if you deploy a copy |
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
@@ -195,6 +196,8 @@ Or `docker compose up` with the variables in your environment. The public
 tokens are build arguments: changing them needs a new build, not just a
 restart. `DATAFORDELER_API_KEY` is the opposite: pass it at runtime
 (`docker run -e DATAFORDELER_API_KEY=…`), never as a build argument.
+
+Create the topokortet.dk site in Plausible before switching traffic. Keep the existing sites for kort.mahoje.dk and kort.solaris.dk. Analytics uses the exact production hostname even with a custom canonical origin. See [domain migration](docs/domain-move.md).
 
 Production runs on Dokploy. Both kort.mahoje.dk and kort.solaris.dk build the
 `Dockerfile` from `main` and deploy automatically on every merge. CI

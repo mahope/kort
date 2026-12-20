@@ -64,7 +64,7 @@ async function mahojeOgImage() {
             />
           </svg>
           <div style={{ fontFamily: "Brygada 1918", fontWeight: 600, fontSize: 52, letterSpacing: "-0.01em" }}>
-            Mahoje
+            af Mahoje
           </div>
         </div>
 
@@ -77,7 +77,7 @@ async function mahojeOgImage() {
               letterSpacing: "-0.025em",
             }}
           >
-            Topografiske kort
+            {getBrand().siteName}
           </div>
           <div style={{ fontSize: 34, lineHeight: 1.35, color: "#41454c", marginTop: 24 }}>
             Vælg målestok og papirformat, og hent kortet som PDF. Gratis og uden login.
@@ -93,7 +93,7 @@ async function mahojeOgImage() {
             width: 360,
           }}
         >
-          kort.mahoje.dk
+          {getBrand().domain}
         </div>
       </div>
     ),

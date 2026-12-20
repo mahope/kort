@@ -1,19 +1,24 @@
 "use client";
 
+import { getBrand, LEGACY_HOST } from "@/config/brand";
 import { useState } from "react";
 
 export function ShareButton() {
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
+    const brand = getBrand();
+    const href = brand.id === "mahoje" && location.hostname === LEGACY_HOST
+      ? brand.baseUrl + location.pathname + location.search + location.hash
+      : location.href;
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback for older browsers
       const input = document.createElement("input");
-      input.value = window.location.href;
+      input.value = href;
       document.body.appendChild(input);
       input.select();
       document.execCommand("copy");

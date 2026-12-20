@@ -174,12 +174,12 @@ function SidebarContent() {
         <div className="border-b border-border pb-3 max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-3 md:pb-4">
           <a
             href={brand.credit.url}
-            className="inline-flex text-[19px] text-foreground hover:text-text-secondary transition-colors max-md:order-2 pointer-coarse:min-h-11 max-md:min-h-11 max-md:items-center max-md:text-[16px]"
+            className="inline-flex items-center text-[16px] text-foreground hover:text-text-secondary transition-colors max-md:order-2 pointer-coarse:min-h-11 max-md:min-h-11 max-md:items-center max-md:text-[16px]"
             aria-label="Mahoje, til mahoje.dk"
           >
-            <MahojeWordmark />
+            <span className="mr-1 text-sm">af</span><MahojeWordmark />
           </a>
-          <h1 className="text-[20px] md:mt-4 md:text-[26px] text-foreground">Topografiske kort</h1>
+          <h1 className="text-[20px] md:mt-4 md:text-[26px] text-foreground">{brand.siteName}</h1>
           <p className="mt-1 text-sm text-text-secondary max-md:hidden">{brand.tagline}</p>
           {brand.appStore && (
             <p className="mt-1 text-sm text-text-secondary max-md:hidden">

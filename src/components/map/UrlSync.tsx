@@ -112,6 +112,6 @@ function updateUrl() {
     gridRows: printState.gridRows,
   });
 
-  const newUrl = `${window.location.pathname}?${qs}`;
+  const newUrl = `${window.location.pathname}?${qs}${window.location.hash}`;
   window.history.replaceState(null, "", newUrl);
 }
