@@ -7,7 +7,9 @@ import { setTimeout as wait } from "node:timers/promises";
 import { validLaz } from "./resume.mjs";
 import { root, eachCell, entries } from "./grid.mjs";
 
-const key = (await readFile(process.env.KEY_FILE || homedir() + "/.config/kort/datafordeler.key", "utf8")).trim();
+// OFFLINE=1 (DTM workers): every input is staged, so never read the key or call Datafordeler.
+const offline = process.env.OFFLINE === "1";
+const key = offline ? "" : (await readFile(process.env.KEY_FILE || homedir() + "/.config/kort/datafordeler.key", "utf8")).trim();
 const files = "https://api.datafordeler.dk/FileDownloads/v1.0/";
 const wfs = "https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS";
 const dir = root + "/data";
@@ -18,6 +20,7 @@ const ATTEMPTS = Number(process.env.ATTEMPTS || 9);
 if (!Number.isSafeInteger(ATTEMPTS) || ATTEMPTS < 1) throw Error("ATTEMPTS must be a positive integer");
 async function request(endpoint, params, consume) {
   // Neither exception causes nor server error bodies are safe to log.
+  if (offline) throw Error((params.typeNames || endpoint.split("/").pop()) + " missing from the staged inputs");
   let status, consumeErrors = 0;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     let retryAfter = 0;
