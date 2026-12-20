@@ -46,7 +46,7 @@ export const guides: Guide[] = [
     slug: "ortofoto",
     title: "Ortofoto og luftfoto over Danmark",
     intro: "Se marker, bygninger og stier fra oven. Åbn et ortofoto af Kalø Slotsruin, og følg den smalle dæmning fra fastlandet ud til ruinen.",
-    maps: [["Se Kalø fra luften", "c=56.275,10.48,15&l=of"], ["Sammenlign med kortet", "c=56.275,10.48,15&l=dtk"]],
+    maps: [["Se Kalø fra luften", "c=56.278,10.4725,13&l=of"], ["Sammenlign med kortet", "c=56.278,10.4725,13&l=dtk"]],
     steps: [
       "Find et sted med søgefeltet. Zoom ind, til du kan skelne markskel og trækroner. Under Tegn og mål kan du følge et sving med flere korte linjestykker.",
       "Skift til topografisk kort for at finde navne eller en sti, der forsvinder under træerne. Behold samme målestok, hvis du printer begge udgaver.",
@@ -60,7 +60,7 @@ export const guides: Guide[] = [
     slug: "skovkort",
     title: "Skovkort med stier og terræn",
     intro: "Planlæg en tur i Rold Skov på det topografiske kort DTK25. Skovveje, lysninger og højdeforskelle hjælper dig med at genkende et stikryds.",
-    maps: [["Åbn Rold Skov", "c=56.8,9.85,14&l=dtk&s=25000"]],
+    maps: [["Åbn Rold Skov", "c=56.80449,9.82769,14&l=dtk&s=25000"]],
     steps: [
       "Vælg et let genkendeligt startpunkt ved skovkanten. Følg en bred vej ind i skoven, og tæl sidevejene frem til første sving.",
       "Skift til ortofoto, hvis du vil se lysningens form. Gå tilbage til DTK25 for at følge stier under tæt løv. Markér et alternativ, hvis turen skal afkortes.",
@@ -71,7 +71,7 @@ export const guides: Guide[] = [
     slug: "hoejdekurver",
     title: "Kort med højdekurver og skyggekort",
     intro: "Undersøg bakkerne ved Agri Bavnehøj i Mols Bjerge. Vælg 2,5 m mellem kurverne for overblik eller 0,5 m til små terrænformer.",
-    maps: [["Kurver for hver 2,5 m", "c=56.229,10.53,14&l=dtk&ov=c2,hs"], ["Kurver for hver 0,5 m", "c=56.229,10.53,16&l=n&ov=co,hs"]],
+    maps: [["Kurver for hver 2,5 m", "c=56.23044,10.53662,14&l=dtk&ov=c2,hs"], ["Kurver for hver 0,5 m", "c=56.23044,10.53662,16&l=n&ov=co,hs"]],
     steps: [
       "Find den side af bakken, hvor linjerne ligger tættest. Her stiger terrænet hurtigst. Følg en kurve på tværs af skråningen for at finde en mere jævn vej.",
       "Skru ned for skyggekortet under kortlag, hvis skyggerne gør det svært at se stierne. På papir i 1:25.000 er kurver med 2,5 m interval som regel lettest at skelne.",
@@ -104,7 +104,7 @@ export const guides: Guide[] = [
     slug: "orienteringskort",
     title: "Orienteringskort til træning i o-løb",
     intro: "Prøv et automatisk tegnet o-løbskort i Rold Skov eller Silkeborg Vesterskov. Kortet er i beta og kræver kontrol i terrænet før konkurrencer.",
-    maps: [["Rold Skov", "c=56.8,9.85,15&l=ok&s=10000"], ["Silkeborg Vesterskov", "c=56.13,9.53,15&l=ok&s=10000"]],
+    maps: [["Rold Skov", "c=56.80449,9.82769,15&l=ok&s=10000"], ["Silkeborg Vesterskov", "c=56.13624,9.51995,15&l=ok&s=10000"]],
     steps: [
       "Start ved en tydelig vejforgrening. Følg de brune højdekurver og de sorte stier frem til næste kryds. Kontrollér stikrydset i skoven, før du sætter en post.",
       "Se efter mærket »uden vegetation«. I de områder viser kortet terræn, men mangler oplysninger om skov, krat og åbent land. Hvidt betyder derfor ikke skov.",
@@ -126,7 +126,7 @@ export const guides: Guide[] = [
     slug: "offline-kort",
     title: "Gem offlinekort inden turen",
     intro: "Tag et kort over Mols Bjerge med uden mobildækning. Gem området på den telefon og i den browser, du vil bruge på turen.",
-    maps: [["Vælg område i Mols Bjerge", "c=56.215,10.54,14&l=dtk"]],
+    maps: [["Vælg område i Mols Bjerge", "c=56.21867,10.54802,14&l=dtk"]],
     steps: [
       "Åbn Gem offline, mens du har forbindelse. Tjek området og størrelsen, vælg Gem området, og vent til alle kortfliser er hentet. Vælg et mindre udsnit, hvis pakken er for stor.",
       "Slå flytilstand til, åbn siden igen og prøv at zoome langs ruten. Lav også PDF’en hjemmefra, da den kræver internet.",
