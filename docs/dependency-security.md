@@ -33,7 +33,6 @@ Everything below was installed with `--save-exact --ignore-scripts --before=2026
 
 | Package | Before | After | Published |
 |---|---|---|---|
-| `@plausible-analytics/tracker` | 0.4.5 | 0.4.7 | 2026-10-28 |
 | `@tmcw/togeojson` | 7.1.2 | 7.1.4 | 2026-11-16 |
 | `maplibre-gl` | 6.16.0 | 6.19.0 | 2026-11-17 |
 | `react`, `react-dom` | 19.2.7 | 19.3.1 | 2026-10-14 |

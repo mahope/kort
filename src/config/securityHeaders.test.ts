@@ -39,9 +39,13 @@ describe("security headers (next.config.ts)", () => {
         "https://ows.emodnet-bathymetry.eu",
         "https://tiles.openseamap.org",
         "https://tiles.mahoje.dk",
-        "https://analytics.holstjensen.eu",
+        "https://stats.mahoje.dk",
       ])
     );
+  });
+
+  it("allows the Umami tracker script from stats.mahoje.dk", () => {
+    expect(directive("script-src")).toContain("https://stats.mahoje.dk");
   });
 
   it("does not allow unsafe-eval", () => {

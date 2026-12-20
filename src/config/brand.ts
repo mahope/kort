@@ -12,6 +12,8 @@ export interface Brand {
   logo: { icon192: string; icon512: string; wordmark: string; favicon: string };
   themeColor: string; // manifest + <meta theme-color>
   analyticsDomain: string;
+  /** Umami website id on stats.mahoje.dk (public; it is in every page's HTML). */
+  umamiWebsiteId: string;
   og: { title: string; gradient: string };
   credit: { label: string; url: string; short: string };
   github: string;
@@ -63,6 +65,8 @@ const BRANDS: Record<BrandId, Brand> = {
     },
     themeColor: "#ffffff",
     analyticsDomain: TOPO_HOST,
+    // Same website as kort.mahoje.dk, so the history continues across the move.
+    umamiWebsiteId: "8d5b8450-7778-4d4d-8ce1-1b2297b2bfe0",
     og: {
       title: "Topokortet",
       gradient:
@@ -98,6 +102,7 @@ const BRANDS: Record<BrandId, Brand> = {
     },
     themeColor: "#f4d425",
     analyticsDomain: "kort.solaris.dk",
+    umamiWebsiteId: "0ce65d23-f33b-441b-b8dd-fecac93b8dc4",
     og: {
       title: "Kort.solaris.dk",
       gradient:

@@ -86,7 +86,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   Updates keep the previous offline page until its replacement assets are cached.
   Deletion waits for cache key migration and keeps the entry if the worker removes nothing and exclusive tiles remain.
   If migration stops, deletion checks only legacy keys listed in the cache.
-- **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Plausible, only on production domains.
+- **No account, no cookies.** Anonymous, cookieless visitor counts via self-hosted Umami (stats.mahoje.dk), only on production domains.
 - Light and dark theme, desktop sidebar and mobile bottom sheet.
 
 ## Tech stack
@@ -206,7 +206,7 @@ tokens are build arguments: changing them needs a new build, not just a
 restart. `DATAFORDELER_API_KEY` is the opposite: pass it at runtime
 (`docker run -e DATAFORDELER_API_KEY=…`), never as a build argument.
 
-Create the topokortet.dk site in Plausible before switching traffic. Keep the existing sites for kort.mahoje.dk and kort.solaris.dk. Analytics uses the exact production hostname even with a custom canonical origin. See [domain migration](docs/domain-move.md).
+Analytics runs on self-hosted Umami (stats.mahoje.dk). topokortet.dk and kort.mahoje.dk report to the same Umami website, so the history continues across the move (split by hostname); kort.solaris.dk has its own. The website ids live in `src/config/brand.ts`, and the tracker only reports on the exact production hostnames. History from Plausible is imported with the `mahope/analytics` importer. See [domain migration](docs/domain-move.md).
 
 Production runs on Dokploy. Both kort.mahoje.dk and kort.solaris.dk build the
 `Dockerfile` from `main` and deploy automatically on every merge. CI

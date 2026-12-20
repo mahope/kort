@@ -6,7 +6,7 @@ const DATAFORSYNINGEN_API = "https://api.dataforsyningen.dk";
 const DATAFORSYNINGEN_CDN = "https://cdn.dataforsyningen.dk";
 const ADRESSEVAELGER = "https://adressevaelger.dk";
 const OSM_TILES = "https://tile.openstreetmap.org";
-const ANALYTICS = "https://analytics.holstjensen.eu";
+const ANALYTICS = "https://stats.mahoje.dk";
 // Optional sea layers (see src/lib/map/sources.ts).
 const EMODNET = "https://ows.emodnet-bathymetry.eu";
 const OPENSEAMAP = "https://tiles.openseamap.org";
@@ -32,7 +32,7 @@ const KORT_TILES = [
 // directives are limited to the origins above instead of any https: host.
 export const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${ANALYTICS}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${DATAFORSYNINGEN_API} ${DATAFORSYNINGEN_CDN} ${OSM_TILES} ${EMODNET} ${OPENSEAMAP} ${NORDIC}`,
   "font-src 'self' data:",

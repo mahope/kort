@@ -46,7 +46,7 @@ await ctx.addInitScript(() => {
   );
 });
 // Never hit the real analytics endpoint; the CSP check happens before routing.
-await ctx.route("https://analytics.holstjensen.eu/**", (r) =>
+await ctx.route("https://stats.mahoje.dk/**", (r) =>
   r.fulfill({ status: 202, body: "ok" })
 );
 const page = await ctx.newPage();
@@ -102,10 +102,10 @@ await page.waitForTimeout(2500);
 await flush("gpx import");
 
 await page.evaluate(() =>
-  fetch("https://analytics.holstjensen.eu/api/event", {
+  fetch("https://stats.mahoje.dk/api/c", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
-    body: JSON.stringify({ n: "csp-smoke", u: location.href, d: "kort.mahoje.dk" }),
+    body: JSON.stringify({ type: "event", payload: { website: "csp-smoke", url: location.pathname, hostname: location.hostname, name: "csp-smoke" } }),
   })
 );
 await page.waitForTimeout(500);

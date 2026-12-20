@@ -22,7 +22,7 @@ Sættes i `next.config.ts` for alle ruter (Cloudflare foran).
   `cache.kartverket.no`, `wms.geonorge.no` og `tile.opentopomap.org` (kortene over Norge og Sverige),
   `gis.lmi.is` (Iceland WMS),
   `api.kartverket.no` (norske stednavne i søgningen, kun connect),
-  `adressevaelger.dk`, `tiles.mahoje.dk` (PMTiles, `NEXT_PUBLIC_CONTOURS_URL`, `NEXT_PUBLIC_OKORT_URL`, `NEXT_PUBLIC_SOEKORT_URL`) og `analytics.holstjensen.eu` (kun connect).
+  `adressevaelger.dk`, `tiles.mahoje.dk` (PMTiles, `NEXT_PUBLIC_CONTOURS_URL`, `NEXT_PUBLIC_OKORT_URL`, `NEXT_PUBLIC_SOEKORT_URL`) og `stats.mahoje.dk` (Umami: trackerscript i `script-src`, hændelser i `connect-src`).
   `img-src` har desuden `data:` og `blob:`.
 - `font-src`: `'self' data:`. Kortets skrifttyper hentes som `.pbf`-glyphs via `connect-src`.
 - `script-src`: `'self' 'unsafe-inline'`. `'unsafe-eval'` er fjernet; MapLibre 5 kører uden
