@@ -28,8 +28,50 @@ export async function enableAnalytics() {
   script.dataset.websiteId = getBrand().umamiWebsiteId;
   // Umami's own guard: the tracker stays silent on any other host.
   script.dataset.domains = hosts.join(",");
+  // The map state lives in the query string (position, search); report only the path and campaign tags.
+  (window as unknown as { umamiBeforeSend: typeof scrubPayload }).umamiBeforeSend = scrubPayload;
+  script.dataset.beforeSend = "umamiBeforeSend";
   document.head.appendChild(script);
   document.addEventListener("click", trackOutboundClick, { capture: true });
+}
+
+type Payload = { url?: string; referrer?: string; name?: string } & Record<string, unknown>;
+
+let lastPageview: string | null = null;
+
+/**
+ * Umami before-send hook: keep the path plus utm_ and ref parameters only, like Plausible did.
+ * Umami counts a pageview on every history.replaceState (each pan or zoom updates the URL), so a
+ * pageview whose cleaned URL equals the previous one is dropped.
+ */
+export function scrubPayload(_type: string, payload: Payload): Payload | false {
+  if (payload.url) {
+    try {
+      const url = new URL(payload.url, window.location.origin);
+      const keep = new URLSearchParams();
+      url.searchParams.forEach((value, key) => {
+        if (/^utm_/i.test(key) || key.toLowerCase() === "ref") keep.set(key, value);
+      });
+      const query = keep.toString();
+      payload.url = url.pathname + (query ? `?${query}` : "");
+    } catch {
+      return false; // never send a URL we could not clean
+    }
+  }
+  if (payload.referrer) {
+    try {
+      // Same-site referrers arrive as a relative path with the old map state.
+      const ref = new URL(payload.referrer, window.location.origin);
+      payload.referrer = ref.origin === window.location.origin ? ref.pathname : ref.origin + ref.pathname;
+    } catch {
+      delete payload.referrer;
+    }
+  }
+  if (!payload.name) {
+    if (payload.url === lastPageview) return false;
+    lastPageview = payload.url ?? null;
+  }
+  return payload;
 }
 
 /** Same event name and prop as Plausible's outbound-link tracking, so imported history lines up. */

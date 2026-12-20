@@ -9,7 +9,7 @@ afterEach(() => {
 function fakeDom(hostname: string) {
   const appended: Array<{ src: string; defer: boolean; dataset: Record<string, string> }> = [];
   const listeners: Array<(e: unknown) => void> = [];
-  vi.stubGlobal("window", { location: { hostname, href: `https://${hostname}/` } });
+  vi.stubGlobal("window", { location: { hostname, href: `https://${hostname}/`, origin: `https://${hostname}` } });
   vi.stubGlobal("document", {
     createElement: () => ({ src: "", defer: false, dataset: {} }),
     head: { appendChild: (el: (typeof appended)[number]) => appended.push(el) },
@@ -50,6 +50,40 @@ it("loads the Umami tracker with the brand's website id and allowed hosts", asyn
   expect(appended[0].defer).toBe(true);
   expect(appended[0].dataset.websiteId).toBe(getBrand().umamiWebsiteId);
   expect(appended[0].dataset.domains).toBe("topokortet.dk,kort.mahoje.dk");
+});
+
+it("reports only the path and campaign tags, never the map state in the query", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  const appended = fakeDom("topokortet.dk");
+  const { enableAnalytics, scrubPayload } = await import("./analytics");
+  await enableAnalytics();
+  expect(appended[0].dataset.beforeSend).toBe("umamiBeforeSend");
+  expect((window as unknown as { umamiBeforeSend: unknown }).umamiBeforeSend).toBe(scrubPayload);
+  const out = scrubPayload("event", {
+    url: "/?lat=55.1&lng=12.3&q=Hjemvej+1&utm_source=x",
+    referrer: "https://www.google.com/search?q=hemmelig",
+  });
+  expect(out).not.toBe(false);
+  expect(out && out.url).toBe("/?utm_source=x");
+  expect(out && out.referrer).toBe("https://www.google.com/search");
+});
+
+it("strips the map state from same-site referrers and counts a pan or zoom only once", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  fakeDom("topokortet.dk");
+  const { scrubPayload } = await import("./analytics");
+  const first = scrubPayload("event", { url: "https://topokortet.dk/?lat=55.1&lng=12.3" });
+  expect(first && first.url).toBe("/");
+  // Umami sends a pageview on every replaceState; same cleaned path = no new pageview.
+  expect(
+    scrubPayload("event", { url: "https://topokortet.dk/?lat=55.2&lng=12.4", referrer: "/?lat=55.1&lng=12.3&q=Hjemvej+1" })
+  ).toBe(false);
+  const next = scrubPayload("event", { url: "https://topokortet.dk/kilder", referrer: "/?lat=55.2&q=Hjemvej+1" });
+  expect(next && next.url).toBe("/kilder");
+  expect(next && next.referrer).toBe("/");
+  // Custom events are never deduplicated.
+  const ev = scrubPayload("event", { url: "https://topokortet.dk/kilder?x=1", name: "PDF Download" });
+  expect(ev && ev.url).toBe("/kilder");
 });
 
 it("gives each brand its own Umami website", async () => {
