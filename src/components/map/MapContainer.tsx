@@ -340,7 +340,7 @@ export function MapContainer() {
       <UtmGrid />
       <PrintFrame />
       {dtmInView && (
-        <p role="status" className="pointer-events-none absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-md border border-amber-700/60 bg-amber-50 px-2.5 py-1 text-sm font-medium text-amber-900 shadow-sm md:top-3">
+        <p role="status" className="pointer-events-none absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-md border border-amber-700/60 bg-amber-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-amber-900 shadow-sm md:top-3 md:text-sm">
           Uden vegetation i dele af kortet
         </p>
       )}
