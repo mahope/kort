@@ -1,16 +1,14 @@
 "use client";
 
-import { getBrand, LEGACY_HOST } from "@/config/brand";
+import { getBrand } from "@/config/brand";
+import { moveUrl } from "@/lib/url/moveUrl";
 import { useState } from "react";
 
 export function ShareButton() {
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const brand = getBrand();
-    const href = brand.id === "mahoje" && location.hostname === LEGACY_HOST
-      ? brand.baseUrl + location.pathname + location.search + location.hash
-      : location.href;
+    const href = moveUrl(getBrand(), location) ?? location.href;
     try {
       await navigator.clipboard.writeText(href);
       setCopied(true);
