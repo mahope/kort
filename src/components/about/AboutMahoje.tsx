@@ -121,15 +121,15 @@ export default function AboutMahoje() {
               Topokortet er gratis og kommer altid til at forblive det. Ingen
               login, ingen cookies. Vi bruger{" "}
               <a
-                href="https://plausible.io/"
+                href="https://umami.is/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={LINK_CLASS}
               >
-                Plausible Analytics
+                Umami
               </a>{" "}
-              til anonym, cookieless brugsstatistik &mdash; ingen persondata
-              indsamles. Kortdata kommer fra{" "}
+              (selvhostet) til anonym, cookieless brugsstatistik &mdash; ingen
+              persondata indsamles. Kortdata kommer fra{" "}
               <a
                 href="https://dataforsyningen.dk/"
                 target="_blank"

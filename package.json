@@ -12,7 +12,6 @@
     "lint:fast": "oxlint src"
   },
   "dependencies": {
-    "@plausible-analytics/tracker": "0.4.7",
     "@tmcw/togeojson": "7.1.4",
     "jspdf": "^4.2.1",
     "maplibre-gl": "6.22.0",

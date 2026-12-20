@@ -69,7 +69,7 @@ If you deploy your own copy:
    `SOEKORT_DDM_RETRIEVED` (`src/lib/map/sources.ts`); the WMS layers say
    "Indeholder WMS-tjeneste" instead.
 6. Analytics: `src/lib/analytics.ts` only reports on topokortet.dk, kort.mahoje.dk and
-   kort.solaris.dk. Point it at your own Plausible (or remove it) if you want
+   kort.solaris.dk. Point it at your own Umami (or remove it) if you want
    statistics for your copy.
 
 ## Fonts
@@ -99,7 +99,7 @@ your copy its own name and logo in `src/config/brand.ts`.
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | BSD-3-Clause |
 | [PMTiles](https://github.com/protomaps/PMTiles) | BSD-3-Clause |
 | [@tmcw/togeojson](https://github.com/placemark/togeojson) | BSD-2-Clause |
-| [Next.js](https://nextjs.org/), [React](https://react.dev/), [react-map-gl](https://visgl.github.io/react-map-gl/), [jsPDF](https://github.com/parallax/jsPDF), [Zustand](https://github.com/pmndrs/zustand), [Terra Draw](https://github.com/JamesLMilner/terra-draw), [mgrs](https://github.com/proj4js/mgrs), [@plausible-analytics/tracker](https://github.com/plausible/plausible-tracker) | MIT |
+| [Next.js](https://nextjs.org/), [React](https://react.dev/), [react-map-gl](https://visgl.github.io/react-map-gl/), [jsPDF](https://github.com/parallax/jsPDF), [Zustand](https://github.com/pmndrs/zustand), [Terra Draw](https://github.com/JamesLMilner/terra-draw), [mgrs](https://github.com/proj4js/mgrs) | MIT |
 
 Run `npx license-checker --production --summary` for the full transitive list.
 

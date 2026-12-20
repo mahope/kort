@@ -45,7 +45,7 @@ repo (MIT).** Everything committed here is visible to everyone.
   DAWA closed on 1 Oct 2026
 - Brands: `NEXT_PUBLIC_BRAND=mahoje|solaris` (`src/config/brand.ts`). The same
   code serves kort.mahoje.dk and kort.solaris.dk; check UI changes in both.
-- Analytics: Plausible, only initialised on the brand's own production domain
+- Analytics: self-hosted Umami (stats.mahoje.dk), only initialised on the brand's own production domain
   (`src/lib/analytics.ts`)
 
 ## Commands

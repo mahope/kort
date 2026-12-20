@@ -1,14 +1,20 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-const init = vi.hoisted(() => vi.fn());
-vi.mock("@plausible-analytics/tracker", () => ({ init }));
-
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
-  init.mockClear();
 });
+
+function fakeDom(hostname: string) {
+  const appended: Array<{ src: string; defer: boolean; dataset: Record<string, string> }> = [];
+  vi.stubGlobal("window", { location: { hostname } });
+  vi.stubGlobal("document", {
+    createElement: () => ({ src: "", defer: false, dataset: {} }),
+    head: { appendChild: (el: (typeof appended)[number]) => appended.push(el) },
+  });
+  return appended;
+}
 
 it.each([
   ["mahoje", "topokortet.dk", true],
@@ -21,9 +27,46 @@ it.each([
 ] as const)("counts %s visits to %s only on production", async (brand, hostname, allowed) => {
   vi.stubEnv("NEXT_PUBLIC_BRAND", brand);
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://preview.example.org");
-  vi.stubGlobal("window", { location: { hostname } });
+  const appended = fakeDom(hostname);
   const { enableAnalytics } = await import("./analytics");
   await enableAnalytics();
-  if (allowed) expect(init).toHaveBeenCalledWith(expect.objectContaining({ domain: hostname }));
-  else expect(init).not.toHaveBeenCalled();
+  expect(appended).toHaveLength(allowed ? 1 : 0);
+});
+
+it("loads the Umami tracker with the brand's website id and allowed hosts", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  const appended = fakeDom("kort.mahoje.dk");
+  const { enableAnalytics } = await import("./analytics");
+  const { getBrand } = await import("@/config/brand");
+  await enableAnalytics();
+  await enableAnalytics();
+  expect(appended).toHaveLength(1);
+  expect(appended[0].src).toBe("https://stats.mahoje.dk/s.js");
+  expect(appended[0].defer).toBe(true);
+  expect(appended[0].dataset.websiteId).toBe(getBrand().umamiWebsiteId);
+  expect(appended[0].dataset.domains).toBe("topokortet.dk,kort.mahoje.dk");
+});
+
+it("gives each brand its own Umami website", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  const mahoje = (await import("@/config/brand")).getBrand().umamiWebsiteId;
+  vi.resetModules();
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "solaris");
+  const solaris = (await import("@/config/brand")).getBrand().umamiWebsiteId;
+  expect(mahoje).toMatch(/^[0-9a-f-]{36}$/);
+  expect(solaris).toMatch(/^[0-9a-f-]{36}$/);
+  expect(mahoje).not.toBe(solaris);
+});
+
+it("sends events through window.umami once enabled, and not before", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "solaris");
+  fakeDom("kort.solaris.dk");
+  const track = vi.fn();
+  const { enableAnalytics, trackEvent } = await import("./analytics");
+  await trackEvent("PDF Download", { format: "A4" });
+  (window as unknown as { umami: { track: typeof track } }).umami = { track };
+  expect(track).not.toHaveBeenCalled();
+  await enableAnalytics();
+  await trackEvent("PDF Download", { format: "A4" });
+  expect(track).toHaveBeenCalledWith("PDF Download", { format: "A4" });
 });

@@ -3,7 +3,7 @@
 ## Phase 1. Serve both origins
 
 1. Save the current image digest and routing settings. Keep the existing DNS record and certificate for kort.mahoje.dk. Add topokortet.dk in Cloudflare and as a second HTTPS host on the same Dokploy service. Leave topokortet.com parked. Do not redirect.
-2. Build with NEXT_PUBLIC_BRAND=mahoje and NEXT_PUBLIC_SITE_URL=https://topokortet.dk. Keep the separate Solaris build unchanged. Before sending traffic, add the new origin to tile CORS (including HEAD and Range), token restrictions and monitoring. Create the new Plausible site and retain both old sites.
+2. Build with NEXT_PUBLIC_BRAND=mahoje and NEXT_PUBLIC_SITE_URL=https://topokortet.dk. Keep the separate Solaris build unchanged. Before sending traffic, add the new origin to tile CORS (including HEAD and Range), token restrictions and monitoring. Analytics: topokortet.dk reports to the same Umami website as kort.mahoje.dk, so no new site is needed.
 3. Check both hosts return 200 without a Location header. Inspect the canonical, OG image, manifest and sitemap. Test map tiles, search, a shared position, PDF credits and offline reload. Verify both properties in Search Console and submit https://topokortet.dk/sitemap.xml.
 4. Offline packages, service workers, bookmarks and storage belong to their origin. Keep the old site usable and tell users to download packages again on the new site before travelling. Never clear old storage or rename caches. For rollback restore the previous image and routes, keeping the old origin online.
 
