@@ -114,4 +114,5 @@ function updateUrl() {
 
   const newUrl = `${window.location.pathname}?${qs}${window.location.hash}`;
   window.history.replaceState(null, "", newUrl);
+  window.dispatchEvent(new Event("kort:url"));
 }

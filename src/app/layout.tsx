@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/Analytics";
+import { MoveBanner } from "@/components/ui/MoveBanner";
 import { getBrand, resolveBrandId } from "@/config/brand";
 import { mobileAppJsonLd } from "@/lib/appStore";
 import { brygada, schibsted } from "@/lib/fonts";
@@ -107,6 +108,7 @@ export default function RootLayout({
           />
         )}
         <Analytics />
+        {brandId === "mahoje" && <MoveBanner />}
         {children}
       </body>
     </html>
