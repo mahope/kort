@@ -65,10 +65,19 @@ BLOCKS="$WORK/blocks.json" node scripts/okort/osm.mjs stier.geojson 6290_550 ...
 
 Use the [Geofabrik Denmark extract](https://download.geofabrik.de/europe/denmark.html)
 (GeoJSONSeq is always WGS 84, so use GeoJSON). osm.mjs writes
-`$WORK/wfs/<block>/<north>_<east>.osm.json` for each target sheet (+5 m), beside
-the block WFS from dtm.mjs. The data is © OpenStreetMap contributors under the
-ODbL; the credit on the map, in the PDF, in `dataSources.ts` and in NOTICE.md
-says so.
+`$WORK/wfs/<block>/<north>_<east>.osm.json` for each target sheet (+5 m), so a
+whole country can be split once and kept per block. The renderer reads
+`$WORK/<block>/data/<north>_<east>.osm.json` (the block WORK block.mjs uses,
+beside the LAZ and WFS files), so copy them in before rendering:
+
+```sh
+mkdir -p "$WORK/6290_550/data" && cp "$WORK"/wfs/6290_550/*.osm.json "$WORK/6290_550/data/"
+```
+
+A sheet without the file renders without OSM paths, and nothing warns about it.
+The data is © OpenStreetMap contributors under the ODbL; the credit in the PDF,
+in `dataSources.ts` and in NOTICE.md says so, and the map attribution links to
+openstreetmap.org/copyright.
 
 ## Archive and local preview
 

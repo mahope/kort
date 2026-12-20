@@ -45,7 +45,7 @@ if (process.argv[1] === import.meta.filename) {
     const line = raw.trim().replace(/,$/, "");
     if (!line.startsWith('{ "type": "Feature"') && !line.startsWith('{"type":"Feature"')) continue;
     const { geometry, properties } = JSON.parse(line);
-    if (!KINDS.has(properties.highway) || !["LineString", "MultiLineString"].includes(geometry?.type)) continue;
+    if (!KINDS.has(properties?.highway) || !["LineString", "MultiLineString"].includes(geometry?.type)) continue;
     for (const key of sheetsFor(envelope(geometry.coordinates)))
       out.get(key)?.push({ geometry, kind: properties.highway });
   }
