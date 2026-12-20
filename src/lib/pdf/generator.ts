@@ -1,6 +1,6 @@
 import { drawDepthLegend } from "./depthLegend";
 import { SOEKORT_CLIPPED, type SoekortVariant } from "@/lib/map/soekortStyle";
-import { OKORT_CREDIT, OKORT_NOTE, OKORT_LEGEND } from "@/lib/map/okort";
+import { OKORT_CREDIT, OKORT_DTM_NOTE, OKORT_NOTE, OKORT_LEGEND, loadedCoverage, withoutVegetationIn } from "@/lib/map/okort";
 import { jsPDF } from "jspdf";
 import type { PaperFormat, Orientation, DpiOption, PrintFrameBounds } from "@/types/print";
 import type { MapStyle, BaseLayer, OverlayState } from "@/types/map";
@@ -673,7 +673,11 @@ export function thirdPartyCredits(
   const { baseLayer, overlays } = useMapStore.getState();
   const credits: string[] = [];
   let notForNavigation = false;
-  if (baseLayer === "okort") credits.push(OKORT_NOTE, OKORT_LEGEND, OKORT_CREDIT);
+  if (baseLayer === "okort") {
+    // The renderer loads the coverage before an okort print, so it is known here.
+    if (where && withoutVegetationIn(loadedCoverage(), where.bounds)) credits.push(OKORT_DTM_NOTE);
+    credits.push(OKORT_NOTE, OKORT_LEGEND, OKORT_CREDIT);
+  }
   if (baseLayer === "osm") credits.push("Kort: OpenStreetMap-bidragydere (ODbL)");
   if (where && usesNordicTopo(baseLayer, where.region)) {
     const selected = printSource(baseLayer, where);

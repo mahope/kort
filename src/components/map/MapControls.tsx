@@ -28,7 +28,7 @@ export function MapControls() {
   const setBaseLayer = useMapStore((s) => s.setBaseLayer);
   const region = useMapRegion();
   const country = useMapCountry();
-  const { available } = useOkort(isOpen);
+  const { available, noVegetation } = useOkort(isOpen);
   const overlays = useMapStore((s) => s.overlays);
   const toggleOverlay = useMapStore((s) => s.toggleOverlay);
   const setOverlayOpacity = useMapStore((s) => s.setOverlayOpacity);
@@ -78,7 +78,7 @@ export function MapControls() {
                     />
                     <span className="text-sm">{layer.label}</span>
                   </label>
-                  {layer.value === "okort" && baseLayer === "okort" && <OkortLegend />}
+                  {layer.value === "okort" && baseLayer === "okort" && <OkortLegend noVegetation={noVegetation} />}
                   {layer.hasStyles && baseLayer === layer.value && (
                     <div className="ml-6 mt-1 flex gap-1 flex-wrap">
                       {STYLE_KEYS.map((key) => (

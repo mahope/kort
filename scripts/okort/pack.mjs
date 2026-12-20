@@ -15,6 +15,11 @@ const max = 17,
 const dir = root + "/xyz";
 await mkdir(dir, { recursive: true });
 const sheets = new Set(cells.map(String));
+// DTM_CELLS: JSON [east, north] pairs whose sheets came from the terrain model alone ("uden vegetation").
+// The app labels them; a later point-cloud sheet for the same cell simply leaves the list.
+const dtmCells = process.env.DTM_CELLS ? JSON.parse(await readFile(process.env.DTM_CELLS, "utf8")) : [];
+if (!Array.isArray(dtmCells) || dtmCells.some(c => !Array.isArray(c) || c.length !== 2 || !sheets.has(String(c))))
+  throw Error("DTM_CELLS must list [east, north] cells of the grid");
 const cache = new Map();
 let ids = new Set();
 const ordered = [];
@@ -32,6 +37,7 @@ for (const [e, n] of cells) {
     throw Error("Invalid sheet " + path);
   hash.update(JSON.stringify([e, n, bytes.length])).update(bytes);
 }
+if (dtmCells.length) hash.update(JSON.stringify(dtmCells));
 const digest = hash.digest("hex");
 if ((await readdir(dir)).length) {
   if (!existsSync(dir + "/sources") || await readFile(dir + "/sources", "utf8") !== digest)
@@ -195,6 +201,7 @@ const meta = gzipSync(
     name: "Orienteringskort (beta)",
     attribution: "DHM 2023 + GeoDanmark, Klimadatastyrelsen CC BY 4.0, Karttapullautin",
     cells,
+    ...(dtmCells.length ? { dtmCells } : {}),
   }),
 );
 const header = Buffer.alloc(127);

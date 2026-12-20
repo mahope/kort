@@ -17,7 +17,9 @@ try {
   const header = await archive.getHeader();
   assert.equal(header.tileType, TileType.Png);
   assert.equal(header.maxZoom, 17);
-  assert.deepEqual((await archive.getMetadata()).cells, cells);
+  const metadata = await archive.getMetadata();
+  assert.deepEqual(metadata.cells, cells);
+  assert.deepEqual(metadata.dtmCells ?? [], process.env.DTM_CELLS ? JSON.parse(await readFile(process.env.DTM_CELLS, "utf8")) : []);
   let count = 0;
   async function check(folder, name, shard) {
     const id = Number.parseInt(name, 10);

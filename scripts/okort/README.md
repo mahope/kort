@@ -143,6 +143,14 @@ Collect all blocks into one run-specific sheets directory, with no block level
 between sheets and the cell ID. Freeze the inputs before starting. Set GRID to
 the complete sized catalogue, never the block plan. Use a fresh xyz directory.
 
+Point-cloud sheets always win. Fill only the cells that still lack one with DTM
+sheets (block tars carry `source.json` with `"vegetation": false`) and list
+those cells as `[east, north]` pairs in a JSON file named by `DTM_CELLS`, for
+both pack and verify. The archive metadata then carries `dtmCells`; the app
+shows an "uden vegetation" note in the legend when the map centre is on such a
+sheet, and the PDF adds the same note when the print touches one. Rebuilding
+after more point-cloud blocks shrinks the list, which replaces the DTM sheets.
+
 ```sh
 export WORK=/srv/run-01 GRID=/srv/run-01/denmark.json ARCHIVE=okort-2023.pmtiles
 node scripts/okort/pack.mjs --crs EPSG:25832
