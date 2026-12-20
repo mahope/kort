@@ -19,6 +19,7 @@ it.each([
   expect(String(metadata.metadataBase)).toBe(origin + "/");
   expect(metadata.alternates?.canonical).toBe("/");
   expect(metadata.openGraph?.url).toBe(origin);
+  expect(metadata.itunes).toBeUndefined();
   expect(manifest()).toMatchObject({ short_name: name, start_url: "/" });
   expect(robots().sitemap).toBe(origin + "/sitemap.xml");
   expect(sitemap().every(({ url }) => new URL(url).origin === origin)).toBe(true);

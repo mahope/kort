@@ -102,3 +102,10 @@ your copy its own name and logo in `src/config/brand.ts`.
 | [Next.js](https://nextjs.org/), [React](https://react.dev/), [react-map-gl](https://visgl.github.io/react-map-gl/), [jsPDF](https://github.com/parallax/jsPDF), [Zustand](https://github.com/pmndrs/zustand), [Terra Draw](https://github.com/JamesLMilner/terra-draw), [mgrs](https://github.com/proj4js/mgrs), [@plausible-analytics/tracker](https://github.com/plausible/plausible-tracker) | MIT |
 
 Run `npx license-checker --production --summary` for the full transitive list.
+
+## Store badges
+
+The official Danish [App Store badge](https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/da-dk?size=250x83)
+and [Google Play badge](https://play.google.com/intl/en_us/badges/static/images/badges/da_badge_web_generic.png)
+in public/badges are vendor assets outside the MIT licence.
+App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.

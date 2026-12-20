@@ -1,3 +1,4 @@
+import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBrand } from "@/config/brand";
@@ -78,6 +79,7 @@ export default async function GuidePage(props: Props) {
         </ul>
       </nav>
       <footer className="space-y-3 pt-6 text-sm leading-relaxed text-text-secondary">
+        <AppStoreLink />
         <p>Kortdata © Klimadatastyrelsen, <a className={LINK_CLASS} href={KDS_LICENCE_URL}>CC BY 4.0</a>.</p>
         {slug === "orienteringskort" && <p>{OKORT_CREDIT}</p>}
         {slug === "soekort" && (

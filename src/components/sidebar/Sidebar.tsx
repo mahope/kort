@@ -181,12 +181,7 @@ function SidebarContent() {
           </a>
           <h1 className="text-[20px] md:mt-4 md:text-[26px] text-foreground">{brand.siteName}</h1>
           <p className="mt-1 text-sm text-text-secondary max-md:hidden">{brand.tagline}</p>
-          {brand.appStore && (
-            <p className="mt-1 text-sm text-text-secondary max-md:hidden">
-              Også som app til iPhone:{" "}
-              <AppStoreLink className={LINK_CLASS} />
-            </p>
-          )}
+          <AppStoreLink className="mt-1 max-md:hidden" />
         </div>
       ) : (
       <div>
@@ -288,12 +283,7 @@ function SidebarContent() {
               </a>
             </>
           )}
-          {brand.appStore && (
-            <>
-              <span>&middot;</span>
-              <AppStoreLink className="inline-flex items-center justify-center pointer-coarse:min-h-11 hover:text-text-secondary underline underline-offset-2" />
-            </>
-          )}
+          <AppStoreLink />
           {brand.id === "mahoje" && (
             <>
               <span>&middot;</span>

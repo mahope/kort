@@ -7,8 +7,14 @@ afterEach(() => {
 });
 
 describe("AppStoreLink", () => {
+  it("hides both badges by default", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_LINKS", undefined);
+    expect(renderToStaticMarkup(<AppStoreLink />)).toBe("");
+  });
+
   it("links to the App Store page in a new tab on the mahoje brand", () => {
     vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+    vi.stubEnv("NEXT_PUBLIC_APP_LINKS", "on");
     const container = document.createElement("div");
     container.innerHTML = renderToStaticMarkup(<AppStoreLink className="x" />);
     const a = container.querySelector("a");
@@ -17,11 +23,15 @@ describe("AppStoreLink", () => {
     );
     expect(a?.getAttribute("target")).toBe("_blank");
     expect(a?.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(a?.textContent).toContain("Kort i App Store");
+    expect(a?.querySelector("img")?.alt).toContain("App Store");
+    const play = container.querySelectorAll("a")[1];
+    expect(play.href).toBe("https://play.google.com/store/apps/details?id=dk.mahoje.kort");
+    expect(play.querySelector("img")?.alt).toContain("Google Play");
   });
 
   it("renders nothing on the solaris brand", () => {
     vi.stubEnv("NEXT_PUBLIC_BRAND", "solaris");
+    vi.stubEnv("NEXT_PUBLIC_APP_LINKS", "on");
     expect(renderToStaticMarkup(<AppStoreLink />)).toBe("");
   });
 });

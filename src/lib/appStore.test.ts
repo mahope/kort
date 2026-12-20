@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, vi, describe, expect, it } from "vitest";
 import { getBrand } from "@/config/brand";
 import { mobileAppJsonLd } from "./appStore";
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("mobileAppJsonLd", () => {
   it("describes the iPhone app for the mahoje brand", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_LINKS", "on");
     const ld = mobileAppJsonLd(getBrand("mahoje"));
     expect(ld).not.toBeNull();
     expect(ld).toMatchObject({

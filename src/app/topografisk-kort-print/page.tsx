@@ -286,12 +286,6 @@ export default function LandingPage() {
           >
             Gå til kortet
           </Link>
-          {getBrand().appStore && (
-            <p className="mt-4 text-sm text-text-secondary">
-              Også som app til iPhone:{" "}
-              <AppStoreLink className={LINK_CLASS} />
-            </p>
-          )}
           <p className="mt-6 text-xs text-text-muted">
             <Link
               href="/om"
@@ -315,12 +309,7 @@ export default function LandingPage() {
             >
               Open source
             </a>
-            {getBrand().appStore && (
-              <>
-                {" "}&middot;{" "}
-                <AppStoreLink className={LINK_MUTED_CLASS} />
-              </>
-            )}
+            <AppStoreLink />
             {" "}&middot;{" "}
             <a
               href={getBrand().credit.url}

@@ -6,10 +6,14 @@ and grid, and download. No login, no cookies.
 **Live:** [kort.mahoje.dk](https://kort.mahoje.dk) · also runs as
 [kort.solaris.dk](https://kort.solaris.dk) for the scout group Solaris
 
-**iPhone app:** [Kort on the App Store](https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772).
-kort.mahoje.dk links to it (footer, front page, `/om`, `/topografisk-kort-print`, smart app banner and
-`MobileApplication` JSON-LD); kort.solaris.dk does not. The Android app is not
-live on Google Play yet, so there is no Android link.
+**Kort mobile app:** Store links are off by default. Verify both listings in
+`APP_LINKS` in `src/config/brand.ts`, especially the pending Google Play listing,
+before setting the build argument `NEXT_PUBLIC_APP_LINKS=on` and rebuilding.
+This enables the official badges, Safari smart banner and iOS structured data
+on Topokortet only. Unset the flag and rebuild to disable them.
+
+The [map guides](src/config/guides.ts) are pre-rendered with FAQ structured
+data and link to specific map views. Solaris keeps its existing pages.
 
 [![CI](https://github.com/mahope/kort/actions/workflows/ci.yml/badge.svg)](https://github.com/mahope/kort/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

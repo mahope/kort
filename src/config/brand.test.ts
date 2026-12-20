@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, vi, describe, it, expect } from "vitest";
 import { resolveBrandId, getBrand } from "./brand";
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("resolveBrandId", () => {
   it("returns solaris for 'solaris'", () => {
@@ -30,6 +32,7 @@ describe("getBrand", () => {
     expect(b.github).toBe("https://github.com/mahope/kort");
   });
   it("links the iPhone app only on the mahoje brand", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_LINKS", "on");
     const app = getBrand("mahoje").appStore;
     expect(app?.url).toBe("https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772");
     expect(app?.url.endsWith(`/id${app?.appId}`)).toBe(true);

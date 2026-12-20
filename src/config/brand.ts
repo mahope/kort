@@ -16,9 +16,16 @@ export interface Brand {
   credit: { label: string; url: string; short: string };
   github: string;
   jsonLdAuthor: { name: string; url: string };
-  /** The iPhone app. Only the brand that publishes it links to it. */
-  appStore?: { appId: string; name: string; url: string };
+  /** Store badges and iOS metadata. Only the brand that publishes it links to it. */
+  appStore?: typeof APP_LINKS;
 }
+
+const APP_LINKS = {
+  appId: "6842337772",
+  name: "Kort: topo maps, GPS & print",
+  url: "https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772",
+  playUrl: "https://play.google.com/store/apps/details?id=dk.mahoje.kort",
+};
 
 const KEYWORDS = [
   "topografisk kort",
@@ -68,12 +75,8 @@ const BRANDS: Record<BrandId, Brand> = {
     },
     github: "https://github.com/mahope/kort",
     jsonLdAuthor: { name: "Mads Holst Jensen", url: "https://mahoje.dk" },
-    // Live in the Danish App Store since 6 Dec 2026. No Google Play link until
-    // dk.mahoje.kort answers 200 there.
-    appStore: {
-      appId: "6842337772",
-      name: "Kort: topo maps, GPS & print",
-      url: "https://apps.apple.com/dk/app/kort-topo-maps-gps-print/id6842337772",
+    get appStore() {
+      return process.env.NEXT_PUBLIC_APP_LINKS === "on" ? APP_LINKS : undefined;
     },
   },
   solaris: {

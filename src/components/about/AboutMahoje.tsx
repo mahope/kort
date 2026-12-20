@@ -113,14 +113,7 @@ export default function AboutMahoje() {
             </ul>
           </section>
 
-          <section>
-            <h2 className="text-lg font-semibold mb-3">Som app til iPhone</h2>
-            <p className="text-text-secondary">
-              Kort findes også som app til iPhone med position, kompas, spor og
-              kort uden forbindelse. Appen kan også lave PDF til print.{" "}
-              <AppStoreLink className={LINK_CLASS} />.
-            </p>
-          </section>
+          <AppStoreLink />
 
           <section>
             <h2 className="text-lg font-semibold mb-3">Altid gratis</h2>
