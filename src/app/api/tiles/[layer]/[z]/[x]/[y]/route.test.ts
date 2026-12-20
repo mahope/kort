@@ -276,7 +276,7 @@ it("pauses a layer for 15 minutes after its upstream refuses the key, and only t
     await expectNoKeyLeak(paused);
 
     // Other layers keep working.
-    fetchMock.mockResolvedValue(image("image/jpeg"));
+    fetchMock.mockImplementation(async () => image("image/jpeg"));
     expect((await call("ortofoto", MOLS.z, MOLS.x, `${MOLS.y}.jpg`)).status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
