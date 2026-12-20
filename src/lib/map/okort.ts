@@ -3,8 +3,12 @@ import { latlngToUtm } from "@/lib/geo/utm";
 
 export const OKORT_ARCHIVE = process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles";
 export const OKORT_URL = "pmtiles://" + OKORT_ARCHIVE;
-export const OKORT_CREDIT =
-  "Orienteringskort genereret med Karttapullautin fra Danmarks Højdemodel og GeoDanmark, Klimadatastyrelsen";
+const OKORT_KDS = "Orienteringskort genereret med Karttapullautin fra Danmarks Højdemodel og GeoDanmark, Klimadatastyrelsen";
+/** Plain text for the PDF footer and /kilder. */
+export const OKORT_CREDIT = OKORT_KDS + ". Stier: © OpenStreetMap-bidragydere (ODbL)";
+/** MapLibre attribution: OSM asks for a link to its copyright page on interactive maps. */
+export const OKORT_ATTRIBUTION =
+  OKORT_KDS + ". Stier: &copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>-bidragydere (ODbL)";
 export const OKORT_NOTE =
   "Beta. Kortet er ikke kontrolleret i felten og må ikke bruges til konkurrencer uden kortlægning.";
 export const OKORT_LEGEND =

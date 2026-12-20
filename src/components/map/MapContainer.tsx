@@ -1,7 +1,7 @@
 "use client";
 
 import { useOkort } from "@/lib/hooks/useOkort";
-import { OKORT_URL, OKORT_CREDIT } from "@/lib/map/okort";
+import { OKORT_URL, OKORT_ATTRIBUTION } from "@/lib/map/okort";
 
 import { useCallback, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
@@ -251,7 +251,7 @@ export function MapContainer() {
       </Source>
 
       {baseLayer === "okort" && !nordic && (
-        <Source id="okort" type="raster" url={OKORT_URL} tileSize={256} attribution={OKORT_CREDIT}>
+        <Source id="okort" type="raster" url={OKORT_URL} tileSize={256} attribution={OKORT_ATTRIBUTION}>
           <Layer id="okort-layer" type="raster" beforeId="base-raster-layer" />
         </Source>
       )}
