@@ -35,26 +35,41 @@ export async function enableAnalytics() {
   document.addEventListener("click", trackOutboundClick, { capture: true });
 }
 
-type Payload = { url?: string; referrer?: string } & Record<string, unknown>;
+type Payload = { url?: string; referrer?: string; name?: string } & Record<string, unknown>;
 
-/** Umami before-send hook: keep the path plus utm_ and ref parameters only, like Plausible did. */
-export function scrubPayload(_type: string, payload: Payload): Payload {
-  try {
-    if (payload.url) {
+let lastPageview: string | null = null;
+
+/**
+ * Umami before-send hook: keep the path plus utm_ and ref parameters only, like Plausible did.
+ * Umami counts a pageview on every history.replaceState (each pan or zoom updates the URL), so a
+ * pageview whose cleaned URL equals the previous one is dropped.
+ */
+export function scrubPayload(_type: string, payload: Payload): Payload | false {
+  if (payload.url) {
+    try {
       const url = new URL(payload.url, window.location.origin);
       const keep = new URLSearchParams();
       url.searchParams.forEach((value, key) => {
-        if (/^utm_/i.test(key) || key === "ref") keep.set(key, value);
+        if (/^utm_/i.test(key) || key.toLowerCase() === "ref") keep.set(key, value);
       });
       const query = keep.toString();
       payload.url = url.pathname + (query ? `?${query}` : "");
+    } catch {
+      return false; // never send a URL we could not clean
     }
-    if (payload.referrer) {
-      const ref = new URL(payload.referrer);
-      payload.referrer = ref.origin + ref.pathname;
+  }
+  if (payload.referrer) {
+    try {
+      // Same-site referrers arrive as a relative path with the old map state.
+      const ref = new URL(payload.referrer, window.location.origin);
+      payload.referrer = ref.origin === window.location.origin ? ref.pathname : ref.origin + ref.pathname;
+    } catch {
+      delete payload.referrer;
     }
-  } catch {
-    // Leave the payload as it is rather than drop the event.
+  }
+  if (!payload.name) {
+    if (payload.url === lastPageview) return false;
+    lastPageview = payload.url ?? null;
   }
   return payload;
 }
