@@ -59,7 +59,11 @@ export function withoutVegetationIn(
   }
   const e0 = Math.floor(Math.min(...corners.map(c => c.easting)) / 1000), e1 = Math.floor(Math.max(...corners.map(c => c.easting)) / 1000);
   const n0 = Math.floor(Math.min(...corners.map(c => c.northing)) / 1000), n1 = Math.floor(Math.max(...corners.map(c => c.northing)) / 1000);
-  for (let e = e0; e <= e1; e++) for (let n = n0; n <= n1; n++) if (area.dtm.has(`${e},${n}`)) return true;
+  // Test the few DTM cells against the extent: a zoomed-out view spans thousands of cells.
+  for (const key of area.dtm) {
+    const [e, n] = key.split(",").map(Number);
+    if (e >= e0 && e <= e1 && n >= n0 && n <= n1) return true;
+  }
   return false;
 }
 

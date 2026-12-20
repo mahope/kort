@@ -96,7 +96,7 @@ export function MapContainer() {
   // Any sheet in view drawn from the terrain model alone: say so on the map itself, not only in the legend.
   const [dtmInView, setDtmInView] = useState(false);
   const updateDtmInView = useCallback(() => {
-    const b = baseLayer === "okort" ? mapRef.current?.getBounds() : undefined;
+    const b = baseLayer === "okort" ? mapRef.current?.getBounds?.() : undefined;
     setDtmInView(!!b && withoutVegetationIn(okortArea, { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }));
   }, [baseLayer, okortArea]);
   useEffect(updateDtmInView, [updateDtmInView]);
@@ -340,7 +340,7 @@ export function MapContainer() {
       <UtmGrid />
       <PrintFrame />
       {dtmInView && (
-        <p role="status" className="pointer-events-none absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-md border border-amber-700/60 bg-amber-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-amber-900 shadow-sm md:top-3 md:text-sm">
+        <p role="status" className="pointer-events-none absolute left-3 top-[4.25rem] z-10 max-w-[11rem] rounded-md border border-amber-700/60 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 shadow-sm md:top-16 md:max-w-none md:whitespace-nowrap md:text-sm">
           Uden vegetation i dele af kortet
         </p>
       )}
