@@ -10,9 +10,17 @@ const symbols = [
   ["#171717", "Stier, veje og klipper"],
 ];
 
-export function OkortLegend() {
+/** `noVegetation`: the sheet under the map centre was rendered from the terrain model alone. */
+export function OkortLegend({ noVegetation = false }: { noVegetation?: boolean }) {
   return (
     <div className="ml-6 mt-2 space-y-2 text-sm">
+      {noVegetation && (
+        <p className="rounded-md border border-amber-700/60 bg-amber-50 px-2 py-1.5 text-amber-900">
+          <span className="font-medium">Uden vegetation her.</span> Kortbladet er kun lavet ud fra terrænmodellen, fordi punktskyen
+          ikke kunne hentes. Skov, krat og åbent land er ikke vist, så hvidt betyder ikke skov. Kortbladet skiftes ud, når punktskyen
+          er hentet.
+        </p>
+      )}
       <p className="font-medium">{OKORT_NOTE}</p>
       <ul>
         {symbols.map(([color, label]) => (

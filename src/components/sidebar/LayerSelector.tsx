@@ -18,7 +18,7 @@ export function LayerSelector() {
   const setStyle = useMapStore((s) => s.setStyle);
   const region = useMapRegion();
   const country = useMapCountry();
-  const { available } = useOkort();
+  const { available, noVegetation } = useOkort();
   const nordic = region === "nordic";
 
   return (
@@ -37,7 +37,7 @@ export function LayerSelector() {
               />
               <span className="text-sm">{layer.label}</span>
             </label>
-            {layer.value === "okort" && baseLayer === "okort" && <OkortLegend />}
+            {layer.value === "okort" && baseLayer === "okort" && <OkortLegend noVegetation={noVegetation} />}
             {layer.hasStyles && baseLayer === layer.value && (
               <select
                 aria-label="Kortstil"
