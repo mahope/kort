@@ -169,6 +169,50 @@ Use SSH agent authentication and a verified host key. Keep secrets out of the
 command. Require a zero exit only after durable transfer. Retries can repeat
 an upload. Without UPLOAD the local sheets are the only copy.
 
+## DTM fallback (no point cloud)
+
+Datafordeler closed point-cloud downloads from 18 Dec 2026 to late January 2027.
+Its raster downloads of DHM Terræn (0.4 m, CC BY 4.0) still work, so the remaining
+blocks can be rendered from the terrain model alone. Such sheets have contours,
+knolls, cliffs and the GeoDanmark overlay but no vegetation: a DTM has only ground,
+which Karttapullautin 2.16.1 would count as open land everywhere. `SOURCE=dtm`
+therefore raises `yellowthresold` to 9 in the renderer, leaving a white background.
+Label these sheets "uden vegetation" wherever they are shown, and replace them
+with point-cloud sheets when those exist.
+
+```sh
+export WORK="$HOME/okort-dtm/6290_550" GRID="$WORK/inputs.json" BLOCKS="$HOME/okort-plan/blocks.json"
+node scripts/okort/dtm.mjs --catalog      # Terræn tiles for the GRID's extent
+node scripts/okort/dtm.mjs --tiles        # $WORK/dtm/<north>_<east>.tif
+node scripts/okort/dtm.mjs --wfs 6290_550 # $WORK/wfs/<block>/<north>_<east>.<layer>.json
+node scripts/okort/dtm.mjs --laz          # $WORK/data/<north>_<east>.laz, needs PDAL
+```
+
+GRID lists the block's sheets and ring. `--laz` turns every cell centre into a
+single-return ground point (class 2) with PDAL (`PDAL` may name a wrapper, for
+example a container that mounts WORK), so the unmodified batch reads it. A 1 km
+tile becomes about 3 MB of LAZ in seven seconds. `--wfs` asks for each layer once
+per block (+5 m) and splits the result into per-sheet files in the layout
+download.mjs uses. The split is by bounding box, so a sheet may carry a few more
+features than a per-sheet request would return; the renderer clips them. A box
+the server does not return in full is split in four.
+Copy them into `data/` beside the LAZ. `--block <id>` prints the BLOCKS entry
+re-planned with the LAZ sizes, which lets block.mjs accept the staged inputs.
+Then render with `OFFLINE=1 SOURCE=dtm`: OFFLINE never reads the key and fails
+instead of downloading anything that is missing.
+
+`--catalog`, `--tiles` and `--wfs` go through `fetch.mjs`, whose limits come from
+the shutdown of our first user on 18 Dec 2026 and are not tuning knobs: new
+requests start only between 22:00 and 04:45 Copenhagen time and any transfer
+still running at 05:00 is aborted, at most two are in flight (JOBS ≤ 2),
+CALLS_PER_MIN defaults to 20 (≤ 60) and every body, JSON included, counts
+towards MAX_MBPS for the whole process (default and ceiling 4 MB/s). Every 429
+or 5xx halves the request rate for the rest of the run, and a 401/403 aborts
+every open request at once. Exit code 3 means 401/403 or an unreadable key file: stop everything and alert a
+human. Exit code 4 means the window closed; rerun the next night. The catalogue
+must name 1 km GeoTIFFs (`…_1km_<north>_<east>.tif`); cells without a tile
+(open sea) are skipped like a missing neighbour.
+
 ## Central pack
 
 On a separate machine use the full app lockfile (`npm ci --ignore-scripts`).

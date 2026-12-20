@@ -30,7 +30,12 @@ function lines(geometry) {
       throw Error("Unexpected WFS geometry " + geometry.type);
   }
 }
-const ini = await readFile(new URL("pullauta.ini", import.meta.url), "utf8");
+// A DTM has only ground points, which 2.16.1 counts as open land everywhere: no yellow, no green.
+let ini = await readFile(new URL("pullauta.ini", import.meta.url), "utf8");
+if (process.env.SOURCE === "dtm") {
+  if (!/^yellowthresold=/m.test(ini)) throw Error("pullauta.ini lacks yellowthresold");
+  ini = ini.replace(/^yellowthresold=.*$/m, "yellowthresold=9");
+}
 const scratch = resolve(root, ".okort-batch");
 const groups = new Map();
 for (const [e, n] of cells) {
