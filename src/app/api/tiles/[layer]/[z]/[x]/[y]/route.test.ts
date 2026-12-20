@@ -265,7 +265,9 @@ it("pauses a layer for 15 minutes after its upstream refuses the key, and only t
   vi.useFakeTimers({ toFake: ["Date"] });
   try {
     fetchMock.mockResolvedValue(new Response("closed", { status: 401 }));
-    expect((await call("dtk25", MOLS.z, MOLS.x, `${MOLS.y}.png`)).status).toBe(503);
+    const first = await call("dtk25", MOLS.z, MOLS.x, `${MOLS.y}.png`);
+    expect(first.status).toBe(503);
+    expect(first.headers.get("retry-after")).toBe("900");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     // Further tiles of the layer are answered without asking upstream.

@@ -139,6 +139,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   try {
     if (layer === "mapant") await paceMapAnt();
     if (req.signal.aborted) return fail(499, "Afbrudt");
+    // A request that waited in the queue or for pacing may find the layer paused meanwhile.
+    const pausedNow = (refusedUntil.get(layer) ?? 0) - Date.now();
+    if (pausedNow > 0) return fail(503, "Kortlaget er midlertidigt utilgængeligt", { "Retry-After": String(Math.ceil(pausedNow / 1000)) });
     // The timeout covers the body too: a stall mid-tile lands in the catch.
     const url = isTileRouteLayer(layer) ? upstreamTileUrl(layer, tile, format, apiKey) : nordicTileUrl(layer, tile);
     const upstream = await uninstrumentedFetch()(url, {
@@ -160,7 +163,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
       }
       // Throttling and refusals read as 503 here, so offline saving stops instead of pushing on.
       const status = upstream.status === 429 || upstream.status === 503 || refused ? 503 : 502;
-      return fail(status, "Kortflisen kunne ikke hentes");
+      return fail(status, "Kortflisen kunne ikke hentes", refused ? { "Retry-After": String(REFUSED_PAUSE_MS / 1000) } : {});
     }
 
     const length = Number(upstream.headers.get("content-length") ?? 0);
