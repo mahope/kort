@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { PMTiles, TileType, type Header } from "pmtiles";
-import { covers, pilotCoverage, withoutVegetation, withoutVegetationIn } from "../okort";
-import { areaTilePlan, offlineLayerIds } from "@/lib/offline/tiles";
+import { cellKeys, covers, pilotCoverage, withoutVegetation, withoutVegetationIn } from "../okort";
+import { areaTilePlan, offlineLayerIds, okortOffline } from "@/lib/offline/tiles";
 import { utmToLatlng } from "@/lib/geo/utm";
 
 const coverage = {
@@ -18,6 +18,13 @@ it("checks header bounds and excludes the gap between the two forests", () => {
   expect(covers(coverage, 9.7, 56.5)).toBe(false);
   expect(covers({ ...coverage, maxLat: 56.79 }, 9.85, 56.8)).toBe(false);
   expect(covers(null, 9.85, 56.8)).toBe(false);
+});
+
+it("never saves a national archive whole for offline use", () => {
+  expect(okortOffline("https://tiles.mahoje.dk/okort-20261221-c5b67a.pmtiles")).toEqual({ noOffline: true });
+  expect(okortOffline("https://tiles.mahoje.dk/okort-pilot.pmtiles")).toEqual({
+    offlineFile: { url: "https://tiles.mahoje.dk/okort-pilot.pmtiles", bytes: 106_010_220 },
+  });
 });
 
 it("saves the pilot archive once, with its size counted once", () => {
@@ -84,6 +91,40 @@ it("reads dtmCells from the archive and ignores invalid ones", async () => {
     vi.resetModules();
     const again = await import("../okort");
     expect((await again.pilotCoverage())?.dtm).toBeUndefined();
+  } finally {
+    header.mockRestore();
+    metadata.mockRestore();
+  }
+});
+
+it("expands the national archive's cell runs and prefers them over pairs", () => {
+  expect([...cellKeys([[549, 6293, 3], [551, 6295, 1]], undefined)!]).toEqual(["549,6293", "550,6293", "551,6293", "551,6295"]);
+  expect([...cellKeys(undefined, [[551, 6295]])!]).toEqual(["551,6295"]);
+  expect([...cellKeys([[1, 2, 1]], [[551, 6295]])!]).toEqual(["1,2"]);
+  expect(cellKeys([[549, 6293, 0]], undefined)).toBeNull();
+  expect(cellKeys([[549, 6293]], [[551, 6295]])).toBeNull();
+  expect(cellKeys(undefined, undefined)).toBeNull();
+});
+
+it("rejects cell runs that would expand past the size of Denmark", () => {
+  expect(cellKeys([[550, 6295, 1_000_000_000]], undefined)).toBeNull();
+  expect(cellKeys(Array.from({ length: 101 }, (_, i) => [0, i, 1000]), undefined)).toBeNull();
+  expect(cellKeys([[550, 6295, 1.5]], undefined)).toBeNull();
+  expect(cellKeys([[550, 6295, 1000]], undefined)!.size).toBe(1000);
+});
+
+it("reads cellRuns and dtmCellRuns from a national archive", async () => {
+  const header = vi.spyOn(PMTiles.prototype, "getHeader")
+    .mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Png } as Header);
+  const metadata = vi.spyOn(PMTiles.prototype, "getMetadata")
+    .mockResolvedValueOnce({ cellRuns: [[532, 6220, 1], [550, 6295, 2]], dtmCellRuns: [[551, 6295, 1]] });
+  try {
+    vi.resetModules();
+    const fresh = await import("../okort");
+    const area = await fresh.pilotCoverage();
+    expect(fresh.covers(area, 9.53, 56.13)).toBe(true);
+    expect(fresh.withoutVegetation(area, 9.85, 56.8)).toBe(true);
+    expect(fresh.withoutVegetation(area, 9.53, 56.13)).toBe(false);
   } finally {
     header.mockRestore();
     metadata.mockRestore();

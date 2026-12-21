@@ -218,25 +218,80 @@ must name 1 km GeoTIFFs (`…_1km_<north>_<east>.tif`); cells without a tile
 On a separate machine use the full app lockfile (`npm ci --ignore-scripts`).
 Collect all blocks into one run-specific sheets directory, with no block level
 between sheets and the cell ID. Freeze the inputs before starting. Set GRID to
-the complete sized catalogue, never the block plan. Use a fresh xyz directory.
+exactly the cells whose `sheets/<north>_<east>/map.png` is present (the packer
+reads every one). Use a fresh xyz directory.
 
 Point-cloud sheets always win. Fill only the cells that still lack one with DTM
 sheets (block tars carry `source.json` with `"vegetation": false`) and list
 those cells as `[east, north]` pairs in a JSON file named by `DTM_CELLS`, for
-both pack and verify. The archive metadata then carries `dtmCells`; the app
-shows an "uden vegetation" note in the legend when the map centre is on such a
-sheet, and the PDF adds the same note when the print touches one. Rebuilding
-after more point-cloud blocks shrinks the list, which replaces the DTM sheets.
+both pack and verify. The app shows an "uden vegetation" note in the legend
+when the map centre is on such a sheet, and the PDF adds the same note when the
+print touches one. Rebuilding after more point-cloud blocks shrinks the list,
+which replaces the DTM sheets.
 
 ```sh
-export WORK=/srv/run-01 GRID=/srv/run-01/denmark.json ARCHIVE=okort-2023.pmtiles
+export WORK=/srv/run-01 GRID=/srv/run-01/grid.json ARCHIVE=okort-2023.pmtiles
 node scripts/okort/pack.mjs --crs EPSG:25832
 node scripts/okort/verify.mjs
 ```
 
-The packer checks dimensions and hashes the ordered inputs before reusing
-staged tiles. It shards xyz by groups of 4096 Hilbert IDs. Verification streams
-directories and compares every PNG with the PMTiles reader. Legacy flat pilot
-staging remains readable by verify. Allow 1 TB free and at least 3 million
-free inodes per new run, plus any previous retained archive. Do not publish this
-file through the pilot's whole-archive offline download.
+z17 renders in worker threads (JOBS, default up to 8; each holds about 200 MB
+of decoded sheets, so use 3–4 on a shared machine). Lower zooms are assembled
+from 2×2 children. The packer checks dimensions and hashes the ordered inputs
+before reusing staged tiles. It shards xyz by groups of 4096 Hilbert IDs.
+Verification compares every PNG with the PMTiles reader. Legacy flat pilot
+staging remains readable by verify. Do not publish a national archive through
+the pilot's whole-archive offline download.
+
+### Metadata
+
+`cellRuns` lists the covered cells as runs along each row, `[east, north, count]`
+for cells east … east + count − 1 (`cellruns.mjs`); `dtmCellRuns` does the same
+for the DTM cells. For 17,740 cells that is 1.6 KB gzipped instead of 40 KB as
+pairs. `blocks` (from the JSON file named by MANIFEST) records the render ID and
+the point-cloud and DTM blocks that went in. Readers accept the pilot's `cells`
+and `dtmCells` pairs too (`cellKeys` in `src/lib/map/okort.ts`).
+
+### Incremental mode
+
+Sheets, staging and archive are each about the size of the sheets (the archive
+is about 1.02 × the sheet PNG bytes, 1.5–2 MB per km²), so a one-shot run needs
+three times the sheets. Incremental mode needs a little more than one:
+
+- `DELETE_SHEETS=1` deletes each sheet once every z17 chunk up to its last use
+  is staged.
+- `DELETE_STAGING=1` deletes each staged tile as soon as it is copied into the
+  archive and writes `<archive>.tiles.json` (tile count and SHA-256 over all tile
+  bytes in ID order). verify then walks the directories itself, reads every tile
+  through the PMTiles reader and compares count and digest.
+- `MIN_FREE_GB=n` aborts as soon as the volume has less than n GB free. It is
+  checked before the first tile, every 256 tiles at every zoom and every 4,096
+  tiles while writing the archive, so other jobs filling the volume mid-level are
+  caught too. Each check also reserves 64 MB per 256-tile portion still in
+  flight (one per worker), so the writes after a check stay above the floor.
+
+Both delete modes need an empty xyz directory: a crashed run starts again from
+the block tars. The output is byte-identical to a one-shot run.
+
+### Hosting and weekly repack
+
+Archives live in the Hetzner Object Storage bucket `mahope-okort-tiles` (nbg1),
+readable by object name without credentials (bucket policy `s3:GetObject` only;
+listing is refused), with CORS for GET/HEAD and HTTP Range:
+`https://mahope-okort-tiles.nbg1.your-objectstorage.com/okort-<YYYYMMDD>-<hash>.pmtiles`.
+The hash is the first six hex digits of the SHA-256 over the block list and tar
+sizes, so a new archive name means new inputs. Archives are immutable and never
+overwritten. `okort-<id>.json` beside each archive holds its block manifest, and
+`latest.json` names the newest archive (no-cache). The previous archive stays
+until the app has switched.
+
+A weekly job on the render coordinator (Sunday 01:00 UTC) lists the finished
+point-cloud and DTM block tars, stops if the set matches `latest.json` (read
+with the key; an unreadable or malformed `latest.json` stops the run with an
+alert, only a missing one counts as the first publication), and
+otherwise unpacks them one tar at a time, packs in incremental mode with an
+80 GiB floor, verifies, uploads multipart (64 MiB parts) and compares the
+bucket's ETag with the MD5 of the local parts before writing `latest.json`. A
+failure leaves `latest.json` alone and raises an alert. The coordinator script
+and its credentials are kept outside this repository.
+

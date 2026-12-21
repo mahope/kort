@@ -39,7 +39,14 @@ export const MAX_TILE_COUNT = 20000;
  * and sprites, which are not tile-addressable.
  */
 const SCREEN_RASTER = getRasterBaseLayers("screen");
-const pilot = archiveOffline(OKORT_ARCHIVE, 106_010_220);
+/**
+ * The o-map archive as a whole-file offline save. Only the pilot (106 MB) qualifies: a national
+ * archive (okort-<date>-<id>.pmtiles, tens of GB) must never be fetched whole into the browser.
+ */
+export function okortOffline(url: string) {
+  return url.endsWith("/okort-pilot.pmtiles") ? archiveOffline(url, 106_010_220) : { noOffline: true as const };
+}
+const pilot = okortOffline(OKORT_ARCHIVE);
 const SAVEABLE_BASE: Partial<Record<BaseLayer, RasterSourceConfig>> = {
   ...(pilot.offlineFile ? { okort: { tiles: [], tileSize: 256, attribution: OKORT_ATTRIBUTION, ...pilot } } : {}),
   ortofoto: SCREEN_RASTER.ortofoto,
