@@ -40,7 +40,10 @@ if (!Number.isInteger(jobs) || jobs < 1) throw Error("Invalid JOBS");
 const format = process.env.TILE_FORMAT || "png";
 if (format !== "png" && format !== "webp") throw Error("TILE_FORMAT must be png or webp");
 const webp = format === "webp";
-const WEBP = { nearLossless: true, quality: 60, effort: 6 };
+// WEBP_EFFORT 0-6: 6 (default) is ~170 ms CPU per tile, 4 is ~100 ms for ~1 percentage point more size.
+const effort = Number(process.env.WEBP_EFFORT ?? 6);
+if (!Number.isInteger(effort) || effort < 0 || effort > 6) throw Error("WEBP_EFFORT must be an integer 0-6");
+const WEBP = { nearLossless: true, quality: 60, effort };
 let ids = new Set();
 const ordered = [];
 const bounds = [180, 90, -180, -90];

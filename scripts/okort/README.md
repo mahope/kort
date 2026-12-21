@@ -253,7 +253,9 @@ is byte-identical to archives packed before the option existed, so the pilot can
 be rebuilt exactly. `webp` is lossless WebP with libwebp's near-lossless
 preprocessing (`nearLossless: true, quality: 60, effort: 6`): each colour
 channel may move by at most a few levels, alpha stays exact, and the archive is
-about half the size. The header's tile type is WebP and the metadata gains
+about half the size. `WEBP_EFFORT` (0-6, default 6) trades CPU for size: 6 is
+about 170 ms per tile, 4 about 100 ms for roughly one percentage point more.
+The header's tile type is WebP and the metadata gains
 `"format": "webp"`; the app reads both types.
 
 The whole pyramid is still built from lossless PNG staging. Only after the last
