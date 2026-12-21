@@ -1,16 +1,18 @@
 import sharp from "sharp";
 import { zxyToTileId, tileIdToZxy, TileType } from "pmtiles";
-import { mkdir, readFile, rename, open, stat, writeFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, rename, open, stat, writeFile, readdir, rm, rmdir, statfs, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { forwardTm, inverseTm, WGS84 } from "../../src/lib/geo/tm.ts";
+import { availableParallelism } from "node:os";
+import { Worker } from "node:worker_threads";
+import { inverseTm } from "../../src/lib/geo/tm.ts";
 import { root, cells } from "./grid.mjs";
+import { toRuns } from "./cellruns.mjs";
+import { max, params, tileCells } from "./z17.mjs";
 
 if (process.argv[2] !== "--crs" || process.argv[3] !== "EPSG:25832") throw Error("Expected --crs EPSG:25832");
-const params = { lon0: 9, k0: 0.9996, falseEasting: 500000, falseNorthing: 0, ellipsoid: WGS84 };
-const max = 17,
-  min = 8,
+const min = 8,
   n = 2 ** max;
 const dir = root + "/xyz";
 await mkdir(dir, { recursive: true });
@@ -20,12 +22,28 @@ const sheets = new Set(cells.map(String));
 const dtmCells = process.env.DTM_CELLS ? JSON.parse(await readFile(process.env.DTM_CELLS, "utf8")) : [];
 if (!Array.isArray(dtmCells) || dtmCells.some(c => !Array.isArray(c) || c.length !== 2 || !c.every(Number.isInteger) || !sheets.has(String(c))))
   throw Error("DTM_CELLS must list [east, north] integer cells of the grid");
-const cache = new Map();
+// MANIFEST: optional JSON object stored as `blocks` in the metadata (which source blocks went in).
+const manifest = process.env.MANIFEST ? JSON.parse(await readFile(process.env.MANIFEST, "utf8")) : undefined;
+// Incremental mode for a disk that cannot hold sheets, staging and archive at once:
+// DELETE_SHEETS removes each sheet once its last z17 tile is staged, DELETE_STAGING removes
+// each staged tile once it is in the archive (verify then checks the tiles digest file instead).
+const deleteSheets = process.env.DELETE_SHEETS === "1",
+  deleteStaging = process.env.DELETE_STAGING === "1";
+// MIN_FREE_GB: abort before the volume drops below this much free space.
+const minFree = Number(process.env.MIN_FREE_GB || 0) * 1e9;
+const jobs = Number(process.env.JOBS || Math.max(1, Math.min(8, availableParallelism() - 2)));
+if (!Number.isInteger(jobs) || jobs < 1) throw Error("Invalid JOBS");
 let ids = new Set();
 const ordered = [];
 const bounds = [180, 90, -180, -90];
 const shard = id => dir + "/" + Math.floor(id / 4096);
 const file = id => shard(id) + "/" + id + ".png";
+
+async function guard() {
+  if (!minFree) return;
+  const s = await statfs(root);
+  if (s.bavail * s.bsize < minFree) throw Error("Less than MIN_FREE_GB free under " + root);
+}
 
 // A resumed pyramid must have exactly the same sources, including along joins.
 const hash = createHash("sha256").update("okort-xyz-v2");
@@ -40,6 +58,8 @@ for (const [e, n] of cells) {
 if (dtmCells.length) hash.update(JSON.stringify(dtmCells));
 const digest = hash.digest("hex");
 if ((await readdir(dir)).length) {
+  // Deleted sheets cannot be hashed again, so an incremental run always starts afresh.
+  if (deleteSheets || deleteStaging) throw Error("DELETE_SHEETS/DELETE_STAGING need an empty xyz directory");
   if (!existsSync(dir + "/sources") || await readFile(dir + "/sources", "utf8") !== digest)
     throw Error("Stale xyz staging area, use a fresh WORK");
 } else await writeFile(dir + "/sources", digest);
@@ -66,93 +86,92 @@ for (const [e, h] of cells) {
     for (let y = Math.min(...ys); y <= Math.max(...ys); y++) ids.add(zxyToTileId(max, x, y));
 }
 
-function utm(x, y) {
-  return forwardTm((Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI, (x * 360) / n - 180, params);
+// z17 in worker threads, in Hilbert-ordered chunks so each worker's sheet cache stays warm.
+// With DELETE_SHEETS a sheet goes once every chunk up to its last use has finished.
+async function renderMax(level) {
+  const size = 256, chunks = [];
+  for (let i = 0; i < level.length; i += size) chunks.push(level.slice(i, i + size));
+  const last = new Map();
+  if (deleteSheets)
+    chunks.forEach((chunk, c) => {
+      for (const id of chunk) {
+        const [, x, y] = tileIdToZxy(id);
+        for (const key of tileCells(x, y, sheets)) last.set(key, c);
+      }
+    });
+  const byChunk = new Map();
+  for (const [key, c] of last) byChunk.set(c, (byChunk.get(c) ?? []).concat(key));
+  const done = new Array(chunks.length).fill(false);
+  let next = 0, frontier = 0, failure;
+  const workers = Array.from({ length: Math.min(jobs, chunks.length) }, () =>
+    new Worker(new URL("./z17.mjs", import.meta.url), { workerData: { okortZ17: true, root, dir, cells } }));
+  try {
+    await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
+      const feed = () => {
+        if (failure || next >= chunks.length) return resolve();
+        const chunk = next++;
+        worker.postMessage({ chunk, ids: chunks[chunk] });
+      };
+      worker.on("error", reject);
+      worker.on("message", async ({ chunk, error }) => {
+        try {
+          if (error) throw Error(error);
+          done[chunk] = true;
+          // Advance synchronously so two finishing workers never release the same sheets.
+          const release = [];
+          while (frontier < chunks.length && done[frontier]) release.push(...(byChunk.get(frontier++) ?? []));
+          for (const key of release) {
+            const [e, h] = key.split(",");
+            await rm(root + "/sheets/" + h + "_" + e, { recursive: true });
+          }
+          if (chunk % 64 === 0) console.log("z", max, "chunk", chunk, "/", chunks.length);
+          await guard();
+          feed();
+        } catch (e) {
+          failure ??= e;
+          reject(e);
+        }
+      });
+      feed();
+    })));
+  } finally {
+    await Promise.all(workers.map(w => w.terminate()));
+  }
 }
 
-// At z17 one row spans about 167 m. Interpolate projected pixel centres
-// along that row, selecting the neighbouring sheet at each grid boundary.
-async function raster(x, y) {
-  const pixels = Buffer.alloc(256 * 256 * 4);
-  let current, data;
-  for (let j = 0; j < 256; j++) {
-    const v = y + (j + 0.5) / 256;
-    const a = utm(x, v),
-      b = utm(x + 1, v);
-    for (let i = 0; i < 256; i++) {
-      const t = (i + 0.5) / 256;
-      const e = a.easting + (b.easting - a.easting) * t,
-        h = a.northing + (b.northing - a.northing) * t;
-      const col = Math.floor(e / 1000),
-        row = Math.floor(h / 1000);
-      const key = col + "," + row;
-      if (key !== current) {
-        current = key;
-        if (!sheets.has(key)) data = null;
-        else {
-          if (!cache.has(key)) {
-            if (cache.size >= 12) cache.delete(cache.keys().next().value);
-            cache.set(
-              key,
-              await sharp(root + "/sheets/" + row + "_" + col + "/map.png")
-                .removeAlpha()
-                .raw()
-                .toBuffer(),
-            );
-          }
-          data = cache.get(key);
-        }
-      }
-      if (!data) continue;
-      const u = Math.max(0, Math.min(2399, (e - col * 1000) * 2.4 - 0.5));
-      const w = Math.max(0, Math.min(2399, ((row + 1) * 1000 - h) * 2.4 - 0.5));
-      const p = 3 * (Math.floor(w) * 2400 + Math.floor(u)),
-        q = p + (u < 2399 ? 3 : 0);
-      const d = w < 2399 ? 7200 : 0,
-        fx = u % 1,
-        fy = w % 1,
-        out = 4 * (j * 256 + i);
-      for (let c = 0; c < 3; c++)
-        pixels[out + c] = Math.round(
-          (data[p + c] * (1 - fx) + data[q + c] * fx) * (1 - fy) +
-            (data[p + d + c] * (1 - fx) + data[q + d + c] * fx) * fy,
-        );
-      pixels[out + 3] = 255;
-    }
-  }
-  return sharp(pixels, { raw: { width: 256, height: 256, channels: 4 } });
-}
 let children;
 for (let z = max; z >= min; z--) {
   const level = [...ids].sort((a, b) => a - b);
   const parents = new Set();
-  let folder;
   console.log("z", z, level.length);
   for (const id of level) {
     ordered.push(id);
-    if (folder !== shard(id)) {
-      folder = shard(id);
-      await mkdir(folder, { recursive: true });
-    }
     const [, x, y] = tileIdToZxy(id);
     if (z > min) parents.add(zxyToTileId(z - 1, x >> 1, y >> 1));
-    if (existsSync(file(id))) continue;
-    let image;
-    if (z === max) image = await raster(x, y);
-    else {
-      const parts = [];
-      for (let i = 0; i < 4; i++) {
-        const child = zxyToTileId(z + 1, x * 2 + (i % 2), y * 2 + (i >> 1));
-        if (children.has(child)) parts.push({ input: file(child), left: 256 * (i % 2), top: 256 * (i >> 1) });
+  }
+  for (const folder of new Set(level.map(shard))) await mkdir(folder, { recursive: true });
+  if (z === max) await renderMax(level);
+  else {
+    // Lower zooms are sharp work (libuv threads), so a promise pool is enough.
+    const queue = level.values();
+    await Promise.all(Array.from({ length: jobs }, async () => {
+      for (const id of queue) {
+        if (existsSync(file(id))) continue;
+        const [, x, y] = tileIdToZxy(id);
+        const parts = [];
+        for (let i = 0; i < 4; i++) {
+          const child = zxyToTileId(z + 1, x * 2 + (i % 2), y * 2 + (i >> 1));
+          if (children.has(child)) parts.push({ input: file(child), left: 256 * (i % 2), top: 256 * (i >> 1) });
+        }
+        const mosaic = await sharp({ create: { width: 512, height: 512, channels: 4, background: "#0000" } })
+          .composite(parts)
+          .png()
+          .toBuffer();
+        await sharp(mosaic).resize(256).png().toFile(file(id) + ".part");
+        await rename(file(id) + ".part", file(id));
       }
-      const mosaic = await sharp({ create: { width: 512, height: 512, channels: 4, background: "#0000" } })
-        .composite(parts)
-        .png()
-        .toBuffer();
-      image = sharp(mosaic).resize(256);
-    }
-    await image.png().toFile(file(id) + ".part");
-    await rename(file(id) + ".part", file(id));
+    }));
+    await guard();
   }
   children = ids;
   ids = parents;
@@ -200,8 +219,10 @@ const meta = gzipSync(
   JSON.stringify({
     name: "Orienteringskort (beta)",
     attribution: "DHM 2023 + GeoDanmark, Klimadatastyrelsen CC BY 4.0, Karttapullautin",
-    cells,
-    ...(dtmCells.length ? { dtmCells } : {}),
+    // Runs per row, [east, north, count]: see cellruns.mjs. Readers also accept the pilot's `cells` pairs.
+    cellRuns: toRuns(cells),
+    ...(dtmCells.length ? { dtmCellRuns: toRuns(dtmCells) } : {}),
+    ...(manifest ? { blocks: manifest } : {}),
   }),
 );
 const header = Buffer.alloc(127);
@@ -220,12 +241,24 @@ header.writeInt32LE(Math.round(center.lng * 1e7), 119);
 header.writeInt32LE(Math.round(center.lat * 1e7), 123);
 const dest = root + "/" + (process.env.ARCHIVE || "okort-pilot.pmtiles");
 const output = await open(dest + ".part", "w");
+// SHA-256 over all tile bytes in ID order: verify's reference once the staging is gone.
+const tiles = createHash("sha256");
 try {
   for (const block of [header, index, meta, ...leaves]) await output.writeFile(block);
-  for (const id of ordered) await output.writeFile(await readFile(file(id)));
+  for (const [i, id] of ordered.entries()) {
+    const bytes = await readFile(file(id));
+    await output.writeFile(bytes);
+    tiles.update(bytes);
+    if (deleteStaging) {
+      await unlink(file(id));
+      if (i + 1 === ordered.length || shard(ordered[i + 1]) !== shard(id)) await rmdir(shard(id)).catch(() => {});
+    }
+    if (i % 4096 === 0) await guard();
+  }
   if ((await output.stat()).size !== l + leafSize + size) throw Error("Incomplete archive");
 } finally {
   await output.close();
 }
+await writeFile(dest + ".tiles.json", JSON.stringify({ tiles: ordered.length, sha256: tiles.digest("hex") }) + "\n");
 await rename(dest + ".part", dest);
 console.log(dest, bounds, ordered.length, size);
