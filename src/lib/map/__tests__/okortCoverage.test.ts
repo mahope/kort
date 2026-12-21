@@ -30,6 +30,14 @@ describe("coverage rectangles", () => {
     ]);
   });
 
+  it("does not bridge a missing row between two equal runs", () => {
+    const cells = cellKeys([[10, 6200, 3], [10, 6202, 3]], undefined)!;
+    expect(sortRects(coverageRects(cells))).toEqual([
+      [10, 6200, 13, 6201],
+      [10, 6202, 13, 6203],
+    ]);
+  });
+
   it("covers every cell exactly once", () => {
     const cells = cellKeys([[0, 0, 5], [2, 1, 4], [0, 2, 5], [1, 3, 1], [3, 3, 2]], undefined)!;
     const seen: string[] = [];
