@@ -64,6 +64,18 @@ const RASTER_BASE_LAYERS = getRasterBaseLayers("screen");
 /** Course-print purple: stands out from the topo map's colours and from the print frame. */
 const OKORT_OUTLINE_COLOR = "#b4239f";
 
+/** The part of the map not hidden by the bottom sheet on phones, as a lng/lat box. */
+function visibleBox(map: MapRef | null, sheetPx: number) {
+  const el = map?.getContainer?.();
+  if (!map || !el) return null;
+  const w = el.clientWidth, h = Math.max(1, el.clientHeight - sheetPx);
+  const pts = [[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => map.unproject([x, y]));
+  return {
+    west: Math.min(...pts.map((p) => p.lng)), east: Math.max(...pts.map((p) => p.lng)),
+    south: Math.min(...pts.map((p) => p.lat)), north: Math.max(...pts.map((p) => p.lat)),
+  };
+}
+
 /**
  * MapLibre opens the compact attribution on load; on phones the open text
  * runs under the zoom buttons. Start it folded (the (i) button opens it).
@@ -106,7 +118,7 @@ export function MapContainer() {
     const b = chosenBase === "okort" ? mapRef.current?.getBounds?.() : undefined;
     const box = b && { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
     setDtmInView(!!box && baseLayer === "okort" && withoutVegetationIn(okortArea, box));
-    setOkortInView(box && okortArea ? coverageInView(okortArea, box) : "all");
+    setOkortInView(box && okortArea ? coverageInView(okortArea, visibleBox(mapRef.current, useUiStore.getState().sheetPx) ?? box) : "all");
   }, [chosenBase, baseLayer, okortArea]);
   useEffect(updateDtmInView, [updateDtmInView]);
   const region = useMapRegion();
@@ -360,7 +372,8 @@ export function MapContainer() {
             id="okort-coverage-fill"
             type="fill"
             filter={["==", ["get", "part"], "fill"]}
-            layout={{ visibility: showOutline ? "visible" : "none" }}
+            // No tint over the orienteering map itself: its colours carry meaning.
+            layout={{ visibility: showOutline && baseLayer !== "okort" ? "visible" : "none" }}
             paint={{ "fill-color": OKORT_OUTLINE_COLOR, "fill-opacity": 0.08, "fill-antialias": false }}
           />
           <Layer

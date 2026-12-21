@@ -109,7 +109,7 @@ export const guides: Guide[] = [
       "Start ved en tydelig vejforgrening. Følg de brune højdekurver og de sorte stier frem til næste kryds. Kontrollér stikrydset i skoven, før du sætter en post.",
       "Se efter mærket »uden vegetation«. I de områder viser kortet terræn, men mangler oplysninger om skov, krat og åbent land. Hvidt betyder derfor ikke skov.",
     ],
-    faq: [["Hvorfor kan jeg ikke vælge o-løbskortet overalt?", "Laget vises kun i dækkede områder, når kortfilen er tilgængelig. Brug det topografiske kort uden for dækningen."]],
+    faq: [["Hvorfor kan jeg ikke vælge o-løbskortet overalt?", "Kortet findes endnu kun i dele af Danmark. Uden for dækningen står det gråt i Kortlag, og en lilla kant på kortet viser, hvor det findes. Brug det topografiske kort uden for dækningen."]],
   },
   {
     slug: "vandrekort",

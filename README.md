@@ -54,7 +54,7 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   is switched off until Klimadatastyrelsen reopens it on Datafordeleren in Q1 2027
   (`SKAERMKORT_AVAILABLE` in `src/lib/map/styles.ts`); `l=sk` links open DTK25.
   Label glyphs (Open Sans) are served by the app from `public/glyphs`.
-- **Orienteering map (beta):** Rold Skov and Silkeborg Vesterskov, when the pilot archive is online. Both forests can be saved offline as one file from tiles.mahoje.dk. Field mapping is required before competition use.
+- **Orienteering map (beta):** generated from the elevation model and GeoDanmark for the area the archive covers (the national run covers about 18,100 km², mostly Jutland; the pilot covers Rold Skov and Silkeborg Vesterskov). Both layer pickers always list it in Denmark; outside its coverage it is disabled with a hint, and opening the map's layer picker, pointing at the option or choosing it draws the covered area as a purple outline on the map (never in the PDF). If you pan out of coverage with it chosen, it stays chosen, the topographic map shows instead, and a note on the map says where to go. Only the pilot can be saved offline (one file from tiles.mahoje.dk). Field mapping is required before competition use.
 - **Overlays:** contours (0.5 m to 10 m, with height labels), hillshade, cadastre,
   place names, our own depth layer *Søkort* (depth bands, contours and soundings
   for Danish waters and 80 lakes, in a classic style or a shallow-water style with a band and a numbered contour
@@ -156,7 +156,7 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort-v2.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`; v2 is clipped to coast and lakes, the legacy `soekort.pmtiles` stays online). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
 | `LANTMATERIET_API_KEY` | empty: OpenTopoMap | Server-only Swedish system account (`username:password`). Paid access, see below. |
 | `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
-| `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering map](scripts/okort/README.md), visible inside covered cells only. A Docker build arg, so a deploy can point at a national archive (`https://tiles.mahoje.dk/okort-<date>-<id>.pmtiles`, proxied from the bucket; `https://tiles.mahoje.dk/okort-latest.json` names the newest). Only the pilot can be saved whole for offline use |
+| `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering map](scripts/okort/README.md), listed everywhere in Denmark and selectable inside covered cells only. A Docker build arg, so a deploy can point at a national archive (`https://tiles.mahoje.dk/okort-<date>-<id>.pmtiles`, proxied from the bucket; `https://tiles.mahoje.dk/okort-latest.json` names the newest). Only the pilot can be saved whole for offline use |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key
