@@ -17,6 +17,8 @@ const BASE = `http://localhost:${PORT}`;
 const TILE_ORIGIN = process.env.TILE_ORIGIN || "https://kort.mahoje.dk";
 const SILKEBORG = "c=56.17000,9.55000,13.0";
 const VESTERSKOV = "c=56.13500,9.53000,15.0";
+// The PDF needs the whole A4 frame inside the orienteering map's coverage: Rold Skov at 1:10.000.
+const ROLD_PDF = "c=56.80449,9.82769,15.0&s=10000";
 const dir = process.env.PLAYWRIGHT_DIR;
 const require = createRequire(dir ? `${dir}/` : import.meta.url);
 const { chromium } = require("playwright");
@@ -168,6 +170,18 @@ try {
   await open(page, `${VESTERSKOV}&l=ok&lu=60`);
   await page.getByText("Luftfoto under kortet").first().scrollIntoViewIfNeeded();
   if (shots) await page.screenshot({ path: `${shots}/okort-over-luftfoto-desktop.png` });
+
+  // The PDF comes out (orthophoto under the o-map in the print renderer).
+  await open(page, `${ROLD_PDF}&l=ok&lu=60`);
+  const download = page.waitForEvent("download", { timeout: 180000 }).catch(() => null);
+  const failed = page.getByText(/Fejl ved PDF-generering/).first().waitFor({ timeout: 180000 }).then(() => "error", () => null);
+  await page.getByRole("button", { name: /Download PDF/ }).first().click();
+  const pdf = await Promise.race([download, failed]);
+  if (pdf === "error") console.log("toast:", await page.getByText(/Fejl ved PDF-generering/).first().textContent());
+  const pdfPath = pdf && pdf !== "error" && (await pdf.path());
+  const pdfBytes = pdfPath ? (await import("node:fs")).statSync(pdfPath).size : 0;
+  check(pdfBytes > 100_000, `the PDF with the o-map over the photo downloads (${pdfBytes} bytes)`);
+  if (shots && pdfPath) await pdf.saveAs(`${shots}/okort-over-luftfoto.pdf`);
 
   // Mobile: both views, with the layer panel open for the o-map.
   const phone = await newPage(true);

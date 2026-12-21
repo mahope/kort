@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, useEffect, useImperativeHandle, type Ref, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { useMapStore } from "@/stores/mapStore";
@@ -40,9 +40,10 @@ vi.mock("react-map-gl/maplibre", () => ({
   Source: ({ id, bounds, children }: { id: string; bounds?: number[]; children: ReactNode }) => (
     <div data-source={id} data-bounds={bounds?.join(",")}>{children}</div>
   ),
-  Layer: ({ id, layout }: { id: string; layout?: { visibility?: string } }) => (
-    <div data-layer={id} data-visibility={layout?.visibility} />
+  Layer: ({ id, layout, paint }: { id: string; layout?: { visibility?: string }; paint?: Record<string, unknown> }) => (
+    <div data-layer={id} data-visibility={layout?.visibility} data-opacity={paint?.["raster-opacity"] as number | undefined} />
   ),
+  useMap: () => ({ current: undefined }),
   NavigationControl: () => null,
   ScaleControl: () => null,
   // Like react-map-gl: the options are read once, when the control is created.
@@ -287,4 +288,64 @@ it("words the banner after how much of the view the orienteering map covers", as
   } finally {
     act(() => root.unmount());
   }
+});
+
+describe("then/now swipe and orthophoto under the base map", () => {
+  const render = () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => root.render(<MapContainer />));
+    const ids = () => [...container.querySelectorAll("[data-layer]")].map((l) => l.getAttribute("data-layer")!);
+    const attr = (id: string, name: string) => container.querySelector(`[data-layer="${id}"]`)?.getAttribute(name);
+    return { ids, attr, unmount: () => act(() => root.unmount()) };
+  };
+
+  it("brackets each left map with its clip layers, above the base map and under every overlay", () => {
+    const { ids, unmount } = render();
+    try {
+      const order = ids();
+      const base = order.indexOf("base-raster-layer");
+      const firstOverlay = order.findIndex((id) => id.endsWith("-overlay-layer"));
+      for (const left of ["historisk_hoeje", "historisk_lave", "dtk25", "ortofoto", "osm"]) {
+        const at = order.indexOf(`swipe-${left}-layer`);
+        expect(order.slice(at - 1, at + 2)).toEqual([`swipe-${left}-clip-start`, `swipe-${left}-layer`, `swipe-${left}-clip-end`]);
+        expect(at).toBeGreaterThan(base);
+        expect(at).toBeLessThan(firstOverlay);
+      }
+    } finally {
+      unmount();
+    }
+  });
+
+  it("shows only the chosen left map, and none outside Denmark", () => {
+    const { attr, unmount } = render();
+    try {
+      expect(attr("swipe-historisk_hoeje-layer", "data-visibility")).toBe("none");
+      act(() => useMapStore.getState().setSwipe({ left: "historisk_hoeje", position: 40 }));
+      expect(attr("swipe-historisk_hoeje-layer", "data-visibility")).toBe("visible");
+      expect(attr("swipe-historisk_lave-layer", "data-visibility")).toBe("none");
+      act(() => useMapStore.getState().setViewState({ ...useMapStore.getState().viewState, longitude: 10.75, latitude: 59.91 }));
+      expect(attr("swipe-historisk_hoeje-layer", "data-visibility")).toBe("none");
+    } finally {
+      unmount();
+    }
+  });
+
+  it("draws the orthophoto under a semi-transparent raster base map", () => {
+    const { ids, attr, unmount } = render();
+    try {
+      expect(attr("photo-underlay-layer", "data-visibility")).toBe("none");
+      expect(attr("base-raster-layer", "data-opacity")).toBe("1");
+      act(() => useMapStore.getState().setPhotoUnderlay(0.6));
+      expect(attr("photo-underlay-layer", "data-visibility")).toBe("visible");
+      expect(attr("base-raster-layer", "data-opacity")).toBe("0.6");
+      expect(ids().indexOf("photo-underlay-layer")).toBeLessThan(ids().indexOf("base-raster-layer"));
+      // The orthophoto as base map: nothing to put under it.
+      act(() => useMapStore.getState().setBaseLayer("ortofoto"));
+      expect(attr("photo-underlay-layer", "data-visibility")).toBe("none");
+      expect(attr("base-raster-layer", "data-opacity")).toBe("1");
+    } finally {
+      unmount();
+    }
+  });
 });
