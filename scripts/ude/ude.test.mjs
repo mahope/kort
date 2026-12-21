@@ -52,6 +52,8 @@ describe("GeoFA rows", () => {
     expect(f.properties.url).toBeUndefined();
     expect(f.properties.season).toBeUndefined();
     expect(fromGeofa({ ...SHELTER_ROW, geometri: null }, "shelter")).toBeNull();
+    // GeoFA has rows whose authority is the text "Nan".
+    expect(fromGeofa({ ...SHELTER_ROW, cvr_navn: "Nan" }, "shelter").properties.source).toBe("GeoFA");
   });
 
   test("season only for 'sæsonåbent' with both dates", () => {

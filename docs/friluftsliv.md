@@ -5,6 +5,15 @@ and what is closed today?" in Denmark. They are built by `scripts/ude/` as one
 GeoJSON file per kind plus a `manifest.json`, so the web app and the phone app
 (mahope/kort-app) can fetch the same files and keep them offline.
 
+![Gribskov with the Friluftsliv layers and a shelter popup](screenshots/friluftsliv/gribskov-desktop.png)
+
+More screenshots (made with `scripts/capture-friluftsliv.mjs`): [Rold Skov](screenshots/friluftsliv/rold-skov-desktop.png),
+mobile ([Rold Skov](screenshots/friluftsliv/rold-skov-mobil.png), [Gribskov](screenshots/friluftsliv/gribskov-mobil.png)),
+[closed today](screenshots/friluftsliv/lukket-i-dag-desktop.png), the layer menu
+([desktop](screenshots/friluftsliv/menu-desktop.png), [mobile](screenshots/friluftsliv/menu-mobil.png))
+and [a PDF on a blank base](screenshots/friluftsliv/gribskov-pdf.png). The base map is grey in
+them because the capture machine had no access to the DTK25 tiles.
+
 ## Kinds
 
 | id | Menu label (Danish) | GeoFA codes (`facil_ty_k`) | OpenStreetMap complement | Drawn as |

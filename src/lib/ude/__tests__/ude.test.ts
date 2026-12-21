@@ -53,7 +53,7 @@ describe("closed today", () => {
   });
 
   it("reads seasons in Danish", () => {
-    expect(seasonText("05-01/09-30")).toBe("1. maj til 30. sep.");
+    expect(seasonText("05-01/09-30")).toBe("1. maj til 30. september");
   });
 });
 
@@ -175,6 +175,7 @@ describe("snapshot in public/data/ude", () => {
         expect(f.properties.kind).toBe(kind.id);
         expect(f.properties.id).toMatch(/^(geofa|osm):/);
         expect(f.properties.source).toMatch(/^(GeoFA|OpenStreetMap)/);
+        expect(f.properties.source).not.toMatch(/, nan$/i);
         expect(["Point", "MultiPoint", "Polygon", "MultiPolygon"]).toContain(f.geometry.type);
       }
       const texts = fc.features.map((f: { properties: { description?: string; name?: string } }) => `${f.properties.name ?? ""} ${f.properties.description ?? ""}`).join("\n");

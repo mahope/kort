@@ -27,7 +27,7 @@ export interface UdePlace {
 }
 
 const LAYER_SUFFIXES = ["-icon", "-fill", "-label"];
-/** Facilities before areas: a shelter inside a state forest is what was clicked. */
+/** Facilities before areas: a shelter inside a state forest is what was clicked. At most two, so the popup fits a phone. */
 const POINT_FIRST = (id: string) => (id.endsWith("-icon") ? 0 : 1);
 
 function str(v: unknown): string | undefined {
@@ -139,7 +139,7 @@ export function UdePopup() {
       const layers = layerIds();
       if (!layers.length) return;
       const features = map.queryRenderedFeatures(e.point, { layers });
-      const found = udePlacesAt(features, e.lngLat.lng, e.lngLat.lat).slice(0, 3);
+      const found = udePlacesAt(features, e.lngLat.lng, e.lngLat.lat).slice(0, 2);
       if (found.length) setPlaces(found);
     };
     // Only undo a pointer we set ourselves, so other layers' cursors are left alone.
@@ -163,7 +163,7 @@ export function UdePopup() {
   const [first] = places;
   if (!first) return null;
   return (
-    <Popup longitude={first.lng} latitude={first.lat} anchor="bottom" onClose={() => setPlaces([])} maxWidth="280px">
+    <Popup longitude={first.lng} latitude={first.lat} onClose={() => setPlaces([])} maxWidth="280px">
       <div className="text-xs text-slate-900">
         {places.map((place, i) => (
           <UdePlaceDetails key={`${place.kind}-${place.name ?? i}`} place={place} today={new Date()} />

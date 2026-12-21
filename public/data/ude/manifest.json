@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-21T20:46:38.808Z",
+  "generatedAt": "2026-12-21T20:57:48.623Z",
   "sources": {
     "geofa": {
       "name": "GeoFA (Geografiske Fagdata i GeoDanmark)",
@@ -28,8 +28,8 @@
       "label": "Shelters",
       "group": "facilitet",
       "file": "shelter.geojson",
-      "bytes": 1016208,
-      "sha256": "ad2aab4a57673a820e3593e7953412b8d18f989b2db38ce7bc4dd6b3d353601b",
+      "bytes": 1014683,
+      "sha256": "78fbf3169eddc10c63d1638524aa3c6b1c24946d29a03e2e5e8a337a9d42d82b",
       "count": 3323,
       "counts": {
         "geofa": 1838,
@@ -41,8 +41,8 @@
       "label": "Bålpladser og bålhytter",
       "group": "facilitet",
       "file": "baalplads.geojson",
-      "bytes": 984060,
-      "sha256": "0f5c7bb2a196cb368ca698cf5e42212d72c5ea58304618a00136fa560a59f4bd",
+      "bytes": 983580,
+      "sha256": "d42dbc52da9fba1bc4853b5f0038738dd1fa98af441edad5d5b0725ecc340956",
       "count": 3521,
       "counts": {
         "geofa": 1532,
@@ -54,8 +54,8 @@
       "label": "Teltpladser og primitiv overnatning",
       "group": "facilitet",
       "file": "lejrplads.geojson",
-      "bytes": 314430,
-      "sha256": "b50505977c8bf3b9e25d6e690e470f1f3c3d68d76795f123c26e1830daf990de",
+      "bytes": 314230,
+      "sha256": "3a1f08dc1d7162735000b437e13b3f594cf0964ba22cc8ce51daa8324da50198",
       "count": 1019,
       "counts": {
         "geofa": 599,
@@ -67,8 +67,8 @@
       "label": "Fri teltning",
       "group": "facilitet",
       "file": "friteltning.geojson",
-      "bytes": 339844,
-      "sha256": "e7d802bd917f1dcc602acd8401c8dbcadd84aab04867c7c3ed72e4b5bf9beb96",
+      "bytes": 339814,
+      "sha256": "c27d24f1642b86ca00ceb0a051b38228f0bef97b64b8345707bf2ef5ca5ff112",
       "count": 347,
       "counts": {
         "geofa": 347,
@@ -82,8 +82,8 @@
       "label": "Drikkevand",
       "group": "facilitet",
       "file": "drikkevand.geojson",
-      "bytes": 397266,
-      "sha256": "792efe938441a1609284f9fb83994ca31df39f5411b74d8da2aef51e8d841312",
+      "bytes": 397206,
+      "sha256": "e2d6717761aab2e9e8cf91d88f6383cd0a35e7ef580fe646384c700f7fdf5310",
       "count": 1490,
       "counts": {
         "geofa": 520,
@@ -95,8 +95,8 @@
       "label": "Toiletter",
       "group": "facilitet",
       "file": "toilet.geojson",
-      "bytes": 674623,
-      "sha256": "cbe21368510e96883a6ceac480b4138cc5ec8caf41cede50e40740e9bcdb5e60",
+      "bytes": 674358,
+      "sha256": "7d49a5eecfc8de3930f83ca296b306e7e5da3db0b14eb4b69de852e69bc41c0f",
       "count": 2273,
       "counts": {
         "geofa": 2273,
@@ -108,8 +108,8 @@
       "label": "P-pladser ved naturen",
       "group": "facilitet",
       "file": "parkering.geojson",
-      "bytes": 1219426,
-      "sha256": "93d8a3398d01bbb25d9c7d386b8bacf07640d491447176410eddc639dfe94b69",
+      "bytes": 1219171,
+      "sha256": "98b18cb71c45c7546ef83aaba7473211f60e902399455781dfa9079afed4bda5",
       "count": 4107,
       "counts": {
         "geofa": 4107,
@@ -121,8 +121,8 @@
       "label": "Hundeskove",
       "group": "facilitet",
       "file": "hundeskov.geojson",
-      "bytes": 312156,
-      "sha256": "dc4df91ee5c50b3a32839e100de84f53e539cc1fec907b4947a204b335db5df9",
+      "bytes": 312126,
+      "sha256": "b61f7a54d7e850fd789ed27d5a1a7cafe1161ac7b8d591dab02e58e4d74c5f91",
       "count": 659,
       "counts": {
         "geofa": 506,

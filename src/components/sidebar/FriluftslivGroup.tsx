@@ -38,7 +38,7 @@ export function FriluftslivGroup() {
   return (
     <details className="mt-2 rounded border border-border">
       <summary className="cursor-pointer select-none px-2 py-1.5 text-sm font-medium pointer-coarse:min-h-11 pointer-coarse:py-3">
-        Friluftsliv: hvor må jeg sove, gå og lave bål?
+        Friluftsliv: shelters, bål og adgang
         {on > 0 && <span className="ml-1 text-xs font-normal text-text-secondary">({on} slået til)</span>}
       </summary>
       <div className="space-y-1.5 px-2 pb-2">

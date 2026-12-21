@@ -140,9 +140,9 @@ export function monthDay(date: Date): string {
   return `${get("month")}-${get("day")}`;
 }
 
-const MONTHS = ["jan.", "feb.", "marts", "april", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."];
+const MONTHS = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
 
-/** "05-01/09-30" -> "1. maj til 30. sep." */
+/** "05-01/09-30" -> "1. maj til 30. september" */
 export function seasonText(season: string): string {
   const fmt = (md: string) => {
     const [mm, dd] = md.split("-").map(Number);

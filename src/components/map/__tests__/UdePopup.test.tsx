@@ -35,7 +35,7 @@ describe("UdePlaceDetails", () => {
   it("marks a facility closed today out of season, with its season", () => {
     const el = render(SHELTER, new Date("2026-12-21T12:00:00Z"));
     expect(el.textContent).toContain("Shelter ved Mossø");
-    expect(el.textContent).toContain("Lukket i dag. Åbent i sæsonen 1. april til 31. okt.");
+    expect(el.textContent).toContain("Lukket i dag. Åbent i sæsonen 1. april til 31. oktober.");
     expect(el.textContent).toContain("Kilde: GeoFA, Naturstyrelsen (CC BY 4.0), opdateret 7.1.2026");
     expect(el.querySelector("a")?.getAttribute("href")).toBe("https://naturstyrelsen.dk/shelter");
   });

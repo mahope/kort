@@ -73,6 +73,12 @@ export function geofaSeason(row) {
   return from && to ? `${from}/${to}` : undefined;
 }
 
+/** The registering authority; GeoFA has rows where it is the text "Nan". */
+function authority(value) {
+  const s = clean(value);
+  return s && !/^(nan|null|none|undefined)$/i.test(s) ? s : undefined;
+}
+
 /** One GeoFA row (point or area table) as a feature of `kind`. */
 export function fromGeofa(row, kind) {
   const geometry = tidyGeometry(row.geometri);
@@ -82,7 +88,7 @@ export function fromGeofa(row, kind) {
     kind,
     name: clean(row.navn),
     description: shortDescription(row.beskrivels),
-    source: row.cvr_navn ? `GeoFA, ${clean(row.cvr_navn)}` : "GeoFA",
+    source: authority(row.cvr_navn) ? `GeoFA, ${authority(row.cvr_navn)}` : "GeoFA",
     url: safeUrl(row.link),
     updatedAt: String(row.systid_fra ?? "").slice(0, 10) || undefined,
     season: geofaSeason(row),
