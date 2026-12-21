@@ -16,7 +16,7 @@
 // compressed to LAZ, otherwise it stays uncompressed under the .laz name, which 2.16.1 reads as well.
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
@@ -47,6 +47,7 @@ export function tiffGeo(buffer) {
   const big = u16(2) === 43;
   if (!big && u16(2) !== 42) throw Error("Not a TIFF");
   const ifd = big ? u64(8) : u32(4);
+  if (ifd + (big ? 8 : 2) > buffer.length) throw Error("TIFF header longer than the bytes read");
   const count = big ? u64(ifd) : u16(ifd);
   const entry = big ? 20 : 12, first = ifd + (big ? 8 : 2), inline = big ? 8 : 4;
   const tags = {};
@@ -56,6 +57,7 @@ export function tiffGeo(buffer) {
     const tag = u16(at), type = u16(at + 2), n = big ? u64(at + 4) : u32(at + 4);
     const size = (TYPE_SIZE[type] || 1) * n;
     const data = size <= inline ? at + (big ? 12 : 8) : big ? u64(at + 12) : u32(at + 8);
+    if (data + Math.min(size, 64 * (TYPE_SIZE[type] || 1)) > buffer.length) throw Error("TIFF header longer than the bytes read");
     if (data + size > buffer.length) throw Error("TIFF header longer than the bytes read");
     const read = k => type === 3 ? u16(data + 2 * k) : type === 4 ? u32(data + 4 * k) : type === 16 ? u64(data + 8 * k) : type === 12 ? f64(data + 8 * k) : NaN;
     tags[tag] = Array.from({ length: Math.min(n, 64) }, (_, k) => read(k));
@@ -73,21 +75,14 @@ export function tiffGeo(buffer) {
 
 /** Read a 1 km tile as Float32Array (row 0 north) and check that it covers exactly that kilometre. */
 export async function readTile(path, [e, n]) {
-  const handle = await open(path);
-  let head;
-  try {
-    // GeoTIFF keys and tie points sit right behind the first IFD in DHM files; 64 KB is plenty.
-    const { buffer, bytesRead } = await handle.read(Buffer.alloc(1 << 16), 0, 1 << 16, 0);
-    head = buffer.subarray(0, bytesRead);
-  } finally {
-    await handle.close();
-  }
-  const geo = tiffGeo(head);
+  // Read the whole tile (about 25 MB): non-COG writers may put the IFD and GeoKeys after the strips.
+  const file = await readFile(path);
+  const geo = tiffGeo(file);
   const near = (a, b) => Math.abs(a - b) < 1e-3;
   if (!near(geo.left, e * 1000) || !near(geo.top, n * 1000 + 1000) || !near(geo.dx * geo.width, 1000) || !near(geo.dy * geo.height, 1000))
     throw Error(`${path} does not cover ${n}_${e}: ${JSON.stringify(geo)}`);
   const { default: sharp } = await import("sharp");
-  const { data, info } = await sharp(path, { limitInputPixels: false, unlimited: true }).extractChannel(0).raw({ depth: "float" }).toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(file, { limitInputPixels: false, unlimited: true }).extractChannel(0).raw({ depth: "float" }).toBuffer({ resolveWithObject: true });
   if (info.width !== geo.width || info.height !== geo.height || info.channels !== 1) throw Error(path + " is not a single-band raster");
   return { z: new Float32Array(data.buffer, data.byteOffset, info.width * info.height), size: info.width, res: geo.dx };
 }
@@ -271,11 +266,19 @@ export function buildingFile(root, key) {
   return null;
 }
 
-async function sheetCells(root, cell, factor) {
+/** Cells per side when STEP metres are aggregated from res-metre pixels; STEP must be a whole multiple. */
+export function stepFactor(step, res) {
+  const factor = Math.round(step / res);
+  if (factor < 1 || Math.abs(factor * res - step) > 1e-6) throw Error(`STEP ${step} m is not a whole multiple of the ${res} m grid`);
+  return factor;
+}
+
+async function sheetCells(root, cell, step) {
   const [e, n] = cell, key = n + "_" + e;
   const dtm = await readTile(root + "/dtm/" + key + ".tif", cell);
   const dsm = await readTile(root + "/dsm/" + key + ".tif", cell);
   if (dtm.size !== dsm.size || dtm.res !== dsm.res) throw Error("DTM and DSM grids differ for " + key);
+  const factor = stepFactor(step, dtm.res);
   const file = buildingFile(root, key);
   const mask = file ? buildingMask(JSON.parse(await readFile(file, "utf8")), e * 1000, n * 1000 + 1000, dtm.size, dtm.res) : null;
   return { ...canopyCells(dtm.z, dsm.z, mask, dtm.size, factor), res: dtm.res, masked: !!file };
@@ -294,9 +297,15 @@ async function laz(root, list) {
   await mkdir(root + "/data", { recursive: true });
   for (const cell of list) {
     const [e, n] = cell, key = n + "_" + e, out = root + "/data/" + key + ".laz";
-    if (existsSync(out) || !existsSync(root + "/dtm/" + key + ".tif") || !existsSync(root + "/dsm/" + key + ".tif")) continue;
+    if (existsSync(out) || existsSync(root + "/data/" + key + ".empty")) {
+      // A .laz from dtm.mjs --laz (DTM only) would silently win here, so say which file is kept.
+      console.log("skip", key, "already has", existsSync(out) ? out : key + ".empty", "(delete it to rebuild from the DSM)");
+      continue;
+    }
+    const missing = ["dtm", "dsm"].filter(d => !existsSync(root + "/" + d + "/" + key + ".tif"));
+    if (missing.length) { console.warn("WARN", key, "missing", missing.join(" and "), "tile: the sheet stays a hole"); continue; }
     const start = Date.now();
-    const sheet = await sheetCells(root, cell, Math.round(step / 0.4));
+    const sheet = await sheetCells(root, cell, step);
     const points = syntheticPoints(sheet, e * 1000, n * 1000 + 1000, step, minHeight);
     if (!points.count) { await writeFile(root + "/data/" + key + ".empty", ""); continue; }
     const part = out + ".part.las";
@@ -317,8 +326,9 @@ async function raster(root, list) {
   await mkdir(root + "/veg", { recursive: true });
   for (const cell of list) {
     const [e, n] = cell, key = n + "_" + e;
-    if (!existsSync(root + "/dtm/" + key + ".tif") || !existsSync(root + "/dsm/" + key + ".tif")) continue;
-    const sheet = await sheetCells(root, cell, 2);
+    const missing = ["dtm", "dsm"].filter(d => !existsSync(root + "/" + d + "/" + key + ".tif"));
+    if (missing.length) { console.warn("WARN", key, "missing", missing.join(" and "), "tile"); continue; }
+    const sheet = await sheetCells(root, cell, 0.8);
     const classes = smoothClasses(Uint8Array.from(sheet.canopy, h => canopyClass(h)), sheet.n);
     await sharp(Buffer.from(classes), { raw: { width: sheet.n, height: sheet.n, channels: 1 } }).png().toFile(root + "/veg/" + key + ".png");
     console.log("raster", key, JSON.stringify(shares(sheet.canopy)));

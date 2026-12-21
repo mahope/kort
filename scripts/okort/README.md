@@ -239,7 +239,12 @@ Buildings are not vegetation. GeoDanmark `bygning` polygons
 (`$WORK/data/<n>_<e>.bygning.json` or `$WORK/wfs/<block>/…`, from
 `dtm.mjs --wfs`) are rasterised at pixel centres, grown by 1.2 m for roof
 overhang and counted as bare ground. A sheet without a building file is still
-converted, but the log line says `NO BUILDING MASK`. The output is LAS 1.2,
+converted, but the log line says `NO BUILDING MASK`. A sheet that already has
+`data/<n>_<e>.laz` (or `.empty`) is skipped with a `skip` line, so a DTM-only
+`.laz` from `dtm.mjs --laz` is never mistaken for a DSM sheet: use a fresh
+`WORK` or delete it. A missing DTM or DSM tile gives a `WARN` line and a hole.
+`STEP` must be a whole multiple of the tiles' pixel size, which is read from
+the GeoTIFF, not assumed to be 0.4 m. The output is LAS 1.2,
 point format 1. With `PDAL` set as for `dtm.mjs` it is compressed to LAZ;
 without it, it stays uncompressed under the `.laz` name, which 2.16.1 reads too
 (`las` decides by header), at 52–87 MB per km². `dsm.mjs --raster` writes the

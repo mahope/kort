@@ -10,8 +10,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-/** Uncompressed little-endian float32 GeoTIFF (one strip, PixelIsArea) for a size x size grid. */
-export function geoTiff(z, size, left, top, res) {
+/**
+ * Uncompressed little-endian float32 GeoTIFF (one strip, PixelIsArea) for a size x size grid. With
+ * ifdLast the pixels come first and the IFD and GeoKeys after them, as non-COG writers often do.
+ */
+export function geoTiff(z, size, left, top, res, { ifdLast = false } = {}) {
   const entries = [];
   const extra = [];
   let extraAt = 8 + 2 + 16 * 12 + 4; // header, entry count, room for 16 entries, next-IFD offset
@@ -43,7 +46,16 @@ export function geoTiff(z, size, left, top, res) {
   for (const { at, type, values } of extra)
     values.forEach((v, k) => type === 12 ? buf.writeDoubleLE(v, at + 8 * k) : type === 3 ? buf.writeUInt16LE(v, at + 2 * k) : buf.writeUInt32LE(v, at + 4 * k));
   Buffer.from(z.buffer, z.byteOffset, pixels).copy(buf, dataAt);
-  return buf;
+  if (!ifdLast) return buf;
+  // Move the pixels to offset 8 and shift every pointer into the header region by their length.
+  const moved = Buffer.concat([buf.subarray(0, 8), buf.subarray(dataAt), buf.subarray(8, dataAt)]);
+  moved.writeUInt32LE(8 + pixels, 4);
+  entries.forEach((e, i) => {
+    const at = 8 + pixels + 2 + i * 12;
+    if (e.tag === 273) moved.writeUInt32LE(8, at + 8);
+    else if (e.offset !== undefined) moved.writeUInt32LE(e.offset + pixels, at + 8);
+  });
+  return moved;
 }
 
 const RES = 0.4, SIZE = 2500;

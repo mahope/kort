@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { expect, test } from "vitest";
 import { geoTiff } from "./dsm-fixture.mjs";
 import {
-  FOREST, LOW, NODATA, OPEN, buildingMask, canopyCells, canopyClass, dilate, lasBuffer, readTile, smoothClasses,
+  FOREST, LOW, NODATA, OPEN, buildingMask, canopyCells, canopyClass, dilate, lasBuffer, readTile, smoothClasses, stepFactor,
   syntheticPoints, tiffGeo, vegetationClass,
 } from "./dsm.mjs";
 
@@ -28,6 +28,15 @@ test("read the georeferencing of a GeoTIFF, including PixelIsPoint", () => {
   point.writeUInt16LE(2, keys + 6);
   expect(tiffGeo(point)).toMatchObject({ left: 549875, top: 6295125 });
   expect(() => tiffGeo(Buffer.from("not a tiff at all"))).toThrow("TIFF");
+  expect(() => tiffGeo(tif.subarray(0, 60))).toThrow("TIFF header longer");
+});
+
+test("aggregate STEP metres only from a whole number of DSM pixels", () => {
+  expect(stepFactor(0.8, 0.4)).toBe(2);
+  expect(stepFactor(1, 0.5)).toBe(2);
+  expect(stepFactor(0.4, 0.4)).toBe(1);
+  expect(() => stepFactor(0.8, 0.5)).toThrow("whole multiple");
+  expect(() => stepFactor(0.2, 0.4)).toThrow("whole multiple");
 });
 
 test("read a tile, keep nodata, and refuse a tile that covers another kilometre", async () => {
@@ -41,6 +50,11 @@ test("read a tile, keep nodata, and refuse a tile that covers another kilometre"
     expect(tile.res).toBe(10);
     expect([tile.z[0], tile.z[1]]).toEqual([-9999, 42.5]);
     await expect(readTile(dir + "/a.tif", [551, 6294])).rejects.toThrow("does not cover");
+    // IFD and GeoKeys behind 160 KB of pixels, beyond any fixed-size header read.
+    const big = new Float32Array(200 * 200).fill(7);
+    await writeFile(dir + "/b.tif", geoTiff(big, 200, 550000, 6295000, 5, { ifdLast: true }));
+    const late = await readTile(dir + "/b.tif", [550, 6294]);
+    expect([late.size, late.res, late.z[0], late.z[39999]]).toEqual([200, 5, 7, 7]);
   } finally {
     await rm(dir, { recursive: true });
   }
