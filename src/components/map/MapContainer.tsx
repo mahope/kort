@@ -122,12 +122,17 @@ export function MapContainer() {
   }, [chosenBase, baseLayer, okortArea]);
   useEffect(updateDtmInView, [updateDtmInView]);
   const region = useMapRegion();
+  // Outside Denmark the option is gone from both pickers and the PDF would refuse
+  // the orienteering map, so fall back to the topo map there (after any flight).
+  useEffect(() => {
+    if (!flyToTarget && region !== "dk" && chosenBase === "okort") useMapStore.getState().setBaseLayer("dtk25");
+  }, [flyToTarget, region, chosenBase]);
   const outlineRequested = useOkortOutlineRequested();
   const showOutline = region === "dk" && (outlineRequested || chosenBase === "okort");
   const okortNotice = region !== "dk" || chosenBase !== "okort" ? null
     : okortStatus === "failed" ? "O-løbskortet kunne ikke hentes. Prøv igen senere."
     : okortStatus === "outside" && okortInView === "none" ? "O-løbskortet findes ikke her endnu. Zoom ud for at se dækningen."
-    : okortStatus === "outside" ? "O-løbskortet vises inden for den lilla kant. Flyt midten af kortet derind."
+    : okortStatus === "outside" ? "Flyt kortets midte inden for den lilla kant for at se o-løbskortet."
     : okortStatus === "available" && okortInView === "some" ? "O-løbskortet dækker endnu ikke hele udsnittet"
     : null;
   if (baseLayer === "okort") ensurePmtilesProtocol();

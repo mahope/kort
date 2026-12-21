@@ -211,3 +211,38 @@ it("keeps the pilot chosen out of coverage, shows the topo map and the outline t
     act(() => root.unmount());
   }
 });
+
+it("falls back to the topo map when the orienteering map is chosen and the map moves out of Denmark", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const { setBaseLayer, setViewState, viewState } = useMapStore.getState();
+  try {
+    setViewState({ ...viewState, longitude: 9.85, latitude: 56.8 });
+    await act(async () => root.render(<MapContainer />));
+    act(() => setBaseLayer("okort"));
+    // Out of coverage in Denmark it stays chosen.
+    act(() => setViewState({ ...viewState, longitude: 12.57, latitude: 55.68 }));
+    expect(useMapStore.getState().baseLayer).toBe("okort");
+    // Oslo: the pickers no longer offer it and the PDF renderer would refuse it.
+    act(() => setViewState({ ...viewState, longitude: 10.75, latitude: 59.91 }));
+    expect(useMapStore.getState().baseLayer).toBe("dtk25");
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("asks for the map centre inside the outline while the centre is out of coverage", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const { setBaseLayer, setViewState, viewState } = useMapStore.getState();
+  try {
+    setViewState({ ...viewState, longitude: 12.57, latitude: 55.68 });
+    await act(async () => root.render(<MapContainer />));
+    act(() => setBaseLayer("okort"));
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      "Flyt kortets midte inden for den lilla kant for at se o-løbskortet.",
+    );
+  } finally {
+    act(() => root.unmount());
+  }
+});

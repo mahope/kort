@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { BASE_LAYERS, baseLayerLabel, baseLayerOptions, isBaseLayerSelected, NORDIC_TOPO_OPTION, OKORT_HINTS, type OkortStatus } from "../baseLayers";
+import { BASE_LAYERS, baseLayerLabel, baseLayerOptions, isBaseLayerSelected, NORDIC_TOPO_OPTION, type OkortStatus } from "../baseLayers";
 
 describe("base layer options per region", () => {
   it("offers every base map in Denmark, with the orienteering map after the topo map", () => {
@@ -35,13 +35,13 @@ describe("the orienteering map in the pickers", () => {
     expect(okort("available")).toMatchObject({ value: "okort", label: "Orienteringskort (beta)" });
     expect(okort("available")?.disabled).toBeFalsy();
     expect(okort("available")?.hint).toBeUndefined();
-    expect(okort("outside")).toMatchObject({ disabled: true, hint: OKORT_HINTS.outside });
+    expect(okort("outside")).toMatchObject({ disabled: true, hint: "Ikke her endnu. Zoom ud for at se dækningen." });
   });
 
   it("is listed but disabled while the coverage loads or failed to load", () => {
     expect(okort()).toMatchObject({ disabled: true, hint: "Henter dækning…" });
     expect(okort("loading")).toMatchObject({ disabled: true, hint: "Henter dækning…" });
-    expect(okort("failed")).toMatchObject({ disabled: true, hint: OKORT_HINTS.failed });
+    expect(okort("failed")).toMatchObject({ disabled: true, hint: "Dækningen kunne ikke hentes. Prøv igen senere." });
   });
 
   it("is not offered outside Denmark", () => {
