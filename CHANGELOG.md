@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format is based on
 - Optional App Store and Google Play badges. Store promotion is disabled by default.
 
 ### Changed
+- The orienteering map is sharper on phones and Retina screens from zoom 15: high-DPI screens fetch one tile zoom level deeper there (up to the archive's z17). The overview and the PDF are unchanged.
 - Visitor statistics moved from Plausible to self-hosted Umami (stats.mahoje.dk). topokortet.dk and kort.mahoje.dk share one Umami website; kort.solaris.dk has its own. History is imported from Plausible, and outbound link clicks keep their Plausible event name. Only the path and utm_/ref parameters are reported, never the map state in the URL.
 - Buoys, beacons and lights on the Danish chart are drawn with chart symbols
   (IALA A): red cans, green cones, cardinal marks with their topmarks, isolated
