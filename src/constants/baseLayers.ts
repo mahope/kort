@@ -14,6 +14,10 @@ export interface BaseLayerOption {
   label: string;
   /** True for "skaermkort", which exposes an extra vector style picker. */
   hasStyles?: boolean;
+  /** Listed but not selectable here (the orienteering map outside its coverage). */
+  disabled?: boolean;
+  /** Short line under the label explaining why it is disabled. */
+  hint?: string;
 }
 
 const ALL_BASE_LAYERS: BaseLayerOption[] = [
@@ -41,9 +45,28 @@ const MAPANT_OPTION: BaseLayerOption = { value: "mapant", label: "Orienteringsko
 
 const pilot: BaseLayerOption = { value: "okort", label: "Orienteringskort (beta)" };
 
-/** The base maps a picker offers in this region. */
-export function baseLayerOptions(region: MapRegion, country?: ReturnType<typeof topoCountryAt>, showPilot = false): BaseLayerOption[] {
-  if (region !== "nordic") return showPilot ? [...BASE_LAYERS.slice(0, 2), pilot, ...BASE_LAYERS.slice(2)] : BASE_LAYERS;
+/**
+ * Where the orienteering map stands for the map centre: covered, not covered,
+ * coverage still loading, or the archive metadata could not be read.
+ */
+export type OkortStatus = "available" | "outside" | "loading" | "failed";
+
+export const OKORT_HINTS: Record<Exclude<OkortStatus, "available">, string> = {
+  outside: "Ikke her endnu. Zoom ud for at se dækningen.",
+  loading: "Henter dækning…",
+  failed: "Dækningen kunne ikke hentes. Prøv igen senere.",
+};
+
+/**
+ * The base maps a picker offers in this region. In Denmark the orienteering
+ * map is always listed, so people can find it; outside its coverage it is
+ * disabled with a hint.
+ */
+export function baseLayerOptions(region: MapRegion, country?: ReturnType<typeof topoCountryAt>, okort: OkortStatus = "loading"): BaseLayerOption[] {
+  if (region !== "nordic") {
+    const option = okort === "available" ? pilot : { ...pilot, disabled: true, hint: OKORT_HINTS[okort] };
+    return [...BASE_LAYERS.slice(0, 2), option, ...BASE_LAYERS.slice(2)];
+  }
   return [NORDIC_TOPO_OPTION, ...(country === "fi" ? [MAPANT_OPTION] : []), ...BASE_LAYERS.filter((l) => !usesNordicTopo(l.value, region))];
 }
 

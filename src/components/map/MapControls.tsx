@@ -1,6 +1,6 @@
 "use client";
 
-import { useOkort } from "@/lib/hooks/useOkort";
+import { requestOkortOutline, useOkort } from "@/lib/hooks/useOkort";
 import { OkortLegend } from "@/components/map/OkortLegend";
 
 import { useState, useRef, useEffect } from "react";
@@ -28,7 +28,12 @@ export function MapControls() {
   const setBaseLayer = useMapStore((s) => s.setBaseLayer);
   const region = useMapRegion();
   const country = useMapCountry();
-  const { available, noVegetation } = useOkort(isOpen);
+  const { status, noVegetation } = useOkort(isOpen);
+  // The open picker shows where the orienteering map exists.
+  useEffect(() => {
+    requestOkortOutline("map-picker", isOpen && region === "dk");
+    return () => requestOkortOutline("map-picker", false);
+  }, [isOpen, region]);
   const overlays = useMapStore((s) => s.overlays);
   const toggleOverlay = useMapStore((s) => s.toggleOverlay);
   const setOverlayOpacity = useMapStore((s) => s.setOverlayOpacity);
@@ -66,18 +71,23 @@ export function MapControls() {
           <div className="mb-3">
             <h2 id="map-baseLayer-label" className="text-xs font-semibold text-text-secondary mb-2">Basiskort</h2>
             <div role="radiogroup" aria-labelledby="map-baseLayer-label" className="space-y-1">
-              {baseLayerOptions(region, country, available).map((layer) => (
+              {baseLayerOptions(region, country, status).map((layer) => (
                 <div key={layer.value}>
-                  <label className="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11">
+                  <label className={`flex items-center gap-2 pointer-coarse:min-h-11 ${layer.disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
                     <input
                       type="radio"
                       name="baseLayer"
                       checked={isBaseLayerSelected(layer, baseLayer, region, country)}
-                      onChange={() => setBaseLayer(layer.value)}
-                      className="accent-primary pointer-coarse:h-5 pointer-coarse:w-5"
+                      onChange={() => !layer.disabled && setBaseLayer(layer.value)}
+                      aria-disabled={layer.disabled || undefined}
+                      aria-describedby={layer.hint ? "map-okort-hint" : undefined}
+                      className={`accent-primary pointer-coarse:h-5 pointer-coarse:w-5 ${layer.disabled ? "opacity-50" : ""}`}
                     />
-                    <span className="text-sm">{layer.label}</span>
+                    <span className={`text-sm ${layer.disabled ? "text-text-secondary" : ""}`}>{layer.label}</span>
                   </label>
+                  {layer.hint && (
+                    <p id="map-okort-hint" className="ml-6 text-xs text-text-secondary">{layer.hint}</p>
+                  )}
                   {layer.value === "okort" && baseLayer === "okort" && <OkortLegend noVegetation={noVegetation} />}
                   {layer.hasStyles && baseLayer === layer.value && (
                     <div className="ml-6 mt-1 flex gap-1 flex-wrap">

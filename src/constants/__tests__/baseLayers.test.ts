@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { BASE_LAYERS, baseLayerLabel, baseLayerOptions, isBaseLayerSelected, NORDIC_TOPO_OPTION } from "../baseLayers";
+import { BASE_LAYERS, baseLayerLabel, baseLayerOptions, isBaseLayerSelected, NORDIC_TOPO_OPTION, type OkortStatus } from "../baseLayers";
 
 describe("base layer options per region", () => {
-  it("offers every base map in Denmark, as before", () => {
-    expect(baseLayerOptions("dk")).toBe(BASE_LAYERS);
+  it("offers every base map in Denmark, with the orienteering map after the topo map", () => {
+    const values = baseLayerOptions("dk", undefined, "available").map((o) => o.value);
+    expect(values.filter((v) => v !== "okort")).toEqual(BASE_LAYERS.map((o) => o.value));
+    expect(values.indexOf("okort")).toBe(2);
   });
 
   it("offers one topo map instead of the Danish maps outside Denmark", () => {
@@ -26,8 +28,29 @@ describe("base layer options per region", () => {
   });
 });
 
-it("offers the pilot only with coverage in Denmark", () => {
-  expect(baseLayerOptions("dk", undefined, true).map(o => o.value)).toContain("okort");
-  expect(baseLayerOptions("dk", undefined, false).map(o => o.value)).not.toContain("okort");
-  expect(baseLayerOptions("nordic", undefined, true).map(o => o.value)).not.toContain("okort");
+describe("the orienteering map in the pickers", () => {
+  const okort = (status?: OkortStatus) => baseLayerOptions("dk", undefined, status).find((o) => o.value === "okort");
+
+  it("is always listed in Denmark and only selectable inside its coverage", () => {
+    expect(okort("available")).toMatchObject({ value: "okort", label: "Orienteringskort (beta)" });
+    expect(okort("available")?.disabled).toBeFalsy();
+    expect(okort("available")?.hint).toBeUndefined();
+    expect(okort("outside")).toMatchObject({ disabled: true, hint: "Ikke her endnu. Zoom ud for at se dækningen." });
+  });
+
+  it("is listed but disabled while the coverage loads or failed to load", () => {
+    expect(okort()).toMatchObject({ disabled: true, hint: "Henter dækning…" });
+    expect(okort("loading")).toMatchObject({ disabled: true, hint: "Henter dækning…" });
+    expect(okort("failed")).toMatchObject({ disabled: true, hint: "Dækningen kunne ikke hentes. Prøv igen senere." });
+  });
+
+  it("is not offered outside Denmark", () => {
+    for (const status of ["available", "outside", "loading", "failed"] as const)
+      expect(baseLayerOptions("nordic", undefined, status).map((o) => o.value)).not.toContain("okort");
+  });
+
+  it("keeps the selection and label while out of coverage", () => {
+    expect(isBaseLayerSelected(okort("outside")!, "okort", "dk")).toBe(true);
+    expect(baseLayerLabel("okort", "dk")).toBe("Orienteringskort (beta)");
+  });
 });

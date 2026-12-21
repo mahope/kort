@@ -1,6 +1,7 @@
 "use client";
 
-import { useOkort } from "@/lib/hooks/useOkort";
+import { useEffect } from "react";
+import { okortOptionEvents, releaseOkortOption, useOkort } from "@/lib/hooks/useOkort";
 import { OkortLegend } from "@/components/map/OkortLegend";
 
 import { useMapStore } from "@/stores/mapStore";
@@ -18,25 +19,37 @@ export function LayerSelector() {
   const setStyle = useMapStore((s) => s.setStyle);
   const region = useMapRegion();
   const country = useMapCountry();
-  const { available, noVegetation } = useOkort();
+  const { status, noVegetation } = useOkort();
   const nordic = region === "nordic";
+  const options = baseLayerOptions(region, country, status);
+  const hasOkort = options.some((o) => o.value === "okort");
+  // The row can go while hovered or focused (region change, sheet closed) with no
+  // mouseleave or blur: drop its requests when the row goes, not only on unmount.
+  useEffect(() => {
+    if (hasOkort) return () => releaseOkortOption("sidebar");
+  }, [hasOkort]);
 
   return (
     <div>
       <span id="sidebar-baseLayer-label" className="block text-sm font-medium mb-1">Basiskort</span>
       <div role="radiogroup" aria-labelledby="sidebar-baseLayer-label" className="space-y-2">
-        {baseLayerOptions(region, country, available).map((layer) => (
-          <div key={layer.value}>
-            <label className="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11">
+        {options.map((layer) => (
+          <div key={layer.value} {...(layer.value === "okort" ? okortOptionEvents("sidebar") : {})}>
+            <label className={`flex items-center gap-2 pointer-coarse:min-h-11 ${layer.disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
               <input
                 type="radio"
                 name="sidebar-baseLayer"
                 checked={isBaseLayerSelected(layer, baseLayer, region, country)}
-                onChange={() => setBaseLayer(layer.value)}
-                className="accent-primary pointer-coarse:h-5 pointer-coarse:w-5"
+                onChange={() => !layer.disabled && setBaseLayer(layer.value)}
+                aria-disabled={layer.disabled || undefined}
+                aria-describedby={layer.hint ? "sidebar-okort-hint" : undefined}
+                className={`accent-primary pointer-coarse:h-5 pointer-coarse:w-5 ${layer.disabled ? "opacity-50" : ""}`}
               />
-              <span className="text-sm">{layer.label}</span>
+              <span className={`text-sm ${layer.disabled ? "text-text-secondary" : ""}`}>{layer.label}</span>
             </label>
+            {layer.hint && (
+              <p id="sidebar-okort-hint" className="ml-6 text-xs text-text-secondary">{layer.hint}</p>
+            )}
             {layer.value === "okort" && baseLayer === "okort" && <OkortLegend noVegetation={noVegetation} />}
             {layer.hasStyles && baseLayer === layer.value && (
               <select
