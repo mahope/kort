@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { useMapStore } from "@/stores/mapStore";
 import { KDS_MAP_ATTRIBUTION, NORDIC_MAP_ATTRIBUTION } from "@/lib/map/sources";
 import { MapContainer } from "../MapContainer";
+import { requestOkortOutline } from "@/lib/hooks/useOkort";
 import { DENMARK_TILE_BOUNDS } from "@/lib/tiles/routeLayers";
 
 const flight = vi.hoisted(() => ({
@@ -155,7 +156,25 @@ it("recreates the attribution control when the map moves to another region", () 
   }
 });
 
-it("keeps a saved pilot selection until arrival and falls back on leaving coverage", async () => {
+it("draws the coverage outline only while asked for or while the orienteering map is chosen", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const line = () => container.querySelector('[data-layer="okort-coverage-line"]')?.getAttribute("data-visibility");
+  try {
+    await act(async () => root.render(<MapContainer />));
+    expect(line()).toBe("none");
+    act(() => requestOkortOutline("test", true));
+    expect(line()).toBe("visible");
+    act(() => requestOkortOutline("test", false));
+    expect(line()).toBe("none");
+    act(() => useMapStore.getState().setBaseLayer("okort"));
+    expect(line()).toBe("visible");
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("keeps the pilot chosen out of coverage, shows the topo map and the outline there, and the pilot again inside", async () => {
   const container = document.createElement("div");
   const root = createRoot(container);
   const { flyTo, setBaseLayer, setViewState, viewState } = useMapStore.getState();
@@ -181,7 +200,13 @@ it("keeps a saved pilot selection until arrival and falls back on leaving covera
     });
     expect(useMapStore.getState().baseLayer).toBe("okort");
     act(() => flight.end!(flight.flyTo.mock.lastCall![1]));
-    expect(useMapStore.getState().baseLayer).toBe("dtk25");
+    // Out of coverage: still chosen, the topo map shows, and the outline points the way back.
+    expect(useMapStore.getState().baseLayer).toBe("okort");
+    expect(container.querySelector('[data-source="okort"]')).toBeNull();
+    expect(container.querySelector('[data-layer="base-raster-layer"]')!.getAttribute("data-visibility")).toBe("visible");
+    expect(container.querySelector('[data-layer="okort-coverage-line"]')!.getAttribute("data-visibility")).toBe("visible");
+    act(() => setViewState({ ...viewState, longitude: 9.85, latitude: 56.8 }));
+    expect(container.querySelector('[data-source="okort"]')).not.toBeNull();
   } finally {
     act(() => root.unmount());
   }

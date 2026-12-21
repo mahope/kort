@@ -1,6 +1,7 @@
 "use client";
 
-import { useOkort } from "@/lib/hooks/useOkort";
+import { useOkort, useOkortOutlineRequested } from "@/lib/hooks/useOkort";
+import { coverageInView, coverageShape } from "@/lib/map/okortCoverage";
 import { OKORT_URL, OKORT_ATTRIBUTION, withoutVegetationIn } from "@/lib/map/okort";
 
 import { useCallback, useRef, useEffect, useMemo, useState } from "react";
@@ -60,6 +61,9 @@ configureMaplibreWorker();
 
 const RASTER_BASE_LAYERS = getRasterBaseLayers("screen");
 
+/** Course-print purple: stands out from the topo map's colours and from the print frame. */
+const OKORT_OUTLINE_COLOR = "#b4239f";
+
 /**
  * MapLibre opens the compact attribution on load; on phones the open text
  * runs under the zoom buttons. Start it folded (the (i) button opens it).
@@ -91,18 +95,29 @@ export function MapContainer() {
   const style = useMapStore((s) => s.style);
   const flyToTarget = useMapStore((s) => s.flyToTarget);
   const chosenBase = useMapStore((s) => s.baseLayer);
-  const { available, loaded, area: okortArea } = useOkort();
+  const { available, status: okortStatus, area: okortArea } = useOkort();
+  // Out of coverage the orienteering map stays chosen (and labelled in the pickers),
+  // but the topo map is shown until the centre is back inside the outline.
   const baseLayer = chosenBase === "okort" && !available ? "dtk25" : chosenBase;
   // Any sheet in view drawn from the terrain model alone: say so on the map itself, not only in the legend.
   const [dtmInView, setDtmInView] = useState(false);
+  const [okortInView, setOkortInView] = useState<ReturnType<typeof coverageInView>>("all");
   const updateDtmInView = useCallback(() => {
-    const b = baseLayer === "okort" ? mapRef.current?.getBounds?.() : undefined;
-    setDtmInView(!!b && withoutVegetationIn(okortArea, { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }));
-  }, [baseLayer, okortArea]);
+    const b = chosenBase === "okort" ? mapRef.current?.getBounds?.() : undefined;
+    const box = b && { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
+    setDtmInView(!!box && baseLayer === "okort" && withoutVegetationIn(okortArea, box));
+    setOkortInView(box && okortArea ? coverageInView(okortArea, box) : "all");
+  }, [chosenBase, baseLayer, okortArea]);
   useEffect(updateDtmInView, [updateDtmInView]);
-  useEffect(() => {
-    if (!flyToTarget && loaded && chosenBase === "okort" && !available) useMapStore.getState().setBaseLayer("dtk25");
-  }, [flyToTarget, chosenBase, loaded, available]);
+  const region = useMapRegion();
+  const outlineRequested = useOkortOutlineRequested();
+  const showOutline = region === "dk" && (outlineRequested || chosenBase === "okort");
+  const okortNotice = region !== "dk" || chosenBase !== "okort" ? null
+    : okortStatus === "failed" ? "O-løbskortet kunne ikke hentes. Prøv igen senere."
+    : okortStatus === "outside" && okortInView === "none" ? "O-løbskortet findes ikke her endnu. Zoom ud for at se dækningen."
+    : okortStatus === "outside" ? "O-løbskortet vises inden for den lilla kant. Flyt midten af kortet derind."
+    : okortStatus === "available" && okortInView === "some" ? "O-løbskortet dækker endnu ikke hele udsnittet"
+    : null;
   if (baseLayer === "okort") ensurePmtilesProtocol();
   const overlays = useMapStore((s) => s.overlays);
   const chart = overlays.some((o) => o.id === "soekort" && o.enabled);
@@ -114,7 +129,6 @@ export function MapContainer() {
   const padding = useMemo(() => ({ top: 0, left: 0, right: 0, bottom: sheetPx }), [sheetPx]);
   const needsDrawing = useDrawStore((s) => s.activeMode !== null || s.features.length > 0);
   // The chosen national map replaces the Danish base outside Denmark.
-  const region = useMapRegion();
   const nordic = usesNordicTopo(baseLayer, region);
 
   const lantmaterietEnabled = useMapStore((s) => s.lantmaterietEnabled);
@@ -339,10 +353,38 @@ export function MapContainer() {
       {needsDrawing && <DrawingTools />}
       <UtmGrid />
       <PrintFrame />
-      {dtmInView && (
-        <p role="status" className="pointer-events-none absolute left-3 top-[4.25rem] z-10 max-w-[11rem] rounded-md border border-amber-700/60 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 shadow-sm md:top-16 md:max-w-none md:whitespace-nowrap md:text-sm">
-          Uden vegetation i dele af kortet
-        </p>
+      {/* Coverage of the orienteering map: an outline on screen only; the PDF renderer builds its own map without it. */}
+      {okortArea && region === "dk" && (
+        <Source id="okort-coverage" type="geojson" data={coverageShape(okortArea)}>
+          <Layer
+            id="okort-coverage-fill"
+            type="fill"
+            filter={["==", ["get", "part"], "fill"]}
+            layout={{ visibility: showOutline ? "visible" : "none" }}
+            paint={{ "fill-color": OKORT_OUTLINE_COLOR, "fill-opacity": 0.08, "fill-antialias": false }}
+          />
+          <Layer
+            id="okort-coverage-line"
+            type="line"
+            filter={["==", ["get", "part"], "outline"]}
+            layout={{ visibility: showOutline ? "visible" : "none", "line-cap": "round", "line-join": "round" }}
+            paint={{ "line-color": OKORT_OUTLINE_COLOR, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.25, 14, 2.5], "line-opacity": 0.9 }}
+          />
+        </Source>
+      )}
+      {(dtmInView || okortNotice) && (
+        <div className="pointer-events-none absolute left-3 top-[4.25rem] z-10 flex max-w-[14rem] flex-col items-start gap-1 md:top-16 md:max-w-[calc(100%-1.5rem)]">
+          {okortNotice && (
+            <p role="status" className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground shadow-sm md:text-sm">
+              {okortNotice}
+            </p>
+          )}
+          {dtmInView && (
+            <p role="status" className="rounded-md border border-amber-700/60 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 shadow-sm md:whitespace-nowrap md:text-sm">
+              Uden vegetation i dele af kortet
+            </p>
+          )}
+        </div>
       )}
 
       <NavigationControl position="bottom-right" />

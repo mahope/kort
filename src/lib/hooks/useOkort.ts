@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { covers, pilotCoverage, withoutVegetation, type Coverage } from "@/lib/map/okort";
+import type { OkortStatus } from "@/constants/baseLayers";
 import { useMapStore } from "@/stores/mapStore";
 
 // A successful retry from either layer picker must also update the map.
@@ -22,5 +23,30 @@ export function useOkort(pickerOpen = true) {
   }, [pickerOpen]);
   const available = useMapStore((s) => covers(area ?? null, s.viewState.longitude, s.viewState.latitude));
   const noVegetation = useMapStore((s) => withoutVegetation(area ?? null, s.viewState.longitude, s.viewState.latitude));
-  return { available, loaded: area !== undefined, noVegetation, area: area ?? null };
+  const status: OkortStatus = area === undefined ? "loading" : area === null ? "failed" : available ? "available" : "outside";
+  return { available, loaded: area !== undefined, noVegetation, area: area ?? null, status };
+}
+
+/**
+ * Who currently wants the coverage outline on the map: an open layer picker,
+ * or the pointer or focus on the orienteering option. The map also shows it
+ * whenever the orienteering map is the chosen base map.
+ */
+const useOutline = create<{ reasons: readonly string[] }>(() => ({ reasons: [] }));
+
+export function requestOkortOutline(reason: string, on: boolean) {
+  useOutline.setState(({ reasons }) => {
+    const has = reasons.includes(reason);
+    if (has === on) return { reasons };
+    return { reasons: on ? [...reasons, reason] : reasons.filter((r) => r !== reason) };
+  });
+}
+
+export const useOkortOutlineRequested = () => useOutline((s) => s.reasons.length > 0);
+
+/** Show the outline while the pointer or keyboard focus is on the orienteering option. */
+export function okortOptionEvents(reason: string) {
+  const on = () => requestOkortOutline(reason, true);
+  const off = () => requestOkortOutline(reason, false);
+  return { onMouseEnter: on, onMouseLeave: off, onFocus: on, onBlur: off };
 }
