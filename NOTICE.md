@@ -37,6 +37,8 @@ The full, authoritative list with the exact credit text for each layer is
 | North Atlantic and Finnish place names | [GeoNames](https://download.geonames.org/export/dump/), filtered and indexed | CC BY 4.0 |
 | Sweden: Topografisk webbkarta Visning, cache | © Lantmäteriet | [Contract terms and fees](https://www.lantmateriet.se/sv/geodata/vara-produkter/Villkor-och-avgifter/), optional |
 | Sweden and Finland: OpenTopoMap | [OpenTopoMap](https://opentopomap.org/about), OSM contributors, SRTM and [Sonny](https://sonny.4lima.de/) | Map style CC-BY-SA, data ODbL |
+| Route catalogue, Denmark (`tiles.mahoje.dk/ruter`) | The registering municipality, the Danish Nature Agency or another body, via [GeoFA](https://www.geodanmark.dk/home/vejledninger/geofa/) (GeoDanmark's Geografiske Fagdata) | [CC BY 4.0](https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/); credit "@geodanmark" with a link to the terms, plus the registering body |
+| Route catalogue, outside Denmark (`tiles.mahoje.dk/ruter`) | © OpenStreetMap contributors (hiking route relations) via Geofabrik extracts | [ODbL](https://www.openstreetmap.org/copyright); the published route files are a Derivative Database under ODbL |
 | Magnetic declination (WMM2025) | NOAA/NCEI and British Geological Survey | Public domain (US government work) |
 | Country outlines for region detection | Natural Earth | Public domain |
 

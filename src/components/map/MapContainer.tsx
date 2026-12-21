@@ -44,6 +44,7 @@ import { SoekortLayers } from "./SoekortLayers";
 import { PrintFrame } from "./PrintFrame";
 import { GeolocationButton } from "./GeolocationButton";
 import { ImportedLayers } from "./ImportedLayers";
+import { RouteLayers } from "./RouteLayers";
 import { UtmGrid } from "./UtmGrid";
 import { configureMaplibreWorker } from "@/lib/map/workerUrl";
 import { dropTilesOutside, screenTileRetry } from "@/lib/map/tileRetry";
@@ -365,6 +366,7 @@ export function MapContainer() {
         );
       })}
 
+      <RouteLayers interactive={!needsDrawing} />
       <ImportedLayers />
       {overlays.some((o) => o.id === "indsoekort" && o.enabled) && !needsDrawing && <LakeChartPopup />}
       {needsDrawing && <DrawingTools />}

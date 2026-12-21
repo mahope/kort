@@ -17,13 +17,15 @@ const OPENTOPOMAP = "https://tile.opentopomap.org";
 const NORDIC = `${KARTVERKET_CACHE} ${KARTVERKET_WMS} ${OPENTOPOMAP} https://gis.lmi.is`;
 // Norwegian place-name search (src/lib/api/norwegianPlaces.ts).
 const KARTVERKET_API = "https://api.kartverket.no";
-// Our own PMTiles, read with range requests: the 5/10 m contours (src/lib/map/contours.ts)
-// and the søkort (src/lib/map/soekortStyle.ts). Hosts follow their NEXT_PUBLIC_ URLs; one entry when they match.
+// Our own PMTiles, read with range requests: the 5/10 m contours (src/lib/map/contours.ts),
+// the søkort (src/lib/map/soekortStyle.ts) and the route catalogue (src/lib/ruter). Hosts follow their NEXT_PUBLIC_ URLs; one entry when they match.
 const KORT_TILES = [
   ...new Set([
     new URL(process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles").origin,
     new URL(process.env.NEXT_PUBLIC_CONTOURS_URL || "https://tiles.mahoje.dk/kurver-5m.pmtiles").origin,
     new URL(process.env.NEXT_PUBLIC_SOEKORT_URL || "https://tiles.mahoje.dk/soekort-v2.pmtiles").origin,
+    // The route catalogue (src/lib/ruter): manifest, indexes, route files and ruter.pmtiles.
+    new URL(process.env.NEXT_PUBLIC_RUTER_URL || "https://tiles.mahoje.dk/ruter").origin,
   ]),
 ].join(" ");
 

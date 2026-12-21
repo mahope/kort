@@ -44,6 +44,8 @@ export interface ImportedLayer {
   geojson: GeoJSON.FeatureCollection;
   visible: boolean;
   style: LayerStyle;
+  /** Credit the PDF must show when the layer is printed (catalogue routes). */
+  credit?: string;
 }
 
 interface ImportStore {

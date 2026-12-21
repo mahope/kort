@@ -7,6 +7,7 @@ import { isGridSpacing, type GridSpacing, type GridLabelFormat, type UtmZoneMode
 import { mapRegionAt } from "@/lib/geo/regions";
 import { REPLACED_BY_SOEKORT } from "@/lib/map/sources";
 import { DEFAULT_SOEKORT_VARIANT, type SoekortVariant } from "@/lib/map/soekortStyle";
+import { parseRouteKey } from "@/lib/ruter/catalogue";
 
 interface UrlOverlay {
   id: OverlayId;
@@ -38,6 +39,8 @@ interface UrlState {
   gridRows?: number;
   /** Only serialized when not the default (lavvande). */
   soekortVariant?: SoekortVariant;
+  /** Chosen catalogue route, "<country>/<id>" (src/lib/ruter). */
+  route?: string;
 }
 
 const OVERLAY_CODES: Record<string, OverlayId> = {
@@ -147,6 +150,7 @@ export function serializeState(state: UrlState): string {
     if (state.gridCols) params.set("gc", String(state.gridCols));
     if (state.gridRows) params.set("gr", String(state.gridRows));
   }
+  if (state.route && parseRouteKey(state.route)) params.set("rute", state.route);
 
   return params.toString();
 }
@@ -289,6 +293,9 @@ export function deserializeState(search: string): UrlState {
     const gr = Number(params.get("gr"));
     if (gr >= 1 && gr <= 6) state.gridRows = gr;
   }
+
+  const route = params.get("rute");
+  if (route && parseRouteKey(route)) state.route = route;
 
   return state;
 }

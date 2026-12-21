@@ -5,6 +5,9 @@ import manifest from "@/app/manifest";
 import { getBrand } from "./brand";
 
 vi.mock("@/lib/fonts", () => ({ brygada: {}, schibsted: {} }));
+vi.mock("@/lib/ruter/server", () => ({
+  fetchManifest: async () => ({ v: 1, generated: "", countries: { dk: { name: "Danmark", count: 1, km: 1, bbox: [8, 54, 13, 58], index: "dk/index.json.gz", source: "GeoFA" } } }),
+}));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
@@ -21,7 +24,10 @@ it.each([
   expect(metadata.openGraph?.url).toBe(origin);
   expect(metadata.itunes).toBeUndefined();
   expect(manifest()).toMatchObject({ short_name: name, start_url: "/" });
-  expect(robots().sitemap).toBe(origin + "/sitemap.xml");
+  // Topokortet also lists the route sitemaps, one per country in the catalogue.
+  expect((await robots()).sitemap).toEqual(
+    brand === "mahoje" ? [origin + "/sitemap.xml", origin + "/ruter/sitemap/dk.xml"] : [origin + "/sitemap.xml"]
+  );
   expect(sitemap().every(({ url }) => new URL(url).origin === origin)).toBe(true);
 });
 
@@ -39,5 +45,5 @@ it("lists all map guides once and keeps the original Solaris sitemap", () => {
   vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
   expect(paths()).toEqual([...original, "/historiske-kort", "/soekort", "/ortofoto",
     "/skovkort", "/hoejdekurver", "/kort-til-print", "/4-cm-kort", "/orienteringskort",
-    "/vandrekort", "/offline-kort", "/kort-app"].sort());
+    "/vandrekort", "/offline-kort", "/kort-app", "/ruter"].sort());
 });

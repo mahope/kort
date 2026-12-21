@@ -288,7 +288,8 @@ export function buildIndex(country, routes, generated) {
 
 /** Properties of a route without its geometry (for route files and the manifest). */
 export function routeProperties(route) {
-  const { lines: _lines, ...props } = route;
+  const props = { ...route };
+  delete props.lines;
   return props;
 }
 

@@ -28,6 +28,7 @@ import { ShareButton } from "./ShareButton";
 import { UtmGridSettings } from "./UtmGridSettings";
 import { OfflinePanel } from "./OfflinePanel";
 import { AppStoreLink } from "@/components/ui/AppStoreLink";
+import { RuterPanel } from "@/components/ruter/RuterPanel";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { MahojeWordmark } from "@/components/ui/MahojeWordmark";
@@ -128,6 +129,21 @@ function ToolShortcuts() {
   );
 }
 
+/**
+ * "Ruter": the route catalogue. Its own section outside the advanced settings,
+ * closed at first so the print choices stay on top; the lines show on the map
+ * while it is open. A click on a route line or ?rute= opens it.
+ */
+function RuterSection() {
+  return (
+    <section aria-label="Ruter" className="rounded-lg border border-border px-3 py-2">
+      <CollapsibleSection id="ruter" title="Ruter: vandre-, cykel- og kanoruter" defaultOpen={false}>
+        <RuterPanel />
+      </CollapsibleSection>
+    </section>
+  );
+}
+
 function AdvancedToggleButton({ advanced, onToggle }: { advanced: boolean; onToggle: () => void }) {
   return (
     <button
@@ -214,6 +230,8 @@ function SidebarContent() {
       <PrintPreview />
 
       <ToolShortcuts />
+
+      <RuterSection />
 
       <AdvancedToggleButton
         advanced={advancedMode}

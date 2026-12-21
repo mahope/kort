@@ -70,7 +70,8 @@ export function crossBorderKeep(seen) {
 
 /** Content hash of a route (everything but updatedAt), for change detection. */
 export function routeHash(route) {
-  const { updatedAt: _u, ...rest } = route;
+  const rest = { ...route };
+  delete rest.updatedAt;
   return createHash("sha1").update(JSON.stringify(rest)).digest("hex").slice(0, 16);
 }
 
