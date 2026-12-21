@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { PMTiles, TileType, tileIdToZxy } from "pmtiles";
+import { PMTiles, TileType } from "pmtiles";
 import sharp from "sharp";
 
 const run = promisify(execFile);
@@ -35,7 +35,7 @@ async function pack(name, env = {}) {
   await mkdir(work + "/sheets/" + cell[1] + "_" + cell[0], { recursive: true });
   await writeFile(work + "/sheets/" + cell[1] + "_" + cell[0] + "/map.png", png);
   await writeFile(work + "/grid.json", JSON.stringify([cell]));
-  const options = { env: { ...process.env, WORK: work, GRID: work + "/grid.json", JOBS: "2", TILE_FORMAT: "", ...env } };
+  const options = { env: { ...process.env, WORK: work, GRID: work + "/grid.json", JOBS: "4", TILE_FORMAT: "", ...env } };
   await run(process.execPath, [import.meta.dirname + "/pack.mjs", "--crs", "EPSG:25832"], options);
   const { stdout } = await run(process.execPath, [import.meta.dirname + "/verify.mjs"], options);
   return { work, path: work + "/okort-pilot.pmtiles", verified: stdout };
@@ -75,8 +75,64 @@ afterAll(async () => {
   if (base) await rm(base, { recursive: true });
 });
 
+const sha = async path => createHash("sha256").update(await readFile(path)).digest("hex");
+let reference;
+
 test("TILE_FORMAT=png packs byte-identically to the PNG-only packer", async () => {
   const { path, verified } = await pack("png");
-  expect(createHash("sha256").update(await readFile(path)).digest("hex")).toBe(PNG_ARCHIVE);
+  expect(await sha(path)).toBe(PNG_ARCHIVE);
   expect(verified).toMatch(/Verified \d+ tiles against staging/);
+  reference = await tiles(path);
+  expect(reference.header.tileType).toBe(TileType.Png);
+  expect(reference.metadata.format).toBeUndefined();
 }, 120_000);
+
+test("TILE_FORMAT=webp packs every PNG tile near-losslessly and keeps transparency", async () => {
+  const { work, path, verified } = await pack("webp", { TILE_FORMAT: "webp" });
+  expect(verified).toMatch(/Verified \d+ tiles against staging/);
+  const packed = await tiles(path);
+  expect(packed.header.tileType).toBe(TileType.Webp);
+  expect(packed.header).toMatchObject({ minZoom: 8, maxZoom: 17, numAddressedTiles: reference.header.numAddressedTiles });
+  expect(packed.metadata).toMatchObject({ format: "webp", cellRuns: reference.metadata.cellRuns });
+  expect([...packed.tiles.keys()]).toEqual([...reference.tiles.keys()]);
+  expect(packed.tiles.size).toBe(reference.header.numAddressedTiles);
+  // The staging holds only encoded tiles once pack is done.
+  for (const folder of await readdir(work + "/xyz"))
+    if (folder !== "sources") expect((await readdir(work + "/xyz/" + folder)).every(name => name.endsWith(".webp"))).toBe(true);
+
+  let worst = 0, transparent = 0, partial = 0, changed = 0;
+  for (const [key, bytes] of packed.tiles) {
+    expect(bytes.toString("latin1", 8, 12)).toBe("WEBP");
+    const a = await sharp(reference.tiles.get(key)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const b = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect([b.info.width, b.info.height, b.info.channels]).toEqual([256, 256, 4]);
+    for (let p = 0; p < a.data.length; p += 4) {
+      const alpha = a.data[p + 3];
+      // Outside the sheet the tile stays fully transparent, inside fully opaque.
+      if (alpha === 0) transparent++;
+      else if (alpha !== 255) partial++;
+      if ((alpha === 0 || alpha === 255) && b.data[p + 3] !== alpha) changed++;
+      // Colours compared premultiplied, as they are drawn.
+      for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(a.data[p + c] * alpha - b.data[p + c] * b.data[p + 3]) / 255);
+      worst = Math.max(worst, Math.abs(alpha - b.data[p + 3]));
+    }
+  }
+  expect(transparent).toBeGreaterThan(0);
+  expect(partial).toBeGreaterThan(0);
+  expect(changed).toBe(0);
+  expect(worst).toBeLessThanOrEqual(4);
+}, 120_000);
+
+test("a resumed or incremental WebP pack writes the same archive, and verify insists on the format", async () => {
+  const staged = await sha(base + "/webp/okort-pilot.pmtiles");
+  // Resume on the finished staging: nothing is rendered or encoded again.
+  await pack("webp", { TILE_FORMAT: "webp" });
+  expect(await sha(base + "/webp/okort-pilot.pmtiles")).toBe(staged);
+  // Incremental mode: verify falls back to the digest file.
+  const incremental = await pack("webp-incremental", { TILE_FORMAT: "webp", DELETE_SHEETS: "1", DELETE_STAGING: "1" });
+  expect(incremental.verified).toMatch(/against .*\.tiles\.json/);
+  expect(await sha(incremental.path)).toBe(staged);
+  const options = { env: { ...process.env, WORK: base + "/webp", GRID: base + "/webp/grid.json", TILE_FORMAT: "png" } };
+  await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], options)).rejects.toThrow();
+  await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], { env: { ...options.env, WORK: base + "/png", GRID: base + "/png/grid.json", TILE_FORMAT: "webp" } })).rejects.toThrow();
+}, 180_000);

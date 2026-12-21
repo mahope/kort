@@ -87,7 +87,8 @@ if (parentPort && workerData?.okortZ17) {
   parentPort.on("message", async ({ chunk, ids }) => {
     try {
       for (const id of ids) {
-        if (existsSync(file(id))) continue;
+        // A resumed TILE_FORMAT=webp run may already have replaced the PNG by its encoded tile.
+        if (existsSync(file(id)) || existsSync(file(id).slice(0, -4) + ".webp")) continue;
         const [, x, y] = tileIdToZxy(id);
         await (await raster(x, y)).png().toFile(file(id) + ".part");
         await rename(file(id) + ".part", file(id));
