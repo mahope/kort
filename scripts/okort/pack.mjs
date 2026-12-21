@@ -1,3 +1,4 @@
+import "./threads.mjs";
 import sharp from "sharp";
 import { zxyToTileId, tileIdToZxy, TileType } from "pmtiles";
 import { mkdir, readFile, rename, open, stat, writeFile, readdir, rm, rmdir, statfs, unlink } from "node:fs/promises";
