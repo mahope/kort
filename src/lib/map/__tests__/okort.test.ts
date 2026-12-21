@@ -161,10 +161,9 @@ describe("okortScreenLayers", () => {
     expect(coarse.maxzoom!).toBeGreaterThan(sharp.minzoom!);
   });
 
-  it("shows only the sharp layer where the search lands (zoom 14)", () => {
-    const [coarse, sharp] = okortScreenLayers(2);
-    expect(coarse.maxzoom!).toBeLessThanOrEqual(14);
-    expect(sharp.minzoom!).toBeLessThanOrEqual(14);
+  it("keeps the overview and the search's landing zoom (14) on the cheap layer alone", () => {
+    const [, sharp] = okortScreenLayers(2);
+    expect(sharp.minzoom!).toBeGreaterThan(14);
   });
 
   it("keeps the cheap layer when the browser asks to save data", () => {
