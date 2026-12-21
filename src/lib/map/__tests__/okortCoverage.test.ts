@@ -125,4 +125,21 @@ describe("coverage in view", () => {
     outside.delete("489,6205");
     expect(coverageInView({ ...area, cells: outside }, view)).toBe("all");
   });
+
+  // A thin strip that crosses a cell from side to side: no corner of the cell is
+  // in the view and no corner of the view is in the cell.
+  const s = utmToLatlng(532_800, 6_220_200, 32), n = utmToLatlng(536_200, 6_220_800, 32);
+  const strip = { west: s.lng, south: s.lat, east: n.lng, north: n.lat };
+
+  it("finds a missing cell that the view only crosses from side to side", () => {
+    const cells = new Set(["532,6220", "534,6220", "535,6220", "536,6220"]);
+    expect(coverageInView({ ...area, cells }, strip)).toBe("some");
+    cells.add("533,6220");
+    expect(coverageInView({ ...area, cells }, strip)).toBe("all");
+  });
+
+  it("finds a covered cell that the view only crosses from side to side", () => {
+    expect(coverageInView({ ...area, cells: new Set(["533,6220"]) }, strip)).toBe("some");
+    expect(coverageInView({ ...area, cells: new Set(["533,6222"]) }, strip)).toBe("none");
+  });
 });

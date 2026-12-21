@@ -146,18 +146,24 @@ export function coverageInView(
     const { easting, northing } = latlngToUtm(lat, lng, 32);
     return [easting / 1000, northing / 1000];
   });
-  const inQuad = (x: number, y: number) =>
-    quad.every(([x0, y0], i) => {
-      const [x1, y1] = quad[(i + 1) % 4];
-      return (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0) > 0;
-    });
-  // A cell touches the view when one of its corners lies in the view or a view
-  // corner lies in the cell (a straight side cannot cross a square otherwise).
+  const xs = quad.map((c) => c[0]), ys = quad.map((c) => c[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  // Both shapes are convex, so they overlap unless an axis separates them
+  // (separating axis theorem): the cell's own axes, or the normal of a view side
+  // with all four cell corners on its outer side. Touching edges do not count.
+  const outside = (x0: number, y0: number, x1: number, y1: number, x: number, y: number) =>
+    (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0) <= 0;
   const touches = (e: number, n: number) =>
-    inQuad(e, n) || inQuad(e + 1, n) || inQuad(e, n + 1) || inQuad(e + 1, n + 1) ||
-    quad.some(([x, y]) => x > e && x < e + 1 && y > n && y < n + 1);
-  const e0 = Math.floor(Math.min(...quad.map((c) => c[0]))), e1 = Math.floor(Math.max(...quad.map((c) => c[0])));
-  const n0 = Math.floor(Math.min(...quad.map((c) => c[1]))), n1 = Math.floor(Math.max(...quad.map((c) => c[1])));
+    maxX > e && minX < e + 1 && maxY > n && minY < n + 1 &&
+    !quad.some(([x0, y0], i) => {
+      const [x1, y1] = quad[(i + 1) % 4];
+      return (
+        outside(x0, y0, x1, y1, e, n) && outside(x0, y0, x1, y1, e + 1, n) &&
+        outside(x0, y0, x1, y1, e, n + 1) && outside(x0, y0, x1, y1, e + 1, n + 1)
+      );
+    });
+  const e0 = Math.floor(minX), e1 = Math.floor(maxX);
+  const n0 = Math.floor(minY), n1 = Math.floor(maxY);
   // Look for a gap first. A view fully covered has at most as many cells as the
   // archive, and a gap usually turns up at once, so this stays cheap at any zoom.
   let gap = false;
