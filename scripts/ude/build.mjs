@@ -146,6 +146,8 @@ async function main() {
     osmDate = existsSync(join(osmDir, "osm-date.txt")) ? (await readFile(join(osmDir, "osm-date.txt"), "utf8")).trim() : today;
     osm = await readOsm(osmDir, osmDate);
   } else {
+    // The daily run reuses the OSM part of the last full build; without one, Forsvaret's areas would go out empty.
+    if (!previousManifest) throw new Error(`No previous build in ${outDir}: run with --osm first (refresh.sh weekly)`);
     osm = await previousOsm(outDir);
     osmDate = previousManifest?.sources?.osm?.retrieved;
   }

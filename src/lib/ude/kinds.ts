@@ -96,7 +96,7 @@ export const UDE_RETRIEVED = "2026-12-21";
  * copy that scripts/ude/refresh.sh keeps fresh (NEXT_PUBLIC_UDE_URL, e.g.
  * https://tiles.mahoje.dk/ude) once that is set up.
  */
-export const UDE_DATA_URL = (process.env.NEXT_PUBLIC_UDE_URL || "/data/ude").replace(/\/$/, "");
+const UDE_DATA_URL = (process.env.NEXT_PUBLIC_UDE_URL || "/data/ude").replace(/\/$/, "");
 
 export function udeDataUrl(kind: UdeKindId): string {
   return `${UDE_DATA_URL}/${kind}.geojson`;

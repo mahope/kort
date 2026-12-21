@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- *Friluftsliv* layers for Denmark in a collapsed group: shelters, fire places,
+  tent sites, free tenting, drinking water, toilets, car parks, dog forests,
+  state land (walk anywhere) and Forsvaret's training and firing areas, with
+  our own icons, a "closed today" mark for seasonal facilities, popups with
+  the access rule and source, and credit on the map, in the PDF and on /kilder.
+  Data from GeoFA and OpenStreetMap, built by `scripts/ude` (files and schema in
+  `docs/friluftsliv.md`, so the phone app can use the same files).
 - Topokortet on two origins, a dismissible migration notice and eleven Danish map guides.
 - Optional App Store and Google Play badges. Store promotion is disabled by default.
 

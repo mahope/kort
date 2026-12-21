@@ -11,7 +11,7 @@ import type { UdeKindId } from "@/lib/ude/kinds";
 export const UDE_ICON_PREFIX = "ude-";
 export const UDE_ICON_RATIO = 4;
 /** CSS pixels at icon-size 1. */
-export const UDE_ICON_SIZE = 20;
+const UDE_ICON_SIZE = 20;
 
 type Glyph = "leanto" | "flame" | "tent" | "drop" | "wc" | "p" | "paw";
 
