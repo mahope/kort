@@ -39,10 +39,13 @@ const bounds = [180, 90, -180, -90];
 const shard = id => dir + "/" + Math.floor(id / 4096);
 const file = id => shard(id) + "/" + id + ".png";
 
-async function guard() {
+// Worst-case bytes one 256-tile portion writes (z17 tiles stay well under 200 KB each).
+const portion = 64e6;
+// `pending` portions may still be written after the check, so they must fit above the floor too.
+async function guard(pending = 0) {
   if (!minFree) return;
   const s = await statfs(root);
-  if (s.bavail * s.bsize < minFree) throw Error("Less than MIN_FREE_GB free under " + root);
+  if (s.bavail * s.bsize - pending * portion < minFree) throw Error("Less than MIN_FREE_GB free under " + root);
 }
 
 // A resumed pyramid must have exactly the same sources, including along joins.
@@ -103,6 +106,8 @@ async function renderMax(level) {
   for (const [key, c] of last) byChunk.set(c, (byChunk.get(c) ?? []).concat(key));
   const done = new Array(chunks.length).fill(false);
   let next = 0, frontier = 0, failure;
+  // Before the first dispatch: every worker starts a portion at once.
+  await guard(Math.min(jobs, chunks.length));
   const workers = Array.from({ length: Math.min(jobs, chunks.length) }, () =>
     new Worker(new URL("./z17.mjs", import.meta.url), { workerData: { okortZ17: true, root, dir, cells } }));
   try {
@@ -125,7 +130,8 @@ async function renderMax(level) {
             await rm(root + "/sheets/" + h + "_" + e, { recursive: true });
           }
           if (chunk % 64 === 0) console.log("z", max, "chunk", chunk, "/", chunks.length);
-          await guard();
+          // The other workers' portions are still being written, plus the one about to start.
+          await guard(workers.length);
           feed();
         } catch (e) {
           failure ??= e;
@@ -160,7 +166,8 @@ for (let z = max; z >= min; z--) {
     await Promise.all(Array.from({ length: jobs }, async () => {
       for (const id of queue) {
         if (existsSync(file(id))) continue;
-        if (++written % 256 === 0) await guard();
+        // The first tile checks too, reserving one portion per concurrent writer.
+        if (written++ % 256 === 0) await guard(jobs);
         const [, x, y] = tileIdToZxy(id);
         const parts = [];
         for (let i = 0; i < 4; i++) {

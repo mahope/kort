@@ -265,8 +265,10 @@ three times the sheets. Incremental mode needs a little more than one:
   bytes in ID order). verify then walks the directories itself, reads every tile
   through the PMTiles reader and compares count and digest.
 - `MIN_FREE_GB=n` aborts as soon as the volume has less than n GB free. It is
-  checked every 256 tiles at every zoom and every 4,096 tiles while writing the
-  archive, so other jobs filling the volume mid-level are caught too.
+  checked before the first tile, every 256 tiles at every zoom and every 4,096
+  tiles while writing the archive, so other jobs filling the volume mid-level are
+  caught too. Each check also reserves 64 MB per 256-tile portion still in
+  flight (one per worker), so the writes after a check stay above the floor.
 
 Both delete modes need an empty xyz directory: a crashed run starts again from
 the block tars. The output is byte-identical to a one-shot run.
