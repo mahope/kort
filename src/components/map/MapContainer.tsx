@@ -2,7 +2,7 @@
 
 import { useOkort, useOkortOutlineRequested } from "@/lib/hooks/useOkort";
 import { coverageInView, coverageShape } from "@/lib/map/okortCoverage";
-import { OKORT_URL, OKORT_ATTRIBUTION, withoutVegetationIn } from "@/lib/map/okort";
+import { OKORT_URL, OKORT_ATTRIBUTION, okortTileSize, withoutVegetationIn } from "@/lib/map/okort";
 
 import { useCallback, useRef, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -136,6 +136,9 @@ export function MapContainer() {
     : okortStatus === "available" && okortInView === "some" ? "O-løbskortet dækker endnu ikke hele udsnittet"
     : null;
   if (baseLayer === "okort") ensurePmtilesProtocol();
+  // Sharper o-map on high-DPI screens. Read once (the component only renders in the browser):
+  // react-map-gl cannot change a live source's tile size, so a window moved to another screen keeps it.
+  const [okortTiles] = useState(() => okortTileSize(window.devicePixelRatio));
   const overlays = useMapStore((s) => s.overlays);
   const chart = overlays.some((o) => o.id === "soekort" && o.enabled);
   const soekortVariant = useMapStore((s) => s.soekortVariant);
@@ -295,7 +298,7 @@ export function MapContainer() {
       </Source>
 
       {baseLayer === "okort" && !nordic && (
-        <Source id="okort" type="raster" url={OKORT_URL} tileSize={256} attribution={OKORT_ATTRIBUTION}>
+        <Source id="okort" type="raster" url={OKORT_URL} tileSize={okortTiles} attribution={OKORT_ATTRIBUTION}>
           <Layer id="okort-layer" type="raster" beforeId="base-raster-layer" />
         </Source>
       )}

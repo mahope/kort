@@ -1,6 +1,6 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PMTiles, TileType, type Header } from "pmtiles";
-import { cellKeys, covers, pilotCoverage, shownBaseLayer, withoutVegetation, withoutVegetationIn } from "../okort";
+import { cellKeys, covers, okortTileSize, pilotCoverage, shownBaseLayer, withoutVegetation, withoutVegetationIn } from "../okort";
 import { areaTilePlan, offlineLayerIds, okortOffline } from "@/lib/offline/tiles";
 import { utmToLatlng } from "@/lib/geo/utm";
 
@@ -140,4 +140,14 @@ it("reads cellRuns and dtmCellRuns from a national WebP archive and refuses vect
     header.mockRestore();
     metadata.mockRestore();
   }
+});
+
+describe("okortTileSize", () => {
+  it("keeps 256 px tiles on ordinary screens", () => {
+    for (const dpr of [0.75, 1, 1.25, 1.49]) expect(okortTileSize(dpr)).toBe(256);
+  });
+
+  it("asks for one zoom level deeper (128 px tiles) from 1.5× and up", () => {
+    for (const dpr of [1.5, 2, 2.625, 3]) expect(okortTileSize(dpr)).toBe(128);
+  });
 });

@@ -20,6 +20,16 @@ export const OKORT_DTM_NOTE =
 /** The bold line in the PDF margin when the print touches such a sheet. */
 export const OKORT_DTM_WARNING = "Uden vegetation: hvidt betyder ikke skov.";
 
+/**
+ * The o-map's raster tile size on screen. MapLibre picks the tile zoom from CSS pixels, so on a
+ * 2× screen each 256 px tile pixel fills 2×2 device pixels and the map looks soft. Declaring the
+ * tiles 128 px makes MapLibre fetch one zoom level deeper on high-DPI screens; above the archive's
+ * maxzoom (17) it overzooms as before. The PDF renders at pixelRatio 1 and keeps 256.
+ */
+export function okortTileSize(devicePixelRatio: number): 128 | 256 {
+  return devicePixelRatio >= 1.5 ? 128 : 256;
+}
+
 /** `dtm`: sheets rendered from the terrain model alone ("uden vegetation"), from the archive's dtmCells. */
 export type Coverage = Pick<Header, "minLon" | "maxLon" | "minLat" | "maxLat"> & { cells: Set<string>; dtm?: Set<string> };
 
