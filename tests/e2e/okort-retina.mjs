@@ -7,7 +7,8 @@
 //   PLAYWRIGHT_DIR=/path/to/node_modules node tests/e2e/okort-retina.mjs <out-dir> [label]
 //
 // PLAYWRIGHT_DIR must contain `playwright` or `playwright-core` (not a repo dependency);
-// CHROME_PATH points at a browser when Playwright has none of its own. Writes
+// CHROME_PATH points at a browser when Playwright has none of its own; ZOOMS, DPRS and
+// RUNS override the defaults (13,15,16.5 / 2 / 2). Writes
 // <out-dir>/<label>-<viewport>-z<zoom>.png and <out-dir>/<label>.json.
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -31,7 +32,7 @@ mkdirSync(out, { recursive: true });
 
 // Silkeborg Vesterskov, inside the o-map coverage.
 const SPOT = [56.135, 9.53];
-const ZOOMS = [13, 15, 16.5];
+const ZOOMS = (process.env.ZOOMS || "13,15,16.5").split(",").map(Number);
 const VIEWPORTS = { phone: { width: 390, height: 844 }, desktop: { width: 1366, height: 900 } };
 // Crop centre in CSS px; the crosshair sits at about (195, 252) on the phone and (843, 449) on the desktop.
 const CROP_CENTRE = { phone: [95, 160], desktop: [700, 320] };

@@ -20,14 +20,27 @@ export const OKORT_DTM_NOTE =
 /** The bold line in the PDF margin when the print touches such a sheet. */
 export const OKORT_DTM_WARNING = "Uden vegetation: hvidt betyder ikke skov.";
 
+/** View zoom from which high-DPI screens get the deeper o-map tiles (about 1:35,000 on screen). */
+export const OKORT_SHARP_FROM_ZOOM = 14;
+
+export type OkortScreenLayer = { tileSize: 128 | 256; minzoom?: number; maxzoom?: number };
+
 /**
- * The o-map's raster tile size on screen. MapLibre picks the tile zoom from CSS pixels, so on a
- * 2× screen each 256 px tile pixel fills 2×2 device pixels and the map looks soft. Declaring the
- * tiles 128 px makes MapLibre fetch one zoom level deeper on high-DPI screens; above the archive's
- * maxzoom (17) it overzooms as before. The PDF renders at pixelRatio 1 and keeps 256.
+ * The o-map's raster layers on screen. MapLibre picks the tile zoom from CSS pixels, so on a 2×
+ * screen each 256 px tile pixel fills 2×2 device pixels and the map looks soft. A source declared
+ * with 128 px tiles makes MapLibre fetch one zoom level deeper; above the archive's maxzoom (17)
+ * it overzooms as before. That costs about 4× the tiles per view, so it is only used from
+ * OKORT_SHARP_FROM_ZOOM (zoomed out, it made a desktop overview 2.5× slower to load for little
+ * gain) and not when the browser asks to save data. The 256 px layer stays on half a zoom level
+ * into the sharp one, so zooming across the threshold never shows an empty map while tiles load.
+ * The PDF renders at pixelRatio 1 and keeps 256 px tiles.
  */
-export function okortTileSize(devicePixelRatio: number): 128 | 256 {
-  return devicePixelRatio >= 1.5 ? 128 : 256;
+export function okortScreenLayers(devicePixelRatio: number, saveData = false): OkortScreenLayer[] {
+  if (devicePixelRatio < 1.5 || saveData) return [{ tileSize: 256 }];
+  return [
+    { tileSize: 256, maxzoom: OKORT_SHARP_FROM_ZOOM + 0.5 },
+    { tileSize: 128, minzoom: OKORT_SHARP_FROM_ZOOM },
+  ];
 }
 
 /** `dtm`: sheets rendered from the terrain model alone ("uden vegetation"), from the archive's dtmCells. */

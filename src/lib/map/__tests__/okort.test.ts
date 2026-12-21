@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PMTiles, TileType, type Header } from "pmtiles";
-import { cellKeys, covers, okortTileSize, pilotCoverage, shownBaseLayer, withoutVegetation, withoutVegetationIn } from "../okort";
+import { cellKeys, covers, OKORT_SHARP_FROM_ZOOM, okortScreenLayers, pilotCoverage, shownBaseLayer, withoutVegetation, withoutVegetationIn } from "../okort";
 import { areaTilePlan, offlineLayerIds, okortOffline } from "@/lib/offline/tiles";
 import { utmToLatlng } from "@/lib/geo/utm";
 
@@ -142,12 +142,26 @@ it("reads cellRuns and dtmCellRuns from a national WebP archive and refuses vect
   }
 });
 
-describe("okortTileSize", () => {
-  it("keeps 256 px tiles on ordinary screens", () => {
-    for (const dpr of [0.75, 1, 1.25, 1.49]) expect(okortTileSize(dpr)).toBe(256);
+describe("okortScreenLayers", () => {
+  it("keeps one 256 px layer on ordinary screens", () => {
+    for (const dpr of [0.75, 1, 1.25, 1.49]) expect(okortScreenLayers(dpr)).toEqual([{ tileSize: 256 }]);
   });
 
-  it("asks for one zoom level deeper (128 px tiles) from 1.5× and up", () => {
-    for (const dpr of [1.5, 2, 2.625, 3]) expect(okortTileSize(dpr)).toBe(128);
+  it("adds 128 px tiles (one zoom level deeper) from 1.5× and up, when zoomed in", () => {
+    for (const dpr of [1.5, 2, 2.625, 3]) {
+      expect(okortScreenLayers(dpr)).toEqual([
+        { tileSize: 256, maxzoom: OKORT_SHARP_FROM_ZOOM + 0.5 },
+        { tileSize: 128, minzoom: OKORT_SHARP_FROM_ZOOM },
+      ]);
+    }
+  });
+
+  it("overlaps the two layers, so every zoom shows at least one", () => {
+    const [coarse, sharp] = okortScreenLayers(2);
+    expect(coarse.maxzoom!).toBeGreaterThan(sharp.minzoom!);
+  });
+
+  it("keeps the cheap layer when the browser asks to save data", () => {
+    expect(okortScreenLayers(3, true)).toEqual([{ tileSize: 256 }]);
   });
 });
