@@ -6,6 +6,7 @@ import { OVERLAY_LABELS, overlayInMenu } from "@/lib/map/sources";
 import { SOEKORT_CLIPPED, SOEKORT_VARIANT_LABELS, type SoekortVariant } from "@/lib/map/soekortStyle";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { SeaNotice } from "@/components/map/SeaNotice";
+import { FriluftslivGroup } from "@/components/sidebar/FriluftslivGroup";
 
 const VARIANT_HINTS: Record<SoekortVariant, string> = {
   klassisk: "Fem blå toner, lavt vand mørkest.",
@@ -92,6 +93,7 @@ export function OverlaySelector() {
           </div>
         ))}
       </div>
+      <FriluftslivGroup />
       <SeaNotice />
     </div>
   );

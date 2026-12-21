@@ -59,6 +59,17 @@ const OVERLAY_CODES: Record<string, OverlayId> = {
   sk: "soekort",
   // EMODnet chosen on its own since soekort came; written instead of `hd`, so the link does not turn soekort on.
   he: "havdybder",
+  // Friluftsliv
+  fn: "statsnatur",
+  fm: "militaer",
+  ft: "friteltning",
+  fh: "hundeskov",
+  fp: "parkering",
+  fw: "toilet",
+  fv: "drikkevand",
+  fl: "lejrplads",
+  fb: "baalplads",
+  fs: "shelter",
 };
 
 /** Variant codes (`sv=`); the default, lavvande, is left out of links. */

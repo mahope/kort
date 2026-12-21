@@ -13,6 +13,7 @@ import type { MapStyle } from "@/types/map";
 import { OVERLAY_LABELS, overlayInMenu } from "@/lib/map/sources";
 import { SoekortVariantChoice } from "@/components/sidebar/OverlaySelector";
 import { SeaNotice } from "./SeaNotice";
+import { FriluftslivGroup } from "@/components/sidebar/FriluftslivGroup";
 import "./maplibre-touch.css";
 
 const STYLE_KEYS = Object.keys(MAP_STYLES) as MapStyle[];
@@ -149,6 +150,7 @@ export function MapControls() {
                 </div>
               ))}
             </div>
+            <FriluftslivGroup />
             <SeaNotice />
           </div>
         </div>
