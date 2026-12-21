@@ -39,6 +39,7 @@ import { timed } from "./timing";
 import { retryTiles, type FailedTile, type TileEvent } from "@/lib/map/tileRetry";
 
 import { covers, pilotCoverage, OKORT_URL } from "@/lib/map/okort";
+import { baseOpacity } from "@/lib/map/photoUnderlay";
 
 const PRINT_RASTER_BASE_LAYERS = getRasterBaseLayers("print");
 
@@ -140,6 +141,8 @@ interface RenderOptions {
   nlsEnabled?: boolean;
   lantmaterietEnabled?: boolean;
   soekortVariant?: SoekortVariant;
+  /** Orthophoto under the base map, drawn at this opacity (0-1); see lib/map/photoUnderlay.ts. */
+  photoUnderlay?: number | null;
   /** Called with the `src` values (ddm, emodnet, novana) the søkort tiles of this print hold, for the credits. */
   onSoekortSources?: (sources: Set<string>, screenZoom: number) => void;
 }
@@ -161,6 +164,7 @@ export async function renderMapToImage({
   region,
   country, nlsEnabled, lantmaterietEnabled,
   soekortVariant = DEFAULT_SOEKORT_VARIANT,
+  photoUnderlay = null,
   onSoekortSources,
 }: RenderOptions): Promise<Uint8Array> {
   if (isOffline()) throw new Error(OFFLINE_MESSAGE);
@@ -280,13 +284,22 @@ export async function renderMapToImage({
         map.addSource(id, rasterSourceSpec(cfg));
         map.addLayer({ id: `${id}-layer`, type: "raster", source: id });
       }
-    } else if (baseLayer === "okort") {
-      ensurePmtilesProtocol();
-      map.addSource("base-okort", { type: "raster", url: OKORT_URL, tileSize: 256 });
-      map.addLayer({ id: "base-okort-layer", type: "raster", source: "base-okort" });
-    } else if (rasterSource) {
-      map.addSource(`base-${baseLayer}`, rasterSourceSpec(rasterSource));
-      map.addLayer({ id: `base-${baseLayer}-layer`, type: "raster", source: `base-${baseLayer}` });
+    } else {
+      // As on screen: the orthophoto under a semi-transparent base map.
+      const opacity = baseOpacity(photoUnderlay, baseLayer, region ?? mapRegionForBounds(bounds));
+      if (opacity < 1) {
+        map.addSource("photo-underlay", rasterSourceSpec(PRINT_RASTER_BASE_LAYERS.ortofoto));
+        map.addLayer({ id: "photo-underlay-layer", type: "raster", source: "photo-underlay" });
+      }
+      const paint = { "raster-opacity": opacity };
+      if (baseLayer === "okort") {
+        ensurePmtilesProtocol();
+        map.addSource("base-okort", { type: "raster", url: OKORT_URL, tileSize: 256 });
+        map.addLayer({ id: "base-okort-layer", type: "raster", source: "base-okort", paint });
+      } else if (rasterSource) {
+        map.addSource(`base-${baseLayer}`, rasterSourceSpec(rasterSource));
+        map.addLayer({ id: `base-${baseLayer}-layer`, type: "raster", source: `base-${baseLayer}`, paint });
+      }
     }
 
     // Add active overlays

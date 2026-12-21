@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { okortOptionEvents, releaseOkortOption, useOkort } from "@/lib/hooks/useOkort";
 import { OkortLegend } from "@/components/map/OkortLegend";
+import { BaseMapExtras } from "./BaseMapExtras";
+import { SwipeControls } from "./SwipeControls";
 
 import { useMapStore } from "@/stores/mapStore";
 import { MAP_STYLES } from "@/lib/map/styles";
@@ -68,6 +70,8 @@ export function LayerSelector() {
           </div>
         ))}
       </div>
+      <BaseMapExtras region={region} okortAvailable={status === "available"} />
+      <SwipeControls region={region} country={country} okort={status} />
       {nordic && (
         <p className="mt-2 text-xs text-text-secondary" role="note">
           Det topografiske kort følger landet i midten af kortet. De danske kortlag vises kun i Danmark.

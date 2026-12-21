@@ -26,6 +26,7 @@ const ctl = {
   sourcePolls: 0,
   styleLayers: [] as { id: string; type: string }[], // the base style's layers (getStyle)
   added: [] as [string, string | undefined][], // addLayer(id, beforeId)
+  paints: {} as Record<string, unknown>, // addLayer's paint by layer id
   // Søkort features the style draws: [part of the layer id, `src`]; only layers that were added are queried.
   depthDrawn: [] as [string, string][],
 };
@@ -91,7 +92,7 @@ class FakeMap {
     addSource(id, spec);
     if (id === ctl.failSource) this.emit("error", { sourceId: id, error: new Error("header") });
   }
-  addLayer(layer: { id: string }, beforeId?: string) { ctl.added.push([layer.id, beforeId]); }
+  addLayer(layer: { id: string; paint?: unknown }, beforeId?: string) { ctl.added.push([layer.id, beforeId]); ctl.paints[layer.id] = layer.paint; }
   getStyle() { return { layers: ctl.styleLayers }; }
   queryRenderedFeatures({ layers }: { layers: string[] }) {
     const added = layers.filter((id) => ctl.added.some(([lid]) => lid === id));
@@ -152,7 +153,7 @@ async function run(opts = base) {
 beforeEach(() => {
   vi.useFakeTimers();
   addSource.mockClear();
-  Object.assign(ctl, { failSource: "", canvasW: 100, canvasH: 100, failOnLoad: [], failOnReload: [], errorsWithoutTile: [], reloads: 0, removed: [], updates: 0, notNeeded: [], noUpdate: false, maxSize: 8192, blob: true, tiles: [], gpuBusyPolls: 0, gpuCalls: [], sourceBusyPolls: 0, sourcePolls: 0, styleLayers: [], added: [], depthDrawn: [] });
+  Object.assign(ctl, { failSource: "", canvasW: 100, canvasH: 100, failOnLoad: [], failOnReload: [], errorsWithoutTile: [], reloads: 0, removed: [], updates: 0, notNeeded: [], noUpdate: false, maxSize: 8192, blob: true, tiles: [], gpuBusyPolls: 0, gpuCalls: [], sourceBusyPolls: 0, sourcePolls: 0, styleLayers: [], added: [], paints: {}, depthDrawn: [] });
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
 });
 afterEach(() => vi.useRealTimers());
@@ -181,6 +182,21 @@ describe("renderMapToImage base map", () => {
     expect(specs["base-dtk25"]).toMatchObject({ type: "raster", bounds: DENMARK_TILE_BOUNDS });
     expect(specs["base-dtk25"].tiles[0]).toMatch(/\/api\/tiles\/dtk25\/\{z\}\/\{x\}\/\{y\}\.png$/);
     expect(specs["hillshade-overlay"]).toMatchObject({ bounds: DENMARK_TILE_BOUNDS });
+  });
+
+  it("draws the orthophoto under a semi-transparent base map", async () => {
+    expect(await run({ ...base, baseLayer: "dtk25", overlays, photoUnderlay: 0.6 })).toHaveProperty("v");
+    expect(addSource.mock.calls.map(([id]) => id)).toEqual(["photo-underlay", "base-dtk25", "kurver5-overlay"]);
+    expect(ctl.paints["base-dtk25-layer"]).toEqual({ "raster-opacity": 0.6 });
+  });
+
+  it("adds no orthophoto under the orthophoto itself, nor when the underlay is off", async () => {
+    expect(await run({ ...base, photoUnderlay: 0.6 })).toHaveProperty("v");
+    expect(addSource.mock.calls.map(([id]) => id)).toEqual(["base-ortofoto"]);
+    expect(ctl.paints["base-ortofoto-layer"]).toEqual({ "raster-opacity": 1 });
+    addSource.mockClear();
+    expect(await run({ ...base, baseLayer: "dtk25" })).toHaveProperty("v");
+    expect(addSource.mock.calls.map(([id]) => id)).toEqual(["base-dtk25"]);
   });
 
   it("uses a white background and registers only the enabled overlays without a base map", async () => {
@@ -289,6 +305,12 @@ describe("renderMapToImage orienteering pilot", () => {
     ...base, baseLayer: "okort" as const, canvasWidth, canvasHeight,
     bounds: groundExtentToBounds(9.825, 56.8, mapWidthMm * 10, mapHeightMm * 10),
   };
+
+  it("prints the orienteering map at 60 % over the orthophoto", async () => {
+    expect(await run({ ...pilot, photoUnderlay: 0.6 })).toHaveProperty("v");
+    expect(addSource.mock.calls.map(([id]) => id)).toEqual(["photo-underlay", "base-okort"]);
+    expect(ctl.paints["base-okort-layer"]).toEqual({ "raster-opacity": 0.6 });
+  });
 
   it("checks the rotated corners of a 1:10,000 print near the western edge", async () => {
     expect(await run(pilot)).toHaveProperty("v");
