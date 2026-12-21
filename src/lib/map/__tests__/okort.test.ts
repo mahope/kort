@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { PMTiles, TileType, type Header } from "pmtiles";
-import { covers, pilotCoverage, withoutVegetation, withoutVegetationIn } from "../okort";
+import { cellKeys, covers, pilotCoverage, withoutVegetation, withoutVegetationIn } from "../okort";
 import { areaTilePlan, offlineLayerIds } from "@/lib/offline/tiles";
 import { utmToLatlng } from "@/lib/geo/utm";
 
@@ -84,6 +84,33 @@ it("reads dtmCells from the archive and ignores invalid ones", async () => {
     vi.resetModules();
     const again = await import("../okort");
     expect((await again.pilotCoverage())?.dtm).toBeUndefined();
+  } finally {
+    header.mockRestore();
+    metadata.mockRestore();
+  }
+});
+
+it("expands the national archive's cell runs and prefers them over pairs", () => {
+  expect([...cellKeys([[549, 6293, 3], [551, 6295, 1]], undefined)!]).toEqual(["549,6293", "550,6293", "551,6293", "551,6295"]);
+  expect([...cellKeys(undefined, [[551, 6295]])!]).toEqual(["551,6295"]);
+  expect([...cellKeys([[1, 2, 1]], [[551, 6295]])!]).toEqual(["1,2"]);
+  expect(cellKeys([[549, 6293, 0]], undefined)).toBeNull();
+  expect(cellKeys([[549, 6293]], [[551, 6295]])).toBeNull();
+  expect(cellKeys(undefined, undefined)).toBeNull();
+});
+
+it("reads cellRuns and dtmCellRuns from a national archive", async () => {
+  const header = vi.spyOn(PMTiles.prototype, "getHeader")
+    .mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Png } as Header);
+  const metadata = vi.spyOn(PMTiles.prototype, "getMetadata")
+    .mockResolvedValueOnce({ cellRuns: [[532, 6220, 1], [550, 6295, 2]], dtmCellRuns: [[551, 6295, 1]] });
+  try {
+    vi.resetModules();
+    const fresh = await import("../okort");
+    const area = await fresh.pilotCoverage();
+    expect(fresh.covers(area, 9.53, 56.13)).toBe(true);
+    expect(fresh.withoutVegetation(area, 9.85, 56.8)).toBe(true);
+    expect(fresh.withoutVegetation(area, 9.53, 56.13)).toBe(false);
   } finally {
     header.mockRestore();
     metadata.mockRestore();

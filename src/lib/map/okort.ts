@@ -74,17 +74,34 @@ export const loadedCoverage = () => latest;
 const validCells = (cells: unknown): cells is number[][] =>
   Array.isArray(cells) && cells.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger));
 
+/**
+ * Cell keys "east,north" from the archive metadata: `runs` ([east, north, count] along a row,
+ * scripts/okort/cellruns.mjs) in national archives, `pairs` ([east, north]) in the pilot.
+ * Null when neither is valid.
+ */
+export function cellKeys(runs: unknown, pairs: unknown): Set<string> | null {
+  if (runs !== undefined) {
+    if (!Array.isArray(runs) || !runs.every((r) => Array.isArray(r) && r.length === 3 && r.every(Number.isInteger) && r[2] > 0))
+      return null;
+    const keys = new Set<string>();
+    for (const [e, n, count] of runs as number[][]) for (let i = 0; i < count; i++) keys.add(`${e + i},${n}`);
+    return keys;
+  }
+  return validCells(pairs) ? new Set(pairs.map(String)) : null;
+}
+
 let pending: Promise<Coverage | null> | undefined;
 export function pilotCoverage() {
   return (pending ??= (async () => {
     const archive = new PMTiles(OKORT_ARCHIVE);
     const header = await archive.getHeader();
     if (![TileType.Png, TileType.Webp].includes(header.tileType)) return null;
-    const { cells, dtmCells } = (await archive.getMetadata()) as { cells: unknown; dtmCells?: unknown };
-    if (!validCells(cells)) return null;
-    // An archive without (valid) dtmCells is all point cloud.
-    const dtm = validCells(dtmCells) ? new Set(dtmCells.map(String)) : undefined;
-    return { ...header, cells: new Set(cells.map(String)), ...(dtm?.size ? { dtm } : {}) };
+    const meta = (await archive.getMetadata()) as Record<string, unknown>;
+    const cells = cellKeys(meta.cellRuns, meta.cells);
+    if (!cells) return null;
+    // An archive without (valid) DTM cells is all point cloud.
+    const dtm = cellKeys(meta.dtmCellRuns, meta.dtmCells) ?? undefined;
+    return { ...header, cells, ...(dtm?.size ? { dtm } : {}) };
   })().catch(() => null).then(area => {
     if (!area) pending = undefined;
     latest = area;
