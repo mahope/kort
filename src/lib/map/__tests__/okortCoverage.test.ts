@@ -110,4 +110,19 @@ describe("coverage in view", () => {
   it("finds a small patch between the sample points of a wide view", () => {
     expect(coverageInView(area, { west: sw.lng - 1, south: sw.lat - 0.73, east: ne.lng + 1, north: ne.lat + 0.71 })).toBe("some");
   });
+
+  it("finds a single missing cell between any sample points of a wide view", () => {
+    const block = new Set<string>();
+    for (let e = 489; e <= 510; e++) for (let n = 6205; n <= 6227; n++) block.add(`${e},${n}`);
+    const view = { west: 8.85, south: 56, east: 9.15, north: 56.15 };
+    const full = { ...area, cells: block };
+    expect(coverageInView(full, view)).toBe("all");
+    const holed = new Set(block);
+    holed.delete("501,6214");
+    expect(coverageInView({ ...area, cells: holed }, view)).toBe("some");
+    // A missing cell just outside the view does not count.
+    const outside = new Set(block);
+    outside.delete("489,6205");
+    expect(coverageInView({ ...area, cells: outside }, view)).toBe("all");
+  });
 });

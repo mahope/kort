@@ -131,34 +131,46 @@ export function coverageShape(area: Coverage) {
 }
 
 /**
- * How much of the view the archive covers. "all" is judged from a 9×9 grid of
- * points across the view (the PDF renderer checks the print's corners itself);
- * "none" means no covered cell in the view's UTM extent at all.
+ * How much of the view the archive covers, judged cell by cell: "all" only when
+ * every 1 km cell that touches the view is covered (the PDF renderer checks the
+ * print's corners itself). The view is taken as the quadrilateral of its corners
+ * in UTM; its sides bow by at most a few hundred metres, well under a cell.
  */
 export function coverageInView(
   area: Coverage | null,
   b: { west: number; south: number; east: number; north: number },
 ): "all" | "some" | "none" {
   if (!area?.cells.size) return "none";
-  const key = (lng: number, lat: number) => {
+  // Counter-clockwise: SW, SE, NE, NW, in kilometres.
+  const quad = [[b.west, b.south], [b.east, b.south], [b.east, b.north], [b.west, b.north]].map(([lng, lat]) => {
     const { easting, northing } = latlngToUtm(lat, lng, 32);
-    return `${Math.floor(easting / 1000)},${Math.floor(northing / 1000)}`;
-  };
-  const N = 8;
-  let hits = 0;
-  for (let i = 0; i <= N; i++)
-    for (let j = 0; j <= N; j++)
-      if (area.cells.has(key(b.west + ((b.east - b.west) * i) / N, b.south + ((b.north - b.south) * j) / N))) hits++;
-  if (hits === (N + 1) * (N + 1)) return "all";
-  if (hits) return "some";
-  const corners = [[b.west, b.south], [b.west, b.north], [b.east, b.south], [b.east, b.north]].map(([lng, lat]) =>
-    latlngToUtm(lat, lng, 32),
-  );
-  const e0 = Math.floor(Math.min(...corners.map((c) => c.easting)) / 1000), e1 = Math.floor(Math.max(...corners.map((c) => c.easting)) / 1000);
-  const n0 = Math.floor(Math.min(...corners.map((c) => c.northing)) / 1000), n1 = Math.floor(Math.max(...corners.map((c) => c.northing)) / 1000);
+    return [easting / 1000, northing / 1000];
+  });
+  const inQuad = (x: number, y: number) =>
+    quad.every(([x0, y0], i) => {
+      const [x1, y1] = quad[(i + 1) % 4];
+      return (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0) > 0;
+    });
+  // A cell touches the view when one of its corners lies in the view or a view
+  // corner lies in the cell (a straight side cannot cross a square otherwise).
+  const touches = (e: number, n: number) =>
+    inQuad(e, n) || inQuad(e + 1, n) || inQuad(e, n + 1) || inQuad(e + 1, n + 1) ||
+    quad.some(([x, y]) => x > e && x < e + 1 && y > n && y < n + 1);
+  const e0 = Math.floor(Math.min(...quad.map((c) => c[0]))), e1 = Math.floor(Math.max(...quad.map((c) => c[0])));
+  const n0 = Math.floor(Math.min(...quad.map((c) => c[1]))), n1 = Math.floor(Math.max(...quad.map((c) => c[1])));
+  // Look for a gap first. A view fully covered has at most as many cells as the
+  // archive, and a gap usually turns up at once, so this stays cheap at any zoom.
+  let gap = false;
+  search: for (let n = n0; n <= n1; n++)
+    for (let e = e0; e <= e1; e++)
+      if (!area.cells.has(`${e},${n}`) && touches(e, n)) {
+        gap = true;
+        break search;
+      }
+  if (!gap) return "all";
   for (const k of area.cells) {
     const [e, n] = k.split(",").map(Number);
-    if (e >= e0 && e <= e1 && n >= n0 && n <= n1) return "some";
+    if (e >= e0 && e <= e1 && n >= n0 && n <= n1 && touches(e, n)) return "some";
   }
   return "none";
 }
