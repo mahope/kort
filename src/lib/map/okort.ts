@@ -1,5 +1,6 @@
 import { PMTiles, TileType, type Header } from "pmtiles";
 import { latlngToUtm } from "@/lib/geo/utm";
+import type { BaseLayer } from "@/types/map";
 
 export const OKORT_ARCHIVE = process.env.NEXT_PUBLIC_OKORT_URL || "https://tiles.mahoje.dk/okort-pilot.pmtiles";
 export const OKORT_URL = "pmtiles://" + OKORT_ARCHIVE;
@@ -30,6 +31,14 @@ function cellKey(lng: number, lat: number): string {
 export function covers(area: Coverage | null, lng: number, lat: number): boolean {
   if (!area || lng < area.minLon || lng > area.maxLon || lat < area.minLat || lat > area.maxLat) return false;
   return area.cells.has(cellKey(lng, lat));
+}
+
+/**
+ * The base map actually shown (and printed): a chosen orienteering map whose centre is
+ * outside coverage, or whose coverage has not loaded, shows the topo map instead.
+ */
+export function shownBaseLayer(baseLayer: BaseLayer, area: Coverage | null, lng: number, lat: number): BaseLayer {
+  return baseLayer === "okort" && !covers(area, lng, lat) ? "dtk25" : baseLayer;
 }
 
 /** The 1 km sheet under the point was rendered without vegetation. */

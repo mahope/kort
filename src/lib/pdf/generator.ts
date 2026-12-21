@@ -1,6 +1,6 @@
 import { drawDepthLegend } from "./depthLegend";
 import { SOEKORT_CLIPPED, type SoekortVariant } from "@/lib/map/soekortStyle";
-import { OKORT_CREDIT, OKORT_DTM_NOTE, OKORT_DTM_WARNING, OKORT_NOTE, OKORT_LEGEND, loadedCoverage, withoutVegetationIn } from "@/lib/map/okort";
+import { OKORT_CREDIT, OKORT_DTM_NOTE, OKORT_DTM_WARNING, OKORT_NOTE, OKORT_LEGEND, loadedCoverage, shownBaseLayer, withoutVegetationIn } from "@/lib/map/okort";
 import { jsPDF } from "jspdf";
 import type { PaperFormat, Orientation, DpiOption, PrintFrameBounds } from "@/types/print";
 import type { MapStyle, BaseLayer, OverlayState } from "@/types/map";
@@ -139,7 +139,7 @@ export async function generatePdf({
   const mapState = useMapStore.getState();
   const { nlsEnabled, lantmaterietEnabled } = mapState;
   const style: MapStyle = mapState.style;
-  const baseLayer: BaseLayer = mapState.baseLayer;
+  const baseLayer: BaseLayer = shownBaseLayer(mapState.baseLayer, loadedCoverage(), mapState.viewState.longitude, mapState.viewState.latitude);
   const overlays: OverlayState[] = mapState.overlays;
   const legend = depthLegendVariant(overlays, mapState.soekortVariant);
   const importedLayers = useImportStore.getState().layers;
@@ -674,7 +674,8 @@ export function thirdPartyCredits(
   where?: PrintPlace,
   depthSources?: ReadonlySet<string>
 ): { credits: string[]; notForNavigation: boolean } {
-  const { baseLayer, overlays } = useMapStore.getState();
+  const { baseLayer: chosen, overlays, viewState } = useMapStore.getState();
+  const baseLayer = shownBaseLayer(chosen, loadedCoverage(), viewState.longitude, viewState.latitude);
   const credits: string[] = [];
   let notForNavigation = false;
   if (baseLayer === "okort") {
@@ -747,7 +748,7 @@ async function generateMultiPagePdf({
   const printState = usePrintStore.getState();
   const { nlsEnabled, lantmaterietEnabled } = mapState;
   const style: MapStyle = mapState.style;
-  const baseLayer: BaseLayer = mapState.baseLayer;
+  const baseLayer: BaseLayer = shownBaseLayer(mapState.baseLayer, loadedCoverage(), mapState.viewState.longitude, mapState.viewState.latitude);
   const overlays: OverlayState[] = mapState.overlays;
   const legend = depthLegendVariant(overlays, mapState.soekortVariant);
   const importedLayers = useImportStore.getState().layers;

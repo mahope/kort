@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { PMTiles, TileType, type Header } from "pmtiles";
-import { cellKeys, covers, pilotCoverage, withoutVegetation, withoutVegetationIn } from "../okort";
+import { cellKeys, covers, pilotCoverage, shownBaseLayer, withoutVegetation, withoutVegetationIn } from "../okort";
 import { areaTilePlan, offlineLayerIds, okortOffline } from "@/lib/offline/tiles";
 import { utmToLatlng } from "@/lib/geo/utm";
 
@@ -11,6 +11,13 @@ const coverage = {
   maxLat: 56.85,
   cells: new Set(["551,6295", "532,6220"]),
 };
+
+it("shows and prints the topo map while a chosen o-map's centre is outside coverage", () => {
+  expect(shownBaseLayer("okort", coverage, 9.85, 56.8)).toBe("okort");
+  expect(shownBaseLayer("okort", coverage, 9.7, 56.5)).toBe("dtk25");
+  expect(shownBaseLayer("okort", null, 9.85, 56.8)).toBe("dtk25");
+  expect(shownBaseLayer("ortofoto", coverage, 9.7, 56.5)).toBe("ortofoto");
+});
 
 it("checks header bounds and excludes the gap between the two forests", () => {
   expect(covers(coverage, 9.85, 56.8)).toBe(true);
