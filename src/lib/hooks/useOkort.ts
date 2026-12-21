@@ -44,9 +44,18 @@ export function requestOkortOutline(reason: string, on: boolean) {
 
 export const useOkortOutlineRequested = () => useOutline((s) => s.reasons.length > 0);
 
-/** Show the outline while the pointer or keyboard focus is on the orienteering option. */
+/**
+ * Show the outline while the pointer or keyboard focus is on the orienteering
+ * option. Pointer and focus are separate reasons: leaving with the mouse must
+ * not hide the outline while the option still has focus, and vice versa.
+ */
 export function okortOptionEvents(reason: string) {
-  const on = () => requestOkortOutline(reason, true);
-  const off = () => requestOkortOutline(reason, false);
-  return { onMouseEnter: on, onMouseLeave: off, onFocus: on, onBlur: off };
+  const set = (part: "hover" | "focus", on: boolean) => () => requestOkortOutline(`${reason}:${part}`, on);
+  return { onMouseEnter: set("hover", true), onMouseLeave: set("hover", false), onFocus: set("focus", true), onBlur: set("focus", false) };
+}
+
+/** Drop both requests made through okortOptionEvents(reason), e.g. when the option disappears. */
+export function releaseOkortOption(reason: string) {
+  requestOkortOutline(`${reason}:hover`, false);
+  requestOkortOutline(`${reason}:focus`, false);
 }

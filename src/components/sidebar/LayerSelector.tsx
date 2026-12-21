@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { okortOptionEvents, requestOkortOutline, useOkort } from "@/lib/hooks/useOkort";
+import { okortOptionEvents, releaseOkortOption, useOkort } from "@/lib/hooks/useOkort";
 import { OkortLegend } from "@/components/map/OkortLegend";
 
 import { useMapStore } from "@/stores/mapStore";
@@ -21,14 +21,19 @@ export function LayerSelector() {
   const country = useMapCountry();
   const { status, noVegetation } = useOkort();
   const nordic = region === "nordic";
-  // Unmounted while hovered or focused (region change, sheet closed): drop the request.
-  useEffect(() => () => requestOkortOutline("sidebar", false), []);
+  const options = baseLayerOptions(region, country, status);
+  const hasOkort = options.some((o) => o.value === "okort");
+  // The row can go while hovered or focused (region change, sheet closed) with no
+  // mouseleave or blur: drop its requests when the row goes, not only on unmount.
+  useEffect(() => {
+    if (hasOkort) return () => releaseOkortOption("sidebar");
+  }, [hasOkort]);
 
   return (
     <div>
       <span id="sidebar-baseLayer-label" className="block text-sm font-medium mb-1">Basiskort</span>
       <div role="radiogroup" aria-labelledby="sidebar-baseLayer-label" className="space-y-2">
-        {baseLayerOptions(region, country, status).map((layer) => (
+        {options.map((layer) => (
           <div key={layer.value} {...(layer.value === "okort" ? okortOptionEvents("sidebar") : {})}>
             <label className={`flex items-center gap-2 pointer-coarse:min-h-11 ${layer.disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
               <input
