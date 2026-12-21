@@ -17,7 +17,8 @@ export function SwipeDivider({ region }: { region: MapRegion }) {
   const swipe = useMapStore((s) => s.swipe);
   const baseLayer = useMapStore((s) => s.baseLayer);
   const setPosition = useMapStore((s) => s.setSwipePosition);
-  // The bottom sheet covers the lower part of the map on phones: centre the handle in what is left.
+  // The bottom sheet covers the lower part of the map on phones: keep the divider to what is left.
+  // The handle sits below the middle, clear of the centre crosshair.
   const sheetPx = useUiStore((s) => s.sheetPx);
   const overlay = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -82,7 +83,7 @@ export function SwipeDivider({ region }: { region: MapRegion }) {
           aria-valuenow={roundPosition(pos)}
           aria-valuetext={`${roundPosition(pos)} % ${leftLabel}, resten ${rightLabel}`}
           onKeyDown={onKeyDown}
-          className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/30 bg-white text-gray-800 shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="absolute left-1/2 top-[68%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/30 bg-white text-gray-800 shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
