@@ -150,8 +150,8 @@ describe("okortScreenLayers", () => {
   it("adds 128 px tiles (one zoom level deeper) from 1.5× and up, when zoomed in", () => {
     for (const dpr of [1.5, 2, 2.625, 3]) {
       expect(okortScreenLayers(dpr)).toEqual([
-        { tileSize: 256, maxzoom: OKORT_SHARP_FROM_ZOOM + 0.5 },
-        { tileSize: 128, minzoom: OKORT_SHARP_FROM_ZOOM },
+        { tileSize: 256, maxzoom: OKORT_SHARP_FROM_ZOOM },
+        { tileSize: 128, minzoom: OKORT_SHARP_FROM_ZOOM - 0.5 },
       ]);
     }
   });
@@ -159,6 +159,12 @@ describe("okortScreenLayers", () => {
   it("overlaps the two layers, so every zoom shows at least one", () => {
     const [coarse, sharp] = okortScreenLayers(2);
     expect(coarse.maxzoom!).toBeGreaterThan(sharp.minzoom!);
+  });
+
+  it("shows only the sharp layer where the search lands (zoom 14)", () => {
+    const [coarse, sharp] = okortScreenLayers(2);
+    expect(coarse.maxzoom!).toBeLessThanOrEqual(14);
+    expect(sharp.minzoom!).toBeLessThanOrEqual(14);
   });
 
   it("keeps the cheap layer when the browser asks to save data", () => {
