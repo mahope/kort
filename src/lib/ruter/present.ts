@@ -8,6 +8,9 @@ const COUNTRY_LABELS: Record<string, string> = {
   ch: "Schweiz", at: "Østrig", it: "Italien", fr: "Frankrig", es: "Spanien", gb: "Storbritannien",
 };
 
+/** Every country the catalogue can hold; the route sitemaps are generated for all of them at build time. */
+export const CATALOGUE_COUNTRIES = Object.keys(COUNTRY_LABELS);
+
 export const countryLabel = (cc: string) => COUNTRY_LABELS[cc] ?? cc.toUpperCase();
 
 /** The route's profile in the shape the profile chart draws, or null without one. */

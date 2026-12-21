@@ -132,7 +132,8 @@ function RouteLayersImpl({ interactive }: { interactive: boolean }) {
         </Source>
       )}
       {selectedData && (
-        <Source id="ruter-valgt" type="geojson" data={selectedData}>
+        // Own credit, so it stays while the Ruter section is closed and the tile layer is gone.
+        <Source id="ruter-valgt" type="geojson" data={selectedData} attribution={ROUTE_ATTRIBUTION}>
           <Layer
             id="ruter-valgt-kant"
             type="line"

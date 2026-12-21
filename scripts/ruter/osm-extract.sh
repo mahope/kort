@@ -12,8 +12,10 @@
 # country and week, as Geofabrik's extracts are meant to be used.
 set -euo pipefail
 
+# On agent-worker, set WORK to the data volume (/mnt/HC_Volume_107237308/mads/ruter-work),
+# not the system disk. The disk under WORK must keep MIN_FREE_GB free.
 WORK=${WORK:-$HOME/dev/ruter-work}
-MIN_FREE_GB=${MIN_FREE_GB:-10}
+MIN_FREE_GB=${MIN_FREE_GB:-80}
 # An extract younger than this is reused, so a rerun after a failure resumes.
 MAX_AGE_DAYS=${MAX_AGE_DAYS:-5}
 mkdir -p "$WORK/osm" "$WORK/dl"

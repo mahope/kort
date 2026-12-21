@@ -2,6 +2,7 @@
 // static files for topokortet.dk and the phone app. See docs/ruter.md.
 //
 //   node scripts/ruter/build.mjs [--countries dk,de,se] [--cached] [--no-tiles]
+//   (--countries is for test runs: its manifest and tiles hold only those countries)
 //
 // WORK (default ~/dev/ruter-work) holds osm/<cc>.opl.gz from osm-extract.sh and
 // the GeoFA cache; OUT (default $WORK/out) gets the files to upload:
@@ -141,6 +142,7 @@ async function main() {
   const demCredit = process.env.DEM_CREDIT || "Højde: Klimadatastyrelsen, Danmarks Højdemodel (DHM), CC BY 4.0";
   const available = OSM_COUNTRIES.filter((cc) => existsSync(join(work, "osm", `${cc}.opl.gz`)));
   const countries = (option("--countries")?.split(",") ?? ["dk", ...available]).filter((cc) => cc in COUNTRY_NAMES);
+  if (option("--countries")) console.warn("Partial run: manifest.json and ruter.pmtiles only hold these countries. Do not upload this output.");
   const today = new Date().toISOString().slice(0, 10);
   const generated = new Date().toISOString();
   await mkdir(join(work, "tiles"), { recursive: true });

@@ -2,11 +2,17 @@ import { afterEach, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
 import manifest from "@/app/manifest";
+import { generateSitemaps } from "@/app/ruter/sitemap";
 import { getBrand } from "./brand";
 
 vi.mock("@/lib/fonts", () => ({ brygada: {}, schibsted: {} }));
 vi.mock("@/lib/ruter/server", () => ({
-  fetchManifest: async () => ({ v: 1, generated: "", countries: { dk: { name: "Danmark", count: 1, km: 1, bbox: [8, 54, 13, 58], index: "dk/index.json.gz", source: "GeoFA" } } }),
+  fetchManifest: async () => ({ v: 1, generated: "", countries: {
+    dk: { name: "Danmark", count: 1, km: 1, bbox: [8, 54, 13, 58], index: "dk/index.json.gz", source: "GeoFA" },
+    // Not in the code's country list yet: no sitemap was built for it.
+    xx: { name: "Ny", count: 1, km: 1, bbox: [0, 0, 1, 1], index: "xx/index.json.gz", source: "OpenStreetMap" },
+  } }),
+  fetchCountryIndex: async () => [],
 }));
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -46,4 +52,15 @@ it("lists all map guides once and keeps the original Solaris sitemap", () => {
   expect(paths()).toEqual([...original, "/historiske-kort", "/soekort", "/ortofoto",
     "/skovkort", "/hoejdekurver", "/kort-til-print", "/4-cm-kort", "/orienteringskort",
     "/vandrekort", "/offline-kort", "/kort-app", "/ruter"].sort());
+});
+
+it("builds a route sitemap for every catalogue country without the manifest", async () => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  const ids = generateSitemaps().map(({ id }) => id);
+  expect(ids).toEqual(expect.arrayContaining(["dk", "de", "se", "no", "gb"]));
+  // Every route sitemap robots.txt lists was generated at build time.
+  const listed = ((await robots()).sitemap as string[]).filter((u) => u.includes("/ruter/sitemap/")).map((u) => u.split("/").pop()!.replace(".xml", ""));
+  expect(listed.every((cc) => ids.includes(cc))).toBe(true);
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "solaris");
+  expect(generateSitemaps()).toEqual([]);
 });

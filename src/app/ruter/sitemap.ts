@@ -1,17 +1,21 @@
 import type { MetadataRoute } from "next";
 import { getBrand } from "@/config/brand";
 import { routePagePath } from "@/lib/ruter/catalogue";
-import { fetchCountryIndex, fetchManifest } from "@/lib/ruter/server";
+import { CATALOGUE_COUNTRIES } from "@/lib/ruter/present";
+import { fetchCountryIndex } from "@/lib/ruter/server";
 
 // One sitemap per country (/ruter/sitemap/<cc>.xml), listed in robots.txt.
 // Danish routes are all in; abroad only international, national and regional
 // routes, so the sitemap leads to the trails people look for, not every local loop.
+// Next only serves the ids generateSitemaps returns at build time, so they come
+// from the fixed country list, not the live manifest: a build that cannot reach
+// the manifest must not drop the sitemaps robots.txt points at. A country with
+// no data yet gives an empty urlset until the next revalidation.
 export const revalidate = 86400;
 
-export async function generateSitemaps(): Promise<{ id: string }[]> {
+export function generateSitemaps(): { id: string }[] {
   if (getBrand().id !== "mahoje") return [];
-  const manifest = await fetchManifest().catch(() => null);
-  return Object.keys(manifest?.countries ?? {}).map((id) => ({ id }));
+  return CATALOGUE_COUNTRIES.map((id) => ({ id }));
 }
 
 export default async function sitemap({ id }: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {

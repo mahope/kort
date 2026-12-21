@@ -91,15 +91,22 @@ Needs Node 22+, `osmium-tool` 1.16+, `tippecanoe` 2.49+ (writes PMTiles when the
 output name ends in `.pmtiles`), `curl`, and GDAL only for climb.
 
 ```sh
-export WORK=~/dev/ruter-work            # scratch: extracts, caches, output in $WORK/out
+export WORK=/mnt/HC_Volume_107237308/mads/ruter-work   # agent-worker data volume; extracts, caches, output in $WORK/out
 scripts/ruter/osm-extract.sh            # one country at a time; PBF deleted after filtering
 node --max-old-space-size=6000 scripts/ruter/build.mjs   # [--countries dk,de] [--cached] [--no-tiles]
 ```
 
 The extracts need about 5 GB of disk at a time (France and Germany are the
 largest downloads, 4-5 GB each, deleted after filtering); the filtered
-`<cc>.opl.gz` files are 0.65 GB together. A full build takes about 4 minutes and
+`<cc>.opl.gz` files are 0.65 GB together. `osm-extract.sh` stops when less
+than `MIN_FREE_GB` (default 80) is free under `WORK`, so keep `WORK` on the
+data volume, not the system disk (the default `~/dev/ruter-work` is only for
+small test runs, with `MIN_FREE_GB` set lower). A full build takes about 4 minutes and
 5 GB of RAM. `--cached` reuses the last GeoFA download.
+
+`--countries` is for test runs only: `manifest.json` and `ruter.pmtiles` then
+hold only the chosen countries. Never upload the output of a partial run, or
+the other countries disappear from the map, the route pages and the sitemaps.
 
 `scripts/ruter/refresh.sh` is the weekly run: new extracts (an extract younger
 than 5 days is reused, so a rerun resumes), GeoFA fetched again, everything
@@ -144,6 +151,13 @@ Nothing has been installed. Suggested, like the other files on `tiles.mahoje.dk`
 The app's server reads the manifest, indexes and route files for the route
 pages, `/ruter`, the sitemaps and the GPX download (cached for a day), so the
 base URL must be reachable from the app container too.
+
+The route sitemaps (`/ruter/sitemap/<cc>.xml`) exist for every country in the
+code's list (`CATALOGUE_COUNTRIES` in `src/lib/ruter/present.ts`), whether the
+data is uploaded or not; a country without data gives an empty sitemap until
+the daily revalidation after the upload. `robots.txt` lists those in the live
+manifest. A new country therefore needs the code change and a deploy as well
+as the data.
 
 ## Web app
 

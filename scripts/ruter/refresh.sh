@@ -4,7 +4,9 @@
 # changed. Uploading $OUT is a separate step, so a bad build never goes live
 # on its own.
 #
-#   WORK=~/dev/ruter-work [DEM=/path/dhm.vrt] scripts/ruter/refresh.sh
+#   WORK=/mnt/HC_Volume_107237308/mads/ruter-work [DEM=/path/dhm.vrt] scripts/ruter/refresh.sh
+#
+# Stops when less than MIN_FREE_GB (default 80) is free under WORK.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export WORK=${WORK:-$HOME/dev/ruter-work}
