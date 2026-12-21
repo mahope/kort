@@ -17,7 +17,7 @@ export function worldPx(lng: number, lat: number, z: number): [number, number] {
   return [x, y];
 }
 
-export interface PreviewTile {
+interface PreviewTile {
   href: string;
   x: number;
   y: number;

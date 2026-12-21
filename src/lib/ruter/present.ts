@@ -3,7 +3,7 @@ import { KIND_LABELS, NETWORK_LABELS, type RouteDetail, type RouteSummary } from
 import { formatKm } from "./filter";
 
 /** Country names in Danish for the codes the catalogue uses. */
-export const COUNTRY_LABELS: Record<string, string> = {
+const COUNTRY_LABELS: Record<string, string> = {
   dk: "Danmark", de: "Tyskland", se: "Sverige", no: "Norge", fi: "Finland", nl: "Holland",
   ch: "Schweiz", at: "Østrig", it: "Italien", fr: "Frankrig", es: "Spanien", gb: "Storbritannien",
 };
@@ -26,7 +26,7 @@ export function profileData(route: Pick<RouteDetail, "profile" | "ascentM" | "de
 }
 
 /** "↑ 320 m" or null when the source has no climb. */
-export function climbText(ascentM: number | null): string | null {
+function climbText(ascentM: number | null): string | null {
   return ascentM == null ? null : `↑ ${ascentM.toLocaleString("da-DK")} m`;
 }
 

@@ -5,7 +5,7 @@ import {
 } from "./catalogue";
 
 /** The catalogue changes weekly; pages and the sitemap re-read it once a day. */
-export const RUTER_REVALIDATE_S = 86400;
+const RUTER_REVALIDATE_S = 86400;
 
 async function get(url: string): Promise<Response | null> {
   const res = await fetch(url, { next: { revalidate: RUTER_REVALIDATE_S } });

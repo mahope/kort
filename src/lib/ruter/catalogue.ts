@@ -4,18 +4,20 @@
  * Shared by the map panel (browser) and the route pages (server).
  */
 
-export const RUTER_BASE = (process.env.NEXT_PUBLIC_RUTER_URL || "https://tiles.mahoje.dk/ruter").replace(/\/+$/, "");
+const RUTER_BASE = (process.env.NEXT_PUBLIC_RUTER_URL || "https://tiles.mahoje.dk/ruter").replace(/\/+$/, "");
 export const RUTER_TILES_URL = `pmtiles://${RUTER_BASE}/ruter.pmtiles`;
 /** Source layer in ruter.pmtiles. */
 export const RUTER_TILES_LAYER = "ruter";
+/** GeoDanmark's terms for GeoFA (CC BY 4.0, credit "@geodanmark" with a link here). */
+export const GEOFA_TERMS_URL = "https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/";
 /** Colour of the chosen route on the map, the route page and in the print. */
 export const ROUTE_HIGHLIGHT = "#c2185b";
 /** The format version this code reads. */
-export const RUTER_FORMAT = 1;
+const RUTER_FORMAT = 1;
 
 export const ROUTE_KINDS = ["hiking", "running", "cycle", "mtb", "riding", "paddle"] as const;
 export type RouteKind = (typeof ROUTE_KINDS)[number];
-export const ROUTE_NETWORKS = ["international", "national", "regional", "local"] as const;
+const ROUTE_NETWORKS = ["international", "national", "regional", "local"] as const;
 export type RouteNetwork = (typeof ROUTE_NETWORKS)[number];
 
 export const KIND_LABELS: Record<RouteKind, string> = {
@@ -83,7 +85,7 @@ export interface RouteDetail {
   geometry: GeoJSON.LineString | GeoJSON.MultiLineString;
 }
 
-export interface RouteCountry {
+interface RouteCountry {
   name: string;
   count: number;
   km: number;
@@ -174,6 +176,9 @@ export function isGzip(bytes: Uint8Array): boolean {
 export const routeFileUrl = (country: string, id: string, ext: "geojson" | "gpx") => `${RUTER_BASE}/${country}/r/${id}.${ext}`;
 export const indexUrl = (country: string) => `${RUTER_BASE}/${country}/index.json.gz`;
 export const manifestUrl = () => `${RUTER_BASE}/manifest.json`;
+
+/** A route's credit without URLs in parentheses (PDF margin, panel, page footer; they link the terms themselves). */
+export const printCredit = (credit: string) => credit.replace(/\s*\(https?:[^)]*\)/g, "").trim();
 
 /** Path of a route's own page. */
 export const routePagePath = (r: { country: string; slug: string }) => `/ruter/${r.country}/${r.slug}`;

@@ -15,7 +15,7 @@ export interface RouteFilters {
 
 export const DEFAULT_FILTERS: RouteFilters = { query: "", kind: "hiking", length: "all", loopOnly: false, climb: "all", country: "view" };
 
-export const LENGTH_BANDS: Record<Exclude<LengthBand, "all">, [number, number]> = {
+const LENGTH_BANDS: Record<Exclude<LengthBand, "all">, [number, number]> = {
   short: [0, 5],
   medium: [5, 15],
   long: [15, 30],
@@ -23,7 +23,7 @@ export const LENGTH_BANDS: Record<Exclude<LengthBand, "all">, [number, number]> 
 };
 
 /** Total climb (m). Routes without climb data never match a climb filter. */
-export const CLIMB_BANDS: Record<Exclude<ClimbBand, "all">, [number, number]> = {
+const CLIMB_BANDS: Record<Exclude<ClimbBand, "all">, [number, number]> = {
   flat: [0, 100],
   hilly: [100, 500],
   steep: [500, Infinity],

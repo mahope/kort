@@ -8,7 +8,7 @@ import { useMapStore } from "@/stores/mapStore";
 import { usePrintStore } from "@/stores/printStore";
 import { useUiStore } from "@/stores/uiStore";
 import type { Orientation, PaperFormat } from "@/types/print";
-import { ROUTE_HIGHLIGHT, type RouteDetail } from "./catalogue";
+import { printCredit, ROUTE_HIGHLIGHT, type RouteDetail } from "./catalogue";
 
 
 /** Ground width and height (m) of a [w, s, e, n] box. */
@@ -50,11 +50,9 @@ export function flyToRoute(bbox: [number, number, number, number]): void {
   useMapStore.getState().flyTo(lng, lat, zoom, { top: 0, left: 0, right: 0, bottom: sheetPx });
 }
 
-/** A route's credit without URLs in parentheses, for the PDF margin. */
-export const printCredit = (credit: string) => credit.replace(/\s*\(https?:[^)]*\)/g, "").trim();
 
 /** The import layer id of a catalogue route, so printing it twice replaces the layer. */
-export const routeLayerId = (key: string) => `rute-${key.replace("/", "-")}`;
+const routeLayerId = (key: string) => `rute-${key.replace("/", "-")}`;
 
 /**
  * "Print this route": the route goes on the map as an imported layer (the PDF

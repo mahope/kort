@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getBrand } from "@/config/brand";
 import { ProfileChart } from "@/components/sidebar/ElevationProfile";
 import { RouteMapPreview } from "@/components/ruter/RouteMapPreview";
-import { gpxDownloadPath, KIND_LABELS, routePagePath, type RouteDetail, type RouteSummary, ROUTE_HIGHLIGHT } from "@/lib/ruter/catalogue";
+import { GEOFA_TERMS_URL, gpxDownloadPath, printCredit, KIND_LABELS, routePagePath, type RouteDetail, type RouteSummary, ROUTE_HIGHLIGHT } from "@/lib/ruter/catalogue";
 import { distanceToBboxKm, formatKm } from "@/lib/ruter/filter";
 import { countryLabel, profileData, routeFacts, routeNotes, summaryLine } from "@/lib/ruter/present";
 import { fetchCountryIndex, fetchRouteDetail } from "@/lib/ruter/server";
@@ -120,13 +120,13 @@ export default async function RoutePage(props: Props) {
         )}
         {routeNotes(route).map((n) => <p key={n} className="text-sm text-text-secondary">{n}</p>)}
         <p className="text-sm text-text-secondary">
-          Følg skiltningen på stedet: ruter kan være lagt om, siden data blev hentet{route.updatedAt ? ` (sidst ændret ${new Date(route.updatedAt).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" })})` : ""}.
+          Følg skiltningen på stedet: ruter kan være lagt om, siden data blev hentet{route.updatedAt ? ` (sidst opdateret i kataloget ${new Date(route.updatedAt).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" })})` : ""}.
           {route.link && <> <a className={LINK_CLASS} href={route.link} rel="nofollow noopener" target="_blank">Mere om ruten hos den ansvarlige</a>.</>}
         </p>
       </article>
       {nearby.length > 0 && (
         <nav aria-label="Ruter i nærheden" className="border-y border-border py-5">
-          <h2 className="mb-3 text-2xl">{KIND_LABELS[route.kind]} i nærheden</h2>
+          <h2 className="mb-3 text-2xl">Flere ruter i nærheden</h2>
           <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
             {nearby.map((r) => (
               <li key={r.key}>
@@ -141,11 +141,11 @@ export default async function RoutePage(props: Props) {
       )}
       <footer className="space-y-3 pt-6 text-sm leading-relaxed text-text-secondary">
         <p>
-          {route.credit.replace(/\s*\(https?:[^)]*\)/g, "")}.{" "}
+          {printCredit(route.credit)}.{" "}
           <a className={LINK_CLASS} href={route.sourceUrl} rel="noopener" target="_blank">
             {route.source === "GeoFA" ? "Om GeoFA" : "Ruten på OpenStreetMap"}
           </a>
-          {route.source === "GeoFA" && <> · <a className={LINK_CLASS} href="https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/">Vilkår</a></>}
+          {route.source === "GeoFA" && <> · <a className={LINK_CLASS} href={GEOFA_TERMS_URL}>Vilkår</a></>}
           {route.source === "OpenStreetMap" && <> · <a className={LINK_CLASS} href="https://www.openstreetmap.org/copyright">ODbL</a></>}
         </p>
         <Link prefetch={false} className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href="/kilder">Datakilder og licenser</Link>

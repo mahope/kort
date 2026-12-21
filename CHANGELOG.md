@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format is based on
 ### Added
 - Topokortet on two origins, a dismissible migration notice and eleven Danish map guides.
 - Optional App Store and Google Play badges. Store promotion is disabled by default.
+- Route catalogue (*Ruter*): Danish routes from GeoFA and waymarked hiking trails from OpenStreetMap in eleven countries, with search, filters, a highlighted route with start and direction, print and GPX, and indexable pages under `/ruter` (docs/ruter.md).
 
 ### Changed
 - Visitor statistics moved from Plausible to self-hosted Umami (stats.mahoje.dk). topokortet.dk and kort.mahoje.dk share one Umami website; kort.solaris.dk has its own. History is imported from Plausible, and outbound link clicks keep their Plausible event name. Only the path and utm_/ref parameters are reported, never the map state in the URL.

@@ -90,10 +90,11 @@ function RouteLayersImpl({ interactive }: { interactive: boolean }) {
   const selected = useRuterStore((s) => s.selected);
   useRouteInteraction(interactive && showLayer);
 
-  const kindFilter = useMemo(
-    () => (kind === "all" ? true : ["==", ["get", "kind"], ROUTE_KINDS.indexOf(kind)]) as never,
-    [kind]
-  );
+  const matchKeys = useRuterStore((s) => s.matchKeys);
+  const kindFilter = useMemo(() => {
+    if (matchKeys) return ["in", ["get", "id"], ["literal", matchKeys]] as never;
+    return (kind === "all" ? true : ["==", ["get", "kind"], ROUTE_KINDS.indexOf(kind)]) as never;
+  }, [kind, matchKeys]);
   const selectedData = useMemo<GeoJSON.FeatureCollection | null>(() => {
     if (!selected) return null;
     return {
@@ -153,9 +154,9 @@ function RouteLayersImpl({ interactive }: { interactive: boolean }) {
             minzoom={9}
             layout={{
               "symbol-placement": "line",
-              "symbol-spacing": 140,
+              "symbol-spacing": 120,
               "icon-image": ARROW,
-              "icon-size": 0.9,
+              "icon-size": 1.25,
               "icon-rotation-alignment": "map",
               "icon-allow-overlap": true,
               "icon-ignore-placement": true,

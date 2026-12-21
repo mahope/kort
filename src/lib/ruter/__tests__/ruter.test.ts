@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { gzipSync } from "node:zlib";
 // The pipeline writes the index; the app must read exactly what it writes.
 import { buildIndex, finishRoute } from "../../../../scripts/ruter/model.mjs";
-import { isGzip, parseIndex, parseRouteFeature, parseRouteKey, type RouteSummary } from "../catalogue";
+import { isGzip, parseIndex, printCredit, parseRouteFeature, parseRouteKey, type RouteSummary } from "../catalogue";
 import { countriesNear, distanceToBboxKm, DEFAULT_FILTERS, filterRoutes, formatKm, normalize } from "../filter";
 import { routePreview, worldPx } from "../preview";
 import { profileData, routeNotes, summaryLine } from "../present";
-import { bboxGroundSize, printCredit, routePrintFit } from "../actions";
+import { bboxGroundSize, routePrintFit } from "../actions";
 import { deserializeState, serializeState } from "@/lib/url/urlState";
 
 const GEOFA_ID = "geofa-3d34101c-fb51-11f0-a086-878253644a9c";

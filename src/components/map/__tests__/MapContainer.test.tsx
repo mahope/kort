@@ -55,6 +55,7 @@ const attributionsAtCreation = vi.hoisted(() => [] as (string | undefined)[]);
 vi.mock("../PrintFrame", () => ({ PrintFrame: () => null }));
 vi.mock("../GeolocationButton", () => ({ GeolocationButton: () => null }));
 vi.mock("../ImportedLayers", () => ({ ImportedLayers: () => null }));
+vi.mock("../RouteLayers", () => ({ RouteLayers: () => null }));
 vi.mock("../UtmGrid", () => ({ UtmGrid: () => null }));
 vi.mock("@/lib/map/contours", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/map/contours")>(),

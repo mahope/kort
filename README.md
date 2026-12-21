@@ -76,6 +76,13 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   Faroese topo_20, Iceland's LMI_Kort with labelled IS 50V contours in detailed PDFs or Finland's Maastokartta. Finland uses
   OpenTopoMap without a key. MapAnt Finland is offered only where the centre selects Finland.
   Panning offshore switches both the map and print summary to standard topography.
+- **Routes (Ruter):** a catalogue of ready-made routes: Danish hiking, running, cycle, MTB, riding and
+  canoe routes registered by municipalities in GeoFA, and waymarked hiking trails from OpenStreetMap in
+  Germany, the Nordics, the Netherlands, the Alps countries, France, Spain and Great Britain. Search by name
+  or municipality, filter by type, length, loop, climb and country, nearest to the map first. The chosen
+  route is highlighted with its start and direction, can be printed (the print frame fits it and the PDF
+  credits it) and downloaded as GPX. Each route has an indexable page `/ruter/<country>/<slug>`. Data is
+  built weekly by [scripts/ruter](docs/ruter.md) and served as static files.
 - **Import and draw:** GPX, GeoJSON and KML files; draw routes and measure distances.
 - **Search** Danish addresses and Nordic place names (except Sweden).
   If the bundled Nordic index fails to load, Danish results remain available
@@ -154,6 +161,7 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `NEXT_PUBLIC_ADRESSEVAELGER_TOKEN` | fallback in `src/lib/api/address.ts` | Address search (Adressevælger) |
 | `NEXT_PUBLIC_CONTOURS_URL` | `https://tiles.mahoje.dk/kurver-5m.pmtiles` | PMTiles file for the 5 m / 10 m contours |
 | `NEXT_PUBLIC_SOEKORT_URL` | `https://tiles.mahoje.dk/soekort-v2.pmtiles` | PMTiles file for the depth layer *Søkort* (built by `scripts/soekort/ddm-pmtiles`; v2 is clipped to coast and lakes, the legacy `soekort.pmtiles` stays online). Offline saving only works for files on `tiles.mahoje.dk` (`OFFLINE_FILE_HOSTS` in `public/sw.js`) |
+| `NEXT_PUBLIC_RUTER_URL` | `https://tiles.mahoje.dk/ruter` | Base URL of the [route catalogue](docs/ruter.md) (manifest, PMTiles, indexes, route files). Also read by the route pages and the GPX download on the server |
 | `LANTMATERIET_API_KEY` | empty: OpenTopoMap | Server-only Swedish system account (`username:password`). Paid access, see below. |
 | `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
 | `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering map](scripts/okort/README.md), listed everywhere in Denmark and selectable inside covered cells only. Tiles are PNG or near-lossless WebP (about half the size; see [tile format](scripts/okort/README.md#tile-format)). A Docker build arg, so a deploy can point at a national archive (`https://tiles.mahoje.dk/okort-<date>-<id>.pmtiles`, proxied from the bucket; `https://tiles.mahoje.dk/okort-latest.json` names the newest). Only the pilot can be saved whole for offline use |
@@ -217,7 +225,7 @@ audit and a gitleaks secret scan on every pull request; it does not deploy.
 
 ```
 src/
-├── app/            Next.js routes: / (map), /om, /kilder, /topografisk-kort-print, /api/stednavne, /api/tiles
+├── app/            Next.js routes: / (map), /om, /kilder, /topografisk-kort-print, /ruter, /ruter/<country>/<slug>, /api/stednavne, /api/tiles, /api/ruter
 ├── components/     map/, sidebar/, search/, print/, ui/, about/
 ├── lib/
 │   ├── map/        map styles, sources and credits, our own vector overlays
@@ -227,6 +235,7 @@ src/
 │   ├── stednavne/  place-name index, search and rate limit
 │   ├── import/     GPX, GeoJSON and KML import
 │   ├── offline/    offline areas and tile cache (with public/sw.js)
+│   ├── ruter/      route catalogue: file formats, loading, filters, route page helpers
 │   ├── tiles/      the tile route's layer list and upstream URLs (Datafordeleren)
 │   └── url/        shareable URL state
 ├── stores/         Zustand stores (map, print, ui, import, draw, history, bookmarks, offline)

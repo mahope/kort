@@ -239,8 +239,14 @@ export function MapContainer() {
   // The coverage can arrive before the map exists, so look again once it has loaded.
   const onLoad = useCallback((event: { target: import("maplibre-gl").Map }) => {
     collapseAttributionOnTouch(event);
+    // A flight asked for before the map existed (e.g. ?rute= resolving first) was never flown.
+    const pending = useMapStore.getState().flyToTarget;
+    if (pending) {
+      event.target.jumpTo({ center: [pending.lng, pending.lat], zoom: pending.zoom, ...(pending.padding ? { padding: pending.padding } : {}) });
+      clearFlyTo();
+    }
     updateDtmInView();
-  }, [updateDtmInView]);
+  }, [updateDtmInView, clearFlyTo]);
 
   return (
     <Map

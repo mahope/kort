@@ -8,7 +8,7 @@ import { ProfileChart } from "@/components/sidebar/ElevationProfile";
 import { getBrand } from "@/config/brand";
 import { trackEvent } from "@/lib/analytics";
 import { flyToRoute, printRoute } from "@/lib/ruter/actions";
-import { gpxDownloadPath, KIND_LABELS, ROUTE_KINDS, routePagePath, type RouteDetail, type RouteManifest, type RouteSummary, ROUTE_HIGHLIGHT } from "@/lib/ruter/catalogue";
+import { GEOFA_TERMS_URL, gpxDownloadPath, printCredit, KIND_LABELS, ROUTE_KINDS, routePagePath, type RouteDetail, type RouteManifest, type RouteSummary, ROUTE_HIGHLIGHT } from "@/lib/ruter/catalogue";
 import { countriesNear, filterRoutes, type ClimbBand, type LengthBand } from "@/lib/ruter/filter";
 import { loadCountry, loadManifest } from "@/lib/ruter/load";
 import { countryLabel, profileData, routeFacts, routeNotes, summaryLine } from "@/lib/ruter/present";
@@ -34,6 +34,9 @@ const CLIMB_OPTIONS: { value: ClimbBand; label: string; ariaLabel?: string }[] =
   { value: "hilly", label: "100–500", ariaLabel: "100 til 500 m" },
   { value: "steep", label: "500 +", ariaLabel: "Over 500 m" },
 ];
+
+/** Above this many matches the map shows every route of the chosen type instead. */
+const MAP_KEY_LIMIT = 5000;
 
 /** Map centre, updated when the map has been still for a moment. */
 function useSettledCenter(): [number, number] {
@@ -102,6 +105,18 @@ function RouteList() {
   const searchId = useId();
 
   const { hits, total } = useMemo(() => filterRoutes(routes, filters, center, 40), [routes, filters, center]);
+  // With filters beyond the type, the map shows only the matching routes (up to MAP_KEY_LIMIT).
+  const setMatchKeys = useRuterStore((s) => s.setMatchKeys);
+  const narrowed = Boolean(filters.query.trim()) || filters.length !== "all" || filters.loopOnly || filters.climb !== "all" || filters.country !== "view";
+  const matchKeys = useMemo(() => {
+    if (!narrowed) return null;
+    const all = filterRoutes(routes, filters, center, MAP_KEY_LIMIT + 1).hits;
+    return all.length > MAP_KEY_LIMIT ? null : all.map((r) => r.key);
+  }, [narrowed, routes, filters, center]);
+  useEffect(() => {
+    setMatchKeys(matchKeys);
+    return () => setMatchKeys(null);
+  }, [matchKeys, setMatchKeys]);
   const hasClimb = useMemo(() => routes.some((r) => r.ascentM != null), [routes]);
   const countryOptions = useMemo(
     () => [
@@ -114,6 +129,7 @@ function RouteList() {
   );
 
   const choose = (r: RouteSummary) => {
+    useRuterStore.setState({ focusDetail: true });
     void trackEvent("rute_valgt", { land: r.country, type: r.kind });
     void select(r.key).then((route) => route && flyToRoute(route.bbox));
   };
@@ -182,7 +198,12 @@ function RouteDetailView({ route }: { route: RouteDetail }) {
   const addToast = useUiStore((s) => s.addToast);
   const profile = useMemo(() => profileData(route), [route]);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => headingRef.current?.focus(), [route.key]);
+  // After a choice in the list the list is gone: move focus to the route (not on a page load or a map click).
+  useEffect(() => {
+    if (!useRuterStore.getState().focusDetail) return;
+    useRuterStore.setState({ focusDetail: false });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [route.key]);
   const mahoje = getBrand().id === "mahoje";
 
   const onPrint = () => {
@@ -197,7 +218,7 @@ function RouteDetailView({ route }: { route: RouteDetail }) {
         ← Alle ruter
       </button>
       <div>
-        <h3 ref={headingRef} tabIndex={-1} className="text-base font-semibold text-foreground outline-none">
+        <h3 ref={headingRef} tabIndex={-1} className="text-base font-semibold text-foreground outline-none focus-visible:outline-none">
           <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ backgroundColor: ROUTE_HIGHLIGHT }} aria-hidden="true" />
           {route.name}
         </h3>
@@ -254,7 +275,14 @@ function RouteDetailView({ route }: { route: RouteDetail }) {
           </>
         )}
       </p>
-      <p className="text-[11px] text-text-muted">{route.credit}</p>
+      <p className="text-[11px] text-text-muted">
+        {printCredit(route.credit)}
+        {route.source === "GeoFA" && (
+          <>
+            {" "}(<a href={GEOFA_TERMS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">vilkår</a>)
+          </>
+        )}
+      </p>
     </div>
   );
 }

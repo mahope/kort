@@ -12,6 +12,11 @@ interface RuterStore {
   selected: RouteDetail | null;
   loading: boolean;
   error: string | null;
+  /** Keys of the routes the list's filters match, for the map; null shows all of the chosen type. */
+  matchKeys: string[] | null;
+  /** Set by a choice in the list, so the detail view takes keyboard focus once it shows. */
+  focusDetail: boolean;
+  setMatchKeys: (keys: string[] | null) => void;
   setShowLayer: (show: boolean) => void;
   setFilters: (patch: Partial<RouteFilters>) => void;
   /** Choose a route (null to clear). Resolves with the loaded route, or null. */
@@ -25,6 +30,9 @@ export const useRuterStore = create<RuterStore>()((set, get) => ({
   selected: null,
   loading: false,
   error: null,
+  matchKeys: null,
+  focusDetail: false,
+  setMatchKeys: (matchKeys) => set({ matchKeys }),
   setShowLayer: (showLayer) => set({ showLayer }),
   setFilters: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })),
   select: async (key) => {
