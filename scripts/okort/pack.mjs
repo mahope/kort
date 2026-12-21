@@ -1,3 +1,4 @@
+import "./threads.mjs";
 import sharp from "sharp";
 import { zxyToTileId, tileIdToZxy, TileType } from "pmtiles";
 import { mkdir, readFile, rename, open, stat, writeFile, readdir, rm, rmdir, statfs, unlink } from "node:fs/promises";
@@ -34,11 +35,23 @@ const minFree = Number(process.env.MIN_FREE_GB || 0) * 1e9;
 if (!Number.isFinite(minFree) || minFree < 0) throw Error("Invalid MIN_FREE_GB");
 const jobs = Number(process.env.JOBS || Math.max(1, Math.min(8, availableParallelism() - 2)));
 if (!Number.isInteger(jobs) || jobs < 1) throw Error("Invalid JOBS");
+// TILE_FORMAT: png (default, byte-identical to the pilot and earlier national archives) or webp
+// (near-lossless, about half the size, every channel within a few levels of the PNG; see README).
+const format = process.env.TILE_FORMAT || "png";
+if (format !== "png" && format !== "webp") throw Error("TILE_FORMAT must be png or webp");
+const webp = format === "webp";
+// WEBP_EFFORT 0-6: 6 (default) is ~170 ms CPU per tile, 4 is ~100 ms for ~1 percentage point more size.
+const effort = Number(process.env.WEBP_EFFORT ?? 6);
+if (!Number.isInteger(effort) || effort < 0 || effort > 6) throw Error("WEBP_EFFORT must be an integer 0-6");
+const WEBP = { nearLossless: true, quality: 60, effort };
 let ids = new Set();
 const ordered = [];
 const bounds = [180, 90, -180, -90];
 const shard = id => dir + "/" + Math.floor(id / 4096);
+// The pyramid is always built from lossless PNG staging. With webp each staged PNG is then
+// encoded once and replaced by out(id), so the error never compounds from zoom to zoom.
 const file = id => shard(id) + "/" + id + ".png";
+const out = webp ? id => shard(id) + "/" + id + ".webp" : file;
 
 // Worst-case bytes one 256-tile portion writes (z17 tiles stay well under 200 KB each).
 const portion = 64e6;
@@ -60,6 +73,8 @@ for (const [e, n] of cells) {
   hash.update(JSON.stringify([e, n, bytes.length])).update(bytes);
 }
 if (dtmCells.length) hash.update(JSON.stringify(dtmCells));
+// WebP staging holds encoded tiles that a PNG run, or other encoder settings, must not reuse.
+if (webp) hash.update(JSON.stringify(WEBP));
 const digest = hash.digest("hex");
 if ((await readdir(dir)).length) {
   // Deleted sheets cannot be hashed again, so an incremental run always starts afresh.
@@ -166,7 +181,7 @@ for (let z = max; z >= min; z--) {
     let written = 0;
     await Promise.all(Array.from({ length: jobs }, async () => {
       for (const id of queue) {
-        if (existsSync(file(id))) continue;
+        if (existsSync(file(id)) || existsSync(out(id))) continue;
         // The first tile checks too, reserving one portion per concurrent writer.
         if (written++ % 256 === 0) await guard(jobs);
         const [, x, y] = tileIdToZxy(id);
@@ -187,6 +202,25 @@ for (let z = max; z >= min; z--) {
   }
   children = ids;
   ids = parents;
+}
+
+// Encode every staged PNG once, after the whole pyramid has been built from them. A resumed run
+// finds encoded tiles in place and only removes PNGs a crash left behind after the rename.
+if (webp) {
+  console.log("webp", ordered.length);
+  const queue = ordered.values();
+  let encoded = 0;
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (const id of queue) {
+      if (!existsSync(out(id))) {
+        if (encoded++ % 256 === 0) await guard(jobs);
+        await sharp(file(id)).webp(WEBP).toFile(out(id) + ".part");
+        await rename(out(id) + ".part", out(id));
+        if (encoded % 65536 === 0) console.log("webp", encoded, "/", ordered.length);
+      }
+      await rm(file(id), { force: true });
+    }
+  }));
 }
 
 // PMTiles v3 columnar directories, contiguous tile data in Hilbert order.
@@ -216,7 +250,7 @@ let leafSize = 0, size = 0;
 for (let i = 0; i < ordered.length; i += 4096) {
   const entries = [];
   for (const id of ordered.slice(i, i + 4096)) {
-    const length = (await stat(file(id))).size;
+    const length = (await stat(out(id))).size;
     entries.push({ id, run: 1, length, offset: size });
     size += length;
   }
@@ -235,6 +269,8 @@ const meta = gzipSync(
     cellRuns: toRuns(cells),
     ...(dtmCells.length ? { dtmCellRuns: toRuns(dtmCells) } : {}),
     ...(manifest ? { blocks: manifest } : {}),
+    // MBTiles-style hint for tools that ignore the header's tile type. PNG metadata stays as it was.
+    ...(webp ? { format: "webp" } : {}),
   }),
 );
 const header = Buffer.alloc(127);
@@ -245,7 +281,7 @@ const m = 127 + index.length,
 [127, index.length, m, meta.length, l, leafSize, l + leafSize, size, ordered.length, ordered.length, ordered.length].forEach((value, i) =>
   header.writeBigUInt64LE(BigInt(value), 8 + i * 8),
 );
-header.set([1, 2, 1, TileType.Png, min, max], 96);
+header.set([1, 2, 1, webp ? TileType.Webp : TileType.Png, min, max], 96);
 bounds.forEach((value, i) => header.writeInt32LE(Math.round(value * 1e7), 102 + i * 4));
 header[118] = 14;
 const center = inverseTm((cells[0][0] + 0.5) * 1000, (cells[0][1] + 0.5) * 1000, params);
@@ -262,12 +298,12 @@ try {
     // Without DELETE_STAGING the archive grows by the next batch before the next check: reserve twice
     // its likely size (the mean tile so far, or 64 KB before the first tile).
     if (i % 4096 === 0) await guard(0, deleteStaging ? 0 : 2 * 4096 * (i ? copied / i : 65536));
-    const bytes = await readFile(file(id));
+    const bytes = await readFile(out(id));
     await output.writeFile(bytes);
     copied += bytes.length;
     tiles.update(bytes);
     if (deleteStaging) {
-      await unlink(file(id));
+      await unlink(out(id));
       if (i + 1 === ordered.length || shard(ordered[i + 1]) !== shard(id)) await rmdir(shard(id)).catch(() => {});
     }
   }

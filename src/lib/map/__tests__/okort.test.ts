@@ -120,11 +120,12 @@ it("rejects cell runs that would expand past the size of Denmark", () => {
   expect(cellKeys([[550, 6295, 1000]], undefined)!.size).toBe(1000);
 });
 
-it("reads cellRuns and dtmCellRuns from a national archive", async () => {
+it("reads cellRuns and dtmCellRuns from a national WebP archive and refuses vector tiles", async () => {
   const header = vi.spyOn(PMTiles.prototype, "getHeader")
-    .mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Png } as Header);
+    .mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Webp } as Header);
+  // What scripts/okort/pack.mjs writes with TILE_FORMAT=webp.
   const metadata = vi.spyOn(PMTiles.prototype, "getMetadata")
-    .mockResolvedValueOnce({ cellRuns: [[532, 6220, 1], [550, 6295, 2]], dtmCellRuns: [[551, 6295, 1]] });
+    .mockResolvedValue({ cellRuns: [[532, 6220, 1], [550, 6295, 2]], dtmCellRuns: [[551, 6295, 1]], format: "webp" });
   try {
     vi.resetModules();
     const fresh = await import("../okort");
@@ -132,6 +133,9 @@ it("reads cellRuns and dtmCellRuns from a national archive", async () => {
     expect(fresh.covers(area, 9.53, 56.13)).toBe(true);
     expect(fresh.withoutVegetation(area, 9.85, 56.8)).toBe(true);
     expect(fresh.withoutVegetation(area, 9.53, 56.13)).toBe(false);
+    header.mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Mvt } as Header);
+    vi.resetModules();
+    expect(await (await import("../okort")).pilotCoverage()).toBeNull();
   } finally {
     header.mockRestore();
     metadata.mockRestore();

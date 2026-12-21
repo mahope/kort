@@ -49,22 +49,34 @@ try {
       return { data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) };
     },
   });
+  // TILE_FORMAT as given to pack.mjs (png by default).
+  const format = process.env.TILE_FORMAT || "png";
+  if (format !== "png" && format !== "webp") throw Error("TILE_FORMAT must be png or webp");
+  const ext = "." + format;
+  // Every tile must carry the signature of the header's type: PNG, or RIFF....WEBP.
+  const signed = format === "png"
+    ? bytes => bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    : bytes => bytes.toString("latin1", 0, 4) === "RIFF" && bytes.toString("latin1", 8, 12) === "WEBP";
   const header = await archive.getHeader();
-  assert.equal(header.tileType, TileType.Png);
+  assert.equal(header.tileType, format === "png" ? TileType.Png : TileType.Webp);
   assert.equal(header.maxZoom, 17);
   const metadata = await archive.getMetadata();
+  if (format === "webp") assert.equal(metadata.format, "webp");
   assert.deepEqual(sorted(metadata.cellRuns ? fromRuns(metadata.cellRuns) : metadata.cells), sorted(cells));
   const dtm = metadata.dtmCellRuns ? fromRuns(metadata.dtmCellRuns) : (metadata.dtmCells ?? []);
   assert.deepEqual(sorted(dtm), sorted(process.env.DTM_CELLS ? JSON.parse(await readFile(process.env.DTM_CELLS, "utf8")) : []));
   let count = 0;
   async function check(folder, name, shard) {
     const id = Number.parseInt(name, 10);
-    assert.equal(name, id + ".png");
+    assert.equal(name, id + ext);
     if (shard !== undefined) assert.equal(String(Math.floor(id / 4096)), shard);
     const tile = await archive.getZxy(...tileIdToZxy(id));
-    assert.ok(tile && Buffer.from(tile.data).equals(await readFile(folder + "/" + name)), name);
+    const bytes = tile && Buffer.from(tile.data);
+    assert.ok(bytes && signed(bytes) && bytes.equals(await readFile(folder + "/" + name)), name);
     count++;
   }
+  // WebP staging keeps no PNG once pack has finished: a leftover one means an unfinished encode.
+  const leftover = name => assert.ok(format === "png" || !name.endsWith(".png"), "unencoded staging tile " + name);
   const xyz = root + "/xyz";
   const digestFile = path + ".tiles.json";
   let staged = false;
@@ -72,12 +84,16 @@ try {
     for await (const entry of await opendir(xyz)) {
       if (entry.isDirectory()) {
         const folder = xyz + "/" + entry.name;
-        for await (const item of await opendir(folder))
-          if (item.name.endsWith(".png")) {
+        for await (const item of await opendir(folder)) {
+          leftover(item.name);
+          if (item.name.endsWith(ext)) {
             staged = true;
             await check(folder, item.name, entry.name);
           }
-      } else if (entry.name.endsWith(".png")) {
+        }
+      } else {
+        leftover(entry.name);
+        if (!entry.name.endsWith(ext)) continue;
         staged = true;
         await check(xyz, entry.name);
       }
@@ -96,7 +112,7 @@ try {
         previous = e.id;
         end += e.length;
         const tile = await archive.getZxy(...tileIdToZxy(e.id));
-        assert.ok(tile && tile.data.byteLength === e.length, "tile " + e.id);
+        assert.ok(tile && tile.data.byteLength === e.length && signed(Buffer.from(tile.data)), "tile " + e.id);
         hash.update(new Uint8Array(tile.data));
         count++;
       }

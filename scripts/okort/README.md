@@ -92,9 +92,10 @@ Open the printed Next URL on 127.0.0.1 with
 loopback Range server and passes NEXT_PUBLIC_OKORT_URL to Next. Stop with Ctrl+C.
 Use a fresh xyz directory for a different grid or new source imagery. The packer
 samples UTM at Web Mercator pixel centres (bilinear at z17), assembles lower
-zooms from 2×2 tiles and streams PNGs into a PMTiles v3 file in Hilbert order.
+zooms from 2×2 tiles and streams the tiles (PNG, or WebP with TILE_FORMAT=webp, see
+[Tile format](#tile-format)) into a PMTiles v3 file in Hilbert order.
 Header bounds cover both forests. The cells metadata excludes the intervening
-gap. Verify compares every tile byte for byte with the staging PNG via pmtiles.
+gap. Verify compares every tile byte for byte with the staged tile via pmtiles.
 Publish the archive separately from the app. It must support CORS and HTTP Range.
 
 ## Neighbour rendering
@@ -230,18 +231,57 @@ print touches one. Rebuilding after more point-cloud blocks shrinks the list,
 which replaces the DTM sheets.
 
 ```sh
-export WORK=/srv/run-01 GRID=/srv/run-01/grid.json ARCHIVE=okort-2023.pmtiles
+export WORK=/srv/run-01 GRID=/srv/run-01/grid.json ARCHIVE=okort-2023.pmtiles TILE_FORMAT=webp
 node scripts/okort/pack.mjs --crs EPSG:25832
 node scripts/okort/verify.mjs
 ```
 
 z17 renders in worker threads (JOBS, default up to 8; each holds about 200 MB
-of decoded sheets, so use 3–4 on a shared machine). Lower zooms are assembled
+of decoded sheets, so use 3–4 on a shared machine). JOBS also sizes libuv's
+thread pool (`threads.mjs`), which caps how many sharp encodes run at once; an
+explicit UV_THREADPOOL_SIZE wins. Lower zooms are assembled
 from 2×2 children. The packer checks dimensions and hashes the ordered inputs
 before reusing staged tiles. It shards xyz by groups of 4096 Hilbert IDs.
-Verification compares every PNG with the PMTiles reader. Legacy flat pilot
+Verification compares every staged tile with the PMTiles reader. Legacy flat pilot
 staging remains readable by verify. Do not publish a national archive through
 the pilot's whole-archive offline download.
+
+### Tile format
+
+`TILE_FORMAT` (pack and verify alike) is `png` (default) or `webp`. PNG output
+is byte-identical to archives packed before the option existed, so the pilot can
+be rebuilt exactly. `webp` is lossless WebP with libwebp's near-lossless
+preprocessing (`nearLossless: true, quality: 60, effort: 6`): each colour
+channel may move by at most a few levels, alpha stays exact, and the archive is
+about half the size. `WEBP_EFFORT` (0-6, default 6) trades CPU for size: 6 is
+about 170 ms per tile, 4 about 100 ms for roughly one percentage point more.
+The header's tile type is WebP and the metadata gains
+`"format": "webp"`; the app reads both types.
+
+The whole pyramid is still built from lossless PNG staging. Only after the last
+zoom level is staged is each PNG encoded once to WebP and replaced, so lower zooms
+never decode an already near-lossless child and the error does not compound.
+A resumed run skips tiles already encoded. The digest of the inputs includes
+the encoder settings, so PNG and WebP runs never share a staging area.
+
+Measured on block 6160_520 (100 sheets, 4,694 tiles, JOBS=8), colours compared
+premultiplied by alpha:
+
+| | PNG | WebP near-lossless 60 |
+|---|---|---|
+| archive | 203.4 MB | 104.0 MB (51 %) |
+| max channel difference per zoom (z8–z17) | 0 | 2.0–3.98 |
+| mean channel difference per zoom | 0 | 0.01–0.62 |
+| alpha changed on fully transparent or opaque pixels | – | 0 |
+| pack CPU time (user) | 114 s | 897 s |
+
+Encoding costs about 170 ms CPU per tile at effort 6 (effort 4: about 100 ms
+for one percentage point more), so a national repack needs roughly 0.17 s ×
+tiles / JOBS extra wall time. Why near-lossless and not lossy: on 200 random
+tiles of the 2026-12 archive lossless WebP gave 74 % of PNG, near-lossless 60
+gave 52 % with at most 4 levels of difference (PSNR 51.9 dB), while lossy WebP
+q95 (31 %, edges blurred, max 119) and AVIF q90 (32 %, max 40) soften the thin
+lines an orienteering map is made of.
 
 ### Metadata
 
@@ -254,9 +294,10 @@ and `dtmCells` pairs too (`cellKeys` in `src/lib/map/okort.ts`).
 
 ### Incremental mode
 
-Sheets, staging and archive are each about the size of the sheets (the archive
-is about 1.02 × the sheet PNG bytes, 1.5–2 MB per km²), so a one-shot run needs
-three times the sheets. Incremental mode needs a little more than one:
+Sheets, staging and archive are each about the size of the sheets (a PNG archive
+is about 1.02 × the sheet PNG bytes, 1.5–2 MB per km²; WebP about half that), so a
+one-shot run needs three times the sheets. The PNG staging is at its largest before
+the WebP encode starts shrinking it. Incremental mode needs a little more than one:
 
 - `DELETE_SHEETS=1` deletes each sheet once every z17 chunk up to its last use
   is staged.
