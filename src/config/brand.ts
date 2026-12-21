@@ -80,7 +80,7 @@ const BRANDS: Record<BrandId, Brand> = {
     github: "https://github.com/mahope/kort",
     jsonLdAuthor: { name: "Mads Holst Jensen", url: "https://mahoje.dk" },
     get appStore() {
-      return process.env.NEXT_PUBLIC_APP_LINKS === "on" ? APP_LINKS : undefined;
+      return process.env.NEXT_PUBLIC_APP_LINKS === "off" ? undefined : APP_LINKS;
     },
   },
   solaris: {

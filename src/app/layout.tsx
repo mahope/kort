@@ -41,8 +41,6 @@ export const metadata: Metadata = {
     icon: brand.logo.favicon,
     apple: brand.logo.icon192,
   },
-  // Smart app banner in iOS Safari (<meta name="apple-itunes-app">), only for the brand that has the app.
-  ...(brand.appStore ? { itunes: { appId: brand.appStore.appId } } : {}),
 };
 
 export const viewport: Viewport = {
