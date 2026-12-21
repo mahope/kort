@@ -31,6 +31,7 @@ const deleteSheets = process.env.DELETE_SHEETS === "1",
   deleteStaging = process.env.DELETE_STAGING === "1";
 // MIN_FREE_GB: abort before the volume drops below this much free space.
 const minFree = Number(process.env.MIN_FREE_GB || 0) * 1e9;
+if (!Number.isFinite(minFree) || minFree < 0) throw Error("Invalid MIN_FREE_GB");
 const jobs = Number(process.env.JOBS || Math.max(1, Math.min(8, availableParallelism() - 2)));
 if (!Number.isInteger(jobs) || jobs < 1) throw Error("Invalid JOBS");
 let ids = new Set();
@@ -42,10 +43,10 @@ const file = id => shard(id) + "/" + id + ".png";
 // Worst-case bytes one 256-tile portion writes (z17 tiles stay well under 200 KB each).
 const portion = 64e6;
 // `pending` portions may still be written after the check, so they must fit above the floor too.
-async function guard(pending = 0) {
+async function guard(pending = 0, bytes = 0) {
   if (!minFree) return;
   const s = await statfs(root);
-  if (s.bavail * s.bsize - pending * portion < minFree) throw Error("Less than MIN_FREE_GB free under " + root);
+  if (s.bavail * s.bsize - pending * portion - bytes < minFree) throw Error("Less than MIN_FREE_GB free under " + root);
 }
 
 // A resumed pyramid must have exactly the same sources, including along joins.
@@ -256,15 +257,19 @@ const output = await open(dest + ".part", "w");
 const tiles = createHash("sha256");
 try {
   for (const block of [header, index, meta, ...leaves]) await output.writeFile(block);
+  let copied = 0;
   for (const [i, id] of ordered.entries()) {
+    // Without DELETE_STAGING the archive grows by the next batch before the next check: reserve twice
+    // its likely size (the mean tile so far, or 64 KB before the first tile).
+    if (i % 4096 === 0) await guard(0, deleteStaging ? 0 : 2 * 4096 * (i ? copied / i : 65536));
     const bytes = await readFile(file(id));
     await output.writeFile(bytes);
+    copied += bytes.length;
     tiles.update(bytes);
     if (deleteStaging) {
       await unlink(file(id));
       if (i + 1 === ordered.length || shard(ordered[i + 1]) !== shard(id)) await rmdir(shard(id)).catch(() => {});
     }
-    if (i % 4096 === 0) await guard();
   }
   if ((await output.stat()).size !== l + leafSize + size) throw Error("Incomplete archive");
 } finally {
