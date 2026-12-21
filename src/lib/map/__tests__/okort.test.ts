@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { PMTiles, TileType, type Header } from "pmtiles";
 import { cellKeys, covers, pilotCoverage, withoutVegetation, withoutVegetationIn } from "../okort";
-import { areaTilePlan, offlineLayerIds } from "@/lib/offline/tiles";
+import { areaTilePlan, offlineLayerIds, okortOffline } from "@/lib/offline/tiles";
 import { utmToLatlng } from "@/lib/geo/utm";
 
 const coverage = {
@@ -18,6 +18,13 @@ it("checks header bounds and excludes the gap between the two forests", () => {
   expect(covers(coverage, 9.7, 56.5)).toBe(false);
   expect(covers({ ...coverage, maxLat: 56.79 }, 9.85, 56.8)).toBe(false);
   expect(covers(null, 9.85, 56.8)).toBe(false);
+});
+
+it("never saves a national archive whole for offline use", () => {
+  expect(okortOffline("https://tiles.mahoje.dk/okort-20261221-c5b67a.pmtiles")).toEqual({ noOffline: true });
+  expect(okortOffline("https://tiles.mahoje.dk/okort-pilot.pmtiles")).toEqual({
+    offlineFile: { url: "https://tiles.mahoje.dk/okort-pilot.pmtiles", bytes: 106_010_220 },
+  });
 });
 
 it("saves the pilot archive once, with its size counted once", () => {
