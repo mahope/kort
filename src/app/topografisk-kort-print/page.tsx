@@ -1,7 +1,6 @@
 import { guides } from "@/config/guides";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import { getBrand } from "@/config/brand";
 import { LINK_CLASS, LINK_MUTED_CLASS } from "@/lib/ui/linkClasses";
 
@@ -316,7 +315,6 @@ export default function LandingPage() {
             >
               Open source
             </a>
-            <AppStoreLink />
             {" "}&middot;{" "}
             <a
               href={getBrand().credit.url}

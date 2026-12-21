@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import { LINK_CLASS } from "@/lib/ui/linkClasses";
 
 export default function AboutMahoje() {
@@ -112,8 +111,6 @@ export default function AboutMahoje() {
               </li>
             </ul>
           </section>
-
-          <AppStoreLink />
 
           <section>
             <h2 className="text-lg font-semibold mb-3">Altid gratis</h2>

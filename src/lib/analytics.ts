@@ -77,6 +77,9 @@ export function scrubPayload(_type: string, payload: Payload): Payload | false {
 /** Same event name and prop as Plausible's outbound-link tracking, so imported history lines up. */
 export const OUTBOUND_EVENT = "Outbound Link: Click";
 
+const appPlacements = ["sidebar_top", "sidebar_bund", "guide", "print_guide", "om", "andet"] as const;
+export type AppPlacement = (typeof appPlacements)[number];
+
 function trackOutboundClick(event: Event) {
   const target = event.target as Element | null;
   const link = target?.closest?.("a[href]") as HTMLAnchorElement | null;
@@ -89,6 +92,12 @@ function trackOutboundClick(event: Event) {
   }
   if (!url.protocol.startsWith("http") || url.hostname === window.location.hostname) return;
   void trackEvent(OUTBOUND_EVENT, { url: url.href });
+
+  const butik = url.hostname === "apps.apple.com" ? "ios" : url.hostname === "play.google.com" ? "android" : null;
+  if (!butik) return;
+  const placement = link.closest<HTMLElement>("[data-app-placering]")?.dataset.appPlacering;
+  const placering = appPlacements.find((value) => value === placement) ?? "andet";
+  void trackEvent("app_butik_klik", { butik, placering });
 }
 
 export async function trackEvent(

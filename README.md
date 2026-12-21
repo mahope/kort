@@ -6,11 +6,11 @@ and grid, and download. No login, no cookies.
 **Topokortet:** [topokortet.dk](https://topokortet.dk) and [kort.mahoje.dk](https://kort.mahoje.dk), also available as
 [kort.solaris.dk](https://kort.solaris.dk) for the scout group Solaris
 
-**Kort mobile app:** Store links are off by default. Verify both listings in
-`APP_LINKS` in `src/config/brand.ts`, especially the pending Google Play listing,
-before setting the build argument `NEXT_PUBLIC_APP_LINKS=on` and rebuilding.
-This enables the official badges, Safari smart banner and iOS structured data
-on Topokortet only. Unset the flag and rebuild to disable them.
+**Kort mobile app:** Topokortet shows App Store and Google Play badges at the
+bottom of the map sidebar and on [the app guide](https://topokortet.dk/kort-app).
+Set the build argument `NEXT_PUBLIC_APP_LINKS=off` and rebuild to hide the
+badges and iOS structured data. Solaris never displays them. See
+[store click measurement](docs/domain-move.md#store-clicks-on-both-origins).
 
 The [map guides](src/config/guides.ts) are pre-rendered with FAQ structured
 data and link to specific map views. Solaris keeps its existing pages.

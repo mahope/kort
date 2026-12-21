@@ -68,6 +68,7 @@ export default async function GuidePage(props: Props) {
             <p>{answer}</p>
           </section>
         ))}
+        {slug === "kort-app" && <AppStoreLink placering="guide" />}
         {slug === "kort-app" && <Link prefetch={false} className={LINK_CLASS} href="/app/hjaelp">Hjælp til Kort-appen</Link>}
       </article>
       <nav aria-label="Flere kort" className="border-y border-border py-5">
@@ -80,7 +81,6 @@ export default async function GuidePage(props: Props) {
         </ul>
       </nav>
       <footer className="space-y-3 pt-6 text-sm leading-relaxed text-text-secondary">
-        <AppStoreLink />
         <p>Kortdata © Klimadatastyrelsen, <a className={LINK_CLASS} href={KDS_LICENCE_URL}>CC BY 4.0</a>.</p>
         {slug === "orienteringskort" && <p>{OKORT_CREDIT}</p>}
         {slug === "soekort" && (

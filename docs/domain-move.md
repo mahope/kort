@@ -15,3 +15,17 @@
 4. In the old Search Console property open Settings, Change of address, select topokortet.dk and validate the move. Monitor indexing, errors, old endpoints and traffic on both origins. Keep DNS and TLS active for the app endpoints indefinitely.
 
 Rollback: disable the rule, purge cached redirects on the old host and verify direct 200 responses again. Cancel the address change in the old property if submitted. Keep both origins serving the same content for clients with cached 301s. To reverse the canonical move as well, rebuild with the old origin, remove the move notice and resubmit the old sitemap.
+
+## Store clicks on both origins
+
+The map sidebar footer (`sidebar_bund`) and `/kort-app` (`guide`) use the same
+store URLs from `src/config/brand.ts`. App Store gets `ct=<placement>`.
+Google Play keeps the package ID and gets a URL-encoded `referrer` containing
+`utm_source=web&utm_content=<placement>`.
+
+On either production host, each badge click reports both `Outbound Link: Click`
+with the destination URL and `app_butik_klik` with `butik` (`ios` or `android`)
+and `placering` from the badge wrapper. Unknown placements use `andet`.
+The shared Umami funnel measures outgoing clicks, not installs. Check the
+build argument if the badges are missing. An explicit `NEXT_PUBLIC_APP_LINKS=off`
+overrides the default.

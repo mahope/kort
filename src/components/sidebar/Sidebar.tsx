@@ -182,7 +182,6 @@ function SidebarContent() {
           </a>
           <h1 className="text-[20px] md:mt-4 md:text-[26px] text-foreground">{brand.siteName}</h1>
           <p className="mt-1 text-sm text-text-secondary max-md:hidden">{brand.tagline}</p>
-          <AppStoreLink className="mt-1 max-md:hidden" />
         </div>
       ) : (
       <div>
@@ -284,7 +283,6 @@ function SidebarContent() {
               </a>
             </>
           )}
-          <AppStoreLink />
           {brand.id === "mahoje" && (
             <>
               <span>&middot;</span>
@@ -296,6 +294,7 @@ function SidebarContent() {
         </div>
         <ThemeToggle />
       </div>
+      <AppStoreLink placering="sidebar_bund" />
     </div>
   );
 }

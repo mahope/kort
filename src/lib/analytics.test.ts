@@ -7,6 +7,7 @@ afterEach(() => {
 });
 
 function fakeDom(hostname: string) {
+  const dom = document;
   const appended: Array<{ src: string; defer: boolean; dataset: Record<string, string> }> = [];
   const listeners: Array<(e: unknown) => void> = [];
   vi.stubGlobal("window", { location: { hostname, href: `https://${hostname}/`, origin: `https://${hostname}` } });
@@ -16,8 +17,16 @@ function fakeDom(hostname: string) {
     addEventListener: (_type: string, fn: (e: unknown) => void) => listeners.push(fn),
   });
   return Object.assign(appended, {
-    click: (href: string) =>
-      listeners.forEach((fn) => fn({ target: { closest: () => ({ href }) } })),
+    click: (href: string, placering?: string) => {
+      const wrapper = dom.createElement("span");
+      if (placering) wrapper.dataset.appPlacering = placering;
+      const link = dom.createElement("a");
+      link.href = new URL(href, window.location.href).href;
+      const target = dom.createElement("img");
+      wrapper.append(link);
+      link.append(target);
+      listeners.forEach((fn) => fn({ target }));
+    },
   });
 }
 
@@ -123,4 +132,23 @@ it("tracks outbound link clicks like Plausible did, and ignores internal links",
   expect(track).not.toHaveBeenCalled();
   dom.click("https://dataforsyningen.dk/");
   expect(track).toHaveBeenCalledWith("Outbound Link: Click", { url: "https://dataforsyningen.dk/" });
+  expect(track).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["topokortet.dk", "apps.apple.com", "ios", "sidebar_bund", "sidebar_bund"],
+  ["kort.mahoje.dk", "play.google.com", "android", "guide", "guide"],
+  ["topokortet.dk", "apps.apple.com", "ios", "unexpected", "andet"],
+])("reports both events for %s links to %s", async (host, store, butik, placement, placering) => {
+  vi.stubEnv("NEXT_PUBLIC_BRAND", "mahoje");
+  const dom = fakeDom(host);
+  const track = vi.fn();
+  Object.assign(window, { umami: { track } });
+  const { enableAnalytics } = await import("./analytics");
+  await enableAnalytics();
+  const url = `https://${store}/app?id=123`;
+  dom.click(url, placement);
+  expect(track).toHaveBeenCalledTimes(2);
+  expect(track).toHaveBeenCalledWith("Outbound Link: Click", { url });
+  expect(track).toHaveBeenCalledWith("app_butik_klik", { butik, placering });
 });
