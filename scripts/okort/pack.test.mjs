@@ -146,5 +146,10 @@ test("a resumed or incremental WebP pack writes the same archive, and verify ins
   await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], { env: { ...options.env, WORK: base + "/png", GRID: base + "/png/grid.json", TILE_FORMAT: "webp" } })).rejects.toThrow();
   // An unencoded PNG left in the flat staging folder fails a WebP verify too.
   await writeFile(base + "/webp/xyz/123.png", png);
-  await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], { env: { ...options.env, TILE_FORMAT: "webp" } })).rejects.toThrow(/unencoded staging tile 123\.png/);
+  try {
+    await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], { env: { ...options.env, TILE_FORMAT: "webp" } })).rejects.toThrow(/unencoded staging tile 123\.png/);
+  } finally {
+    // The WebP staging is shared with the pixel test, which reads every entry in xyz/ as a folder.
+    await rm(base + "/webp/xyz/123.png", { force: true });
+  }
 }, 360_000);
