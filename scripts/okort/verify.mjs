@@ -91,7 +91,9 @@ try {
             await check(folder, item.name, entry.name);
           }
         }
-      } else if (entry.name.endsWith(ext)) {
+      } else {
+        leftover(entry.name);
+        if (!entry.name.endsWith(ext)) continue;
         staged = true;
         await check(xyz, entry.name);
       }

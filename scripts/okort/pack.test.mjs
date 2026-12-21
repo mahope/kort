@@ -30,12 +30,15 @@ function sheet() {
 }
 
 let base, png;
+// The packer's own options, cleared so a shell that exported them (as the README does) cannot change the fixture.
+const PACK_ENV = ["ARCHIVE", "DELETE_SHEETS", "DELETE_STAGING", "DTM_CELLS", "MANIFEST", "MIN_FREE_GB", "TILE_FORMAT", "UV_THREADPOOL_SIZE"];
+const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !PACK_ENV.includes(key)));
 async function pack(name, env = {}) {
   const work = base + "/" + name;
   await mkdir(work + "/sheets/" + cell[1] + "_" + cell[0], { recursive: true });
   await writeFile(work + "/sheets/" + cell[1] + "_" + cell[0] + "/map.png", png);
   await writeFile(work + "/grid.json", JSON.stringify([cell]));
-  const options = { env: { ...process.env, WORK: work, GRID: work + "/grid.json", JOBS: "4", TILE_FORMAT: "", ...env } };
+  const options = { env: { ...clean, WORK: work, GRID: work + "/grid.json", JOBS: "4", ...env } };
   await run(process.execPath, [import.meta.dirname + "/pack.mjs", "--crs", "EPSG:25832"], options);
   const { stdout } = await run(process.execPath, [import.meta.dirname + "/verify.mjs"], options);
   return { work, path: work + "/okort-pilot.pmtiles", verified: stdout };
@@ -76,19 +79,22 @@ afterAll(async () => {
 });
 
 const sha = async path => createHash("sha256").update(await readFile(path)).digest("hex");
-let reference;
+// The PNG and WebP archives are packed once, by whichever test needs them first, so each test also runs alone.
+const packed = {};
+const archive = name => (packed[name] ??= pack(name, name === "webp" ? { TILE_FORMAT: "webp" } : {}));
 
 test("TILE_FORMAT=png packs byte-identically to the PNG-only packer", async () => {
-  const { path, verified } = await pack("png");
+  const { path, verified } = await archive("png");
   expect(await sha(path)).toBe(PNG_ARCHIVE);
   expect(verified).toMatch(/Verified \d+ tiles against staging/);
-  reference = await tiles(path);
+  const reference = await tiles(path);
   expect(reference.header.tileType).toBe(TileType.Png);
   expect(reference.metadata.format).toBeUndefined();
 }, 120_000);
 
 test("TILE_FORMAT=webp packs every PNG tile near-losslessly and keeps transparency", async () => {
-  const { work, path, verified } = await pack("webp", { TILE_FORMAT: "webp" });
+  const reference = await tiles((await archive("png")).path);
+  const { work, path, verified } = await archive("webp");
   expect(verified).toMatch(/Verified \d+ tiles against staging/);
   const packed = await tiles(path);
   expect(packed.header.tileType).toBe(TileType.Webp);
@@ -121,10 +127,13 @@ test("TILE_FORMAT=webp packs every PNG tile near-losslessly and keeps transparen
   expect(partial).toBeGreaterThan(0);
   expect(changed).toBe(0);
   expect(worst).toBeLessThanOrEqual(4);
-}, 120_000);
+  // Near-lossless, not lossless: the encoder rounds some of the fixture's colours, so plain lossless WebP fails here.
+  expect(worst).toBeGreaterThan(0);
+}, 240_000);
 
 test("a resumed or incremental WebP pack writes the same archive, and verify insists on the format", async () => {
-  const staged = await sha(base + "/webp/okort-pilot.pmtiles");
+  await archive("png");
+  const staged = await sha((await archive("webp")).path);
   // Resume on the finished staging: nothing is rendered or encoded again.
   await pack("webp", { TILE_FORMAT: "webp" });
   expect(await sha(base + "/webp/okort-pilot.pmtiles")).toBe(staged);
@@ -132,7 +141,10 @@ test("a resumed or incremental WebP pack writes the same archive, and verify ins
   const incremental = await pack("webp-incremental", { TILE_FORMAT: "webp", DELETE_SHEETS: "1", DELETE_STAGING: "1" });
   expect(incremental.verified).toMatch(/against .*\.tiles\.json/);
   expect(await sha(incremental.path)).toBe(staged);
-  const options = { env: { ...process.env, WORK: base + "/webp", GRID: base + "/webp/grid.json", TILE_FORMAT: "png" } };
+  const options = { env: { ...clean, WORK: base + "/webp", GRID: base + "/webp/grid.json", TILE_FORMAT: "png" } };
   await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], options)).rejects.toThrow();
   await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], { env: { ...options.env, WORK: base + "/png", GRID: base + "/png/grid.json", TILE_FORMAT: "webp" } })).rejects.toThrow();
-}, 180_000);
+  // An unencoded PNG left in the flat staging folder fails a WebP verify too.
+  await writeFile(base + "/webp/xyz/123.png", png);
+  await expect(run(process.execPath, [import.meta.dirname + "/verify.mjs"], { env: { ...options.env, TILE_FORMAT: "webp" } })).rejects.toThrow(/unencoded staging tile 123\.png/);
+}, 360_000);
