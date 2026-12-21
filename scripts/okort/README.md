@@ -302,7 +302,9 @@ plantations should come out close to the point cloud. Green under a closed
 canopy cannot: in the point cloud that is undergrowth seen through gaps (low
 returns under tall trees, `thresold5`). On the surface model, mature forest is
 white whether or not it is passable. Leaf-off scanning and the 0.4 m DSM's
-highest-hit rule may also leave thin deciduous crowns lower than they are. The
+highest-hit rule may also leave thin deciduous crowns lower than they are. Vegetation from 0.5 to 1.2 m (heather, tall grass) can trigger
+the undergrowth marking (`undergrowth=0.35`), as low returns do in the point
+cloud; `MIN_HEIGHT=1.2` turns that off. The
 thresholds are pilot hypotheses, like the rest of `pullauta.ini`. If the
 pilot is good enough to use, label these sheets in the app, the PDF,
 `dataSources.ts` and NOTICE.md as vegetation from the surface model, not
