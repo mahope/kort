@@ -153,10 +153,14 @@ for (let z = max; z >= min; z--) {
   if (z === max) await renderMax(level);
   else {
     // Lower zooms are sharp work (libuv threads), so a promise pool is enough.
+    // Check the disk every 256 tiles (about 20 MB at z16), not only per level: z16 alone writes
+    // ~10 GB, and other queue jobs can fill the volume while it runs.
     const queue = level.values();
+    let written = 0;
     await Promise.all(Array.from({ length: jobs }, async () => {
       for (const id of queue) {
         if (existsSync(file(id))) continue;
+        if (++written % 256 === 0) await guard();
         const [, x, y] = tileIdToZxy(id);
         const parts = [];
         for (let i = 0; i < 4; i++) {

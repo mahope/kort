@@ -99,6 +99,13 @@ it("expands the national archive's cell runs and prefers them over pairs", () =>
   expect(cellKeys(undefined, undefined)).toBeNull();
 });
 
+it("rejects cell runs that would expand past the size of Denmark", () => {
+  expect(cellKeys([[550, 6295, 1_000_000_000]], undefined)).toBeNull();
+  expect(cellKeys(Array.from({ length: 101 }, (_, i) => [0, i, 1000]), undefined)).toBeNull();
+  expect(cellKeys([[550, 6295, 1.5]], undefined)).toBeNull();
+  expect(cellKeys([[550, 6295, 1000]], undefined)!.size).toBe(1000);
+});
+
 it("reads cellRuns and dtmCellRuns from a national archive", async () => {
   const header = vi.spyOn(PMTiles.prototype, "getHeader")
     .mockResolvedValue({ minLon: 9.5, maxLon: 9.9, minLat: 56.1, maxLat: 56.85, tileType: TileType.Png } as Header);

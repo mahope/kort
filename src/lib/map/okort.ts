@@ -71,8 +71,11 @@ let latest: Coverage | null = null;
 /** The coverage once pilotCoverage() has loaded it, for synchronous callers such as the PDF credits. */
 export const loadedCoverage = () => latest;
 
+/** Denmark is about 43,000 km²; no archive can hold more 1 km cells than this. Mirrors scripts/okort/cellruns.mjs. */
+const MAX_CELLS = 100_000;
+
 const validCells = (cells: unknown): cells is number[][] =>
-  Array.isArray(cells) && cells.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger));
+  Array.isArray(cells) && cells.length <= MAX_CELLS && cells.every((c) => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger));
 
 /**
  * Cell keys "east,north" from the archive metadata: `runs` ([east, north, count] along a row,
@@ -83,6 +86,8 @@ export function cellKeys(runs: unknown, pairs: unknown): Set<string> | null {
   if (runs !== undefined) {
     if (!Array.isArray(runs) || !runs.every((r) => Array.isArray(r) && r.length === 3 && r.every(Number.isInteger) && r[2] > 0))
       return null;
+    // Bound the expansion before the loop: a corrupt count must not freeze the main thread.
+    if ((runs as number[][]).reduce((sum, r) => sum + r[2], 0) > MAX_CELLS) return null;
     const keys = new Set<string>();
     for (const [e, n, count] of runs as number[][]) for (let i = 0; i < count; i++) keys.add(`${e + i},${n}`);
     return keys;

@@ -264,7 +264,9 @@ three times the sheets. Incremental mode needs a little more than one:
   archive and writes `<archive>.tiles.json` (tile count and SHA-256 over all tile
   bytes in ID order). verify then walks the directories itself, reads every tile
   through the PMTiles reader and compares count and digest.
-- `MIN_FREE_GB=n` aborts as soon as the volume has less than n GB free.
+- `MIN_FREE_GB=n` aborts as soon as the volume has less than n GB free. It is
+  checked every 256 tiles at every zoom and every 4,096 tiles while writing the
+  archive, so other jobs filling the volume mid-level are caught too.
 
 Both delete modes need an empty xyz directory: a crashed run starts again from
 the block tars. The output is byte-identical to a one-shot run.
@@ -282,7 +284,9 @@ overwritten. `okort-<id>.json` beside each archive holds its block manifest, and
 until the app has switched.
 
 A weekly job on the render coordinator (Sunday 01:00 UTC) lists the finished
-point-cloud and DTM block tars, stops if the set matches `latest.json`, and
+point-cloud and DTM block tars, stops if the set matches `latest.json` (read
+with the key; an unreadable or malformed `latest.json` stops the run with an
+alert, only a missing one counts as the first publication), and
 otherwise unpacks them one tar at a time, packs in incremental mode with an
 80 GiB floor, verifies, uploads multipart (64 MiB parts) and compares the
 bucket's ETag with the MD5 of the local parts before writing `latest.json`. A

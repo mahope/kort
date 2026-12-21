@@ -14,4 +14,6 @@ test("reject duplicates and malformed runs", () => {
   expect(() => fromRuns([[1, 2, 0]])).toThrow();
   expect(() => fromRuns([[1, 2]])).toThrow();
   expect(() => fromRuns("1,2")).toThrow();
+  expect(() => fromRuns([[550, 6295, 1_000_000_000]])).toThrow("too many");
+  expect(() => fromRuns(Array.from({ length: 101 }, (_, i) => [0, i, 1000]))).toThrow("too many");
 });
