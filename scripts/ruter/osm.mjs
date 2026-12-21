@@ -214,6 +214,9 @@ export function isHikingRoute(tags) {
   if (tags.type !== "route" && tags.type !== "superroute") return false;
   if (tags.route !== "hiking" && tags.route !== "foot") return false;
   if (tags.state === "proposed" || tags.state === "disused" || tags.state === "abandoned") return false;
+  // Node networks (Dutch, Belgian and German "knooppunt" legs between numbered
+  // junctions) and basic way networks are network segments, not routes.
+  if (tags["network:type"] === "node_network" || tags["network:type"] === "basic_network") return false;
   return osmNetwork(tags) !== null && Boolean(tags.name || tags.ref);
 }
 

@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { getBrand } from "@/config/brand";
 import { fetchManifest } from "@/lib/ruter/server";
 
-export const revalidate = 86400;
+// Per request, so the route sitemaps appear without a rebuild; the manifest is cached for a day.
+export const dynamic = "force-dynamic";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const baseUrl = getBrand().baseUrl;

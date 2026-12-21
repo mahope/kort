@@ -121,6 +121,10 @@ describe("route filter and names", () => {
     expect(isHikingRoute({ type: "route", route: "hiking", network: "lwn" })).toBe(false);
     expect(isHikingRoute({ type: "route", route: "hiking", network: "lwn", name: "x", state: "proposed" })).toBe(false);
   });
+  it("leaves out legs of node networks", () => {
+    expect(isHikingRoute({ type: "route", route: "hiking", network: "lwn", name: "12-34", "network:type": "node_network" })).toBe(false);
+    expect(isHikingRoute({ type: "route", route: "hiking", network: "lwn", name: "x", "network:type": "basic_network" })).toBe(false);
+  });
   it("puts a short ref in front unless the name already has it", () => {
     expect(osmName({ name: "Kungsleden" })).toBe("Kungsleden");
     expect(osmName({ ref: "GR 20", name: "Fra li monti" })).toBe("GR 20 Fra li monti");

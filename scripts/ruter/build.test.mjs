@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crossBorderKeep, diffRoutes, routeHash } from "./build.mjs";
+import { crossBorderKeep, diffRoutes, routeHash, zoomFilter } from "./build.mjs";
 import { routeElevation } from "./elevation.mjs";
 
 describe("cross-border routes", () => {
@@ -60,5 +60,14 @@ describe("route elevation", () => {
   it("gives up when the terrain model has too many holes", async () => {
     const heights = async (pts) => pts.map((_, i) => (i % 3 ? NaN : 10));
     expect(await routeElevation(line, heights)).toBeNull();
+  });
+});
+
+describe("tile zoom filter", () => {
+  it("shows international routes from zoom 3 and local ones from zoom 9", () => {
+    const f = JSON.parse(zoomFilter()).ruter;
+    expect(f[0]).toBe("any");
+    expect(f[1]).toEqual(["all", ["==", "net", 0], [">=", "$zoom", 3]]);
+    expect(f[4]).toEqual(["all", ["==", "net", 3], [">=", "$zoom", 9]]);
   });
 });

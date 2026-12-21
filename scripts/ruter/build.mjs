@@ -43,6 +43,16 @@ const TILE_TOLERANCE_M = 5;
 /** First zoom a route shows at, by network. */
 export const MINZOOM = { international: 3, national: 5, regional: 7, local: 9 };
 
+/**
+ * tippecanoe feature filter (-j) that applies MINZOOM by the `net` attribute.
+ * A per-feature "tippecanoe": { minzoom } is not used: tippecanoe 2.49 then
+ * keeps only one feature per tile.
+ */
+export function zoomFilter() {
+  const rules = NETWORKS.map((net, i) => ["all", ["==", "net", i], [">=", "$zoom", MINZOOM[net]]]);
+  return JSON.stringify({ ruter: ["any", ...rules] });
+}
+
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const option = (name) => {
@@ -199,7 +209,6 @@ async function main() {
       const lines = r.lines.map((l) => simplifyLine(l, TILE_TOLERANCE_M));
       tileLines.push(JSON.stringify({
         type: "Feature",
-        tippecanoe: { minzoom: MINZOOM[r.network] },
         properties: { id: `${cc}/${r.id}`, kind: KINDS.indexOf(r.kind), net: NETWORKS.indexOf(r.network) },
         geometry: lines.length === 1 ? { type: "LineString", coordinates: lines[0] } : { type: "MultiLineString", coordinates: lines },
       }));
@@ -234,11 +243,12 @@ async function main() {
   if (!flag("--no-tiles")) {
     const inputs = (await readdir(join(work, "tiles"))).filter((f) => f.endsWith(".geojsonl") && countries.includes(f.slice(0, 2))).map((f) => join(work, "tiles", f));
     execFileSync("tippecanoe", [
-      "-o", join(out, "ruter.pmtiles.part"), "--force", "-l", "ruter", "-Z3", "-z13", "-P",
-      "--drop-densest-as-needed", "--extend-zooms-if-still-dropping", "--quiet",
+      // tippecanoe picks the format from the extension: keep .pmtiles last, or it writes MBTiles.
+      "-o", join(out, "ruter.part.pmtiles"), "--force", "-l", "ruter", "-Z3", "-z13", "-P",
+      "--drop-densest-as-needed", "--extend-zooms-if-still-dropping", "--quiet", "-j", zoomFilter(),
       "-n", "Ruter", "-A", "GeoFA (CC BY 4.0), © OpenStreetMap-bidragydere (ODbL)", ...inputs,
     ], { stdio: "inherit" });
-    await rename(join(out, "ruter.pmtiles.part"), join(out, "ruter.pmtiles"));
+    await rename(join(out, "ruter.part.pmtiles"), join(out, "ruter.pmtiles"));
   }
 
   const manifest = {
@@ -252,7 +262,7 @@ async function main() {
   if (existsSync(join(out, "ruter.pmtiles"))) console.log(`ruter.pmtiles: ${((await stat(join(out, "ruter.pmtiles"))).size / 1e6).toFixed(1)} MB`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

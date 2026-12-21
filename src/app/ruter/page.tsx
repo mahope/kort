@@ -6,7 +6,9 @@ import { countryLabel } from "@/lib/ruter/present";
 import { fetchManifest } from "@/lib/ruter/server";
 import { LINK_CLASS } from "@/lib/ui/linkClasses";
 
-export const revalidate = 86400;
+// Rendered per request so a build without the catalogue host never freezes an
+// empty list; the manifest itself is cached for a day (src/lib/ruter/server.ts).
+export const dynamic = "force-dynamic";
 
 const title = "Vandreruter i Danmark og Europa";
 const description =
