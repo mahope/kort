@@ -6,10 +6,13 @@ import { KDS_MAP_ATTRIBUTION, NORDIC_MAP_ATTRIBUTION } from "@/lib/map/sources";
 import { MapContainer } from "../MapContainer";
 import { requestOkortOutline } from "@/lib/hooks/useOkort";
 import { DENMARK_TILE_BOUNDS } from "@/lib/tiles/routeLayers";
+import { utmToLatlng } from "@/lib/geo/utm";
 
 const flight = vi.hoisted(() => ({
   flyTo: vi.fn(),
   end: undefined as ((data: unknown) => void) | undefined,
+  /** The view the mocked map reports; none means it has no getBounds. */
+  bounds: null as null | { west: number; south: number; east: number; north: number },
 }));
 vi.mock("@/lib/map/okort", async (orig) => ({
   ...await orig<typeof import("@/lib/map/okort")>(),
@@ -23,7 +26,14 @@ vi.mock("react-map-gl/maplibre", () => ({
   default: function Map({ children, ref, onMoveEnd }: {
     children: ReactNode; ref: Ref<unknown>; onMoveEnd?: typeof flight.end;
   }) {
-    useImperativeHandle(ref, () => ({ getMap: () => null, flyTo: flight.flyTo }), []);
+    useImperativeHandle(ref, () => ({
+      getMap: () => null,
+      flyTo: flight.flyTo,
+      getBounds: flight.bounds && (() => {
+        const b = flight.bounds!;
+        return { getWest: () => b.west, getSouth: () => b.south, getEast: () => b.east, getNorth: () => b.north };
+      }),
+    }), []);
     useEffect(() => { flight.end = onMoveEnd; }, [onMoveEnd]);
     return <div>{children}</div>;
   },
@@ -53,7 +63,10 @@ vi.mock("@/lib/map/contours", async (importOriginal) => ({
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-afterEach(() => useMapStore.setState(useMapStore.getInitialState()));
+afterEach(() => {
+  useMapStore.setState(useMapStore.getInitialState());
+  flight.bounds = null;
+});
 
 it("hides and restores the raster layer while keeping the selected contours", () => {
   const container = document.createElement("div");
@@ -242,6 +255,35 @@ it("asks for the map centre inside the outline while the centre is out of covera
     expect(container.querySelector('[role="status"]')?.textContent).toBe(
       "Flyt kortets midte inden for den lilla kant for at se o-løbskortet.",
     );
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("words the banner after how much of the view the orienteering map covers", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const { setBaseLayer, setViewState, viewState } = useMapStore.getState();
+  const cell = utmToLatlng(551_500, 6_295_500, 32);
+  const show = (lng: number, lat: number, half: number) => {
+    flight.bounds = { west: lng - half, south: lat - half, east: lng + half, north: lat + half };
+    act(() => {
+      setViewState({ ...viewState, longitude: lng, latitude: lat });
+      flight.end!({});
+    });
+    return container.querySelector('[role="status"]')?.textContent ?? null;
+  };
+  try {
+    flight.bounds = { west: cell.lng - 0.05, south: cell.lat - 0.05, east: cell.lng + 0.05, north: cell.lat + 0.05 };
+    setViewState({ ...viewState, longitude: cell.lng, latitude: cell.lat });
+    await act(async () => root.render(<MapContainer />));
+    act(() => setBaseLayer("okort"));
+    // Centre in the covered cell, the view wider than it.
+    expect(show(cell.lng, cell.lat, 0.05)).toBe("O-løbskortet dækker endnu ikke hele udsnittet");
+    // Centre outside, the covered cell still in view.
+    expect(show(cell.lng + 0.03, cell.lat, 0.05)).toBe("Flyt kortets midte inden for den lilla kant for at se o-løbskortet.");
+    // Nothing covered in view.
+    expect(show(12.57, 55.68, 0.05)).toBe("O-løbskortet findes ikke her endnu. Zoom ud for at se dækningen.");
   } finally {
     act(() => root.unmount());
   }
