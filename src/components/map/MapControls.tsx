@@ -14,6 +14,9 @@ import { OVERLAY_LABELS, overlayInMenu } from "@/lib/map/sources";
 import { SoekortVariantChoice } from "@/components/sidebar/OverlaySelector";
 import { SeaNotice } from "./SeaNotice";
 import { FriluftslivGroup } from "@/components/sidebar/FriluftslivGroup";
+import { OpacitySlider } from "@/components/ui/OpacitySlider";
+import { BaseMapExtras } from "@/components/sidebar/BaseMapExtras";
+import { SwipeControls } from "@/components/sidebar/SwipeControls";
 import "./maplibre-touch.css";
 
 const STYLE_KEYS = Object.keys(MAP_STYLES) as MapStyle[];
@@ -111,6 +114,8 @@ export function MapControls() {
                 </div>
               ))}
             </div>
+            <BaseMapExtras region={region} okortAvailable={status === "available"} />
+            <SwipeControls region={region} country={country} okort={status} />
           </div>
 
           {/* Overlays */}
@@ -129,22 +134,11 @@ export function MapControls() {
                     <span className="text-sm">{OVERLAY_LABELS[overlay.id]}</span>
                   </label>
                   {overlay.enabled && (
-                    <div className="ml-6 mt-1 flex items-center gap-2">
-                      <span className="text-xs text-text-muted w-16">Synlighed</span>
-                      <input
-                        type="range"
-                        aria-label={`Synlighed: ${OVERLAY_LABELS[overlay.id]}`}
-                        min={0}
-                        max={1}
-                        step={0.05}
-                        value={overlay.opacity}
-                        onChange={(e) => setOverlayOpacity(overlay.id, Number(e.target.value))}
-                        className="flex-1 h-1.5 pointer-coarse:h-11 accent-primary"
-                      />
-                      <span className="text-xs text-text-secondary w-8 text-right">
-                        {Math.round(overlay.opacity * 100)}%
-                      </span>
-                    </div>
+                    <OpacitySlider
+                      name={OVERLAY_LABELS[overlay.id]}
+                      opacity={overlay.opacity}
+                      onChange={(opacity) => setOverlayOpacity(overlay.id, opacity)}
+                    />
                   )}
                   {overlay.enabled && overlay.id === "soekort" && <SoekortVariantChoice />}
                 </div>

@@ -47,6 +47,9 @@ import { PrintFrame } from "./PrintFrame";
 import { GeolocationButton } from "./GeolocationButton";
 import { ImportedLayers } from "./ImportedLayers";
 import { UtmGrid } from "./UtmGrid";
+import { SwipeLayers } from "./SwipeLayers";
+import { SwipeDivider } from "./SwipeDivider";
+import { baseOpacity, underlayApplies } from "@/lib/map/photoUnderlay";
 import { configureMaplibreWorker } from "@/lib/map/workerUrl";
 import { dropTilesOutside, screenTileRetry } from "@/lib/map/tileRetry";
 
@@ -177,6 +180,10 @@ export function MapContainer() {
   // What the always-mounted base-raster source is created with. It is hidden
   // while the base map is not a raster, so these tiles are not requested then.
   const mountedRaster = rasterBase ?? RASTER_BASE_LAYERS.dtk25;
+  // Orthophoto under a semi-transparent base map (e.g. the o-map at 60 %).
+  const photoUnderlay = useMapStore((s) => s.photoUnderlay);
+  const underlayOn = photoUnderlay !== null && underlayApplies(baseLayer, region);
+  const baseRasterOpacity = baseOpacity(photoUnderlay, baseLayer, region);
 
   const onMove = useCallback(
     (evt: ViewStateChangeEvent) => {
@@ -280,6 +287,19 @@ export function MapContainer() {
         </Source>
       ))}
 
+      {/* Orthophoto under the base map; always mounted so it stays under it. */}
+      <Source
+        id="photo-underlay"
+        type="raster"
+        tiles={RASTER_BASE_LAYERS.ortofoto.tiles}
+        tileSize={RASTER_BASE_LAYERS.ortofoto.tileSize}
+        {...sourceZoomLimit(RASTER_BASE_LAYERS.ortofoto)}
+        {...(RASTER_BASE_LAYERS.ortofoto.bounds ? { bounds: RASTER_BASE_LAYERS.ortofoto.bounds } : {})}
+        attribution={RASTER_BASE_LAYERS.ortofoto.attribution}
+      >
+        <Layer id="photo-underlay-layer" type="raster" layout={{ visibility: underlayOn ? "visible" : "none" }} />
+      </Source>
+
       {/* Raster base layer (ortofoto, dtk25, osm, historiske kort) */}
       {/* Hidden, not unmounted, outside Denmark and under a vector or no base
           map: mounted later it would be added on top of the raster overlays,
@@ -293,12 +313,20 @@ export function MapContainer() {
         {...(mountedRaster.bounds ? { bounds: mountedRaster.bounds } : {})}
         attribution={mountedRaster.attribution}
       >
-        <Layer id="base-raster-layer" type="raster" layout={{ visibility: rasterBase && !nordic ? "visible" : "none" }} />
+        <Layer
+          id="base-raster-layer"
+          type="raster"
+          layout={{ visibility: rasterBase && !nordic ? "visible" : "none" }}
+          paint={{ "raster-opacity": baseRasterOpacity }}
+        />
       </Source>
+
+      {/* Left map of the then/now swipe, over the base map and under every overlay. */}
+      <SwipeLayers region={region} />
 
       {baseLayer === "okort" && !nordic && (
         <Source id="okort" type="raster" url={OKORT_URL} tileSize={256} attribution={OKORT_ATTRIBUTION}>
-          <Layer id="okort-layer" type="raster" beforeId="base-raster-layer" />
+          <Layer id="okort-layer" type="raster" beforeId="base-raster-layer" paint={{ "raster-opacity": baseRasterOpacity }} />
         </Source>
       )}
 
@@ -407,6 +435,8 @@ export function MapContainer() {
           )}
         </div>
       )}
+
+      <SwipeDivider region={region} />
 
       <NavigationControl position="bottom-right" />
       <ScaleControl position="bottom-right" unit="metric" />

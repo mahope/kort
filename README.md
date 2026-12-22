@@ -68,6 +68,17 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   Naturstyrelsen), gaps filled from OpenStreetMap. Facilities closed today (out
   of season) are grey with a red slash. A click shows the name, the access rule
   in plain Danish and the source. See [docs/friluftsliv.md](docs/friluftsliv.md).
+- **Layer opacity:** every active overlay gets a compact *Synlighed* slider in
+  *Kortlag* (5 % steps with the arrow keys); the value travels in the link
+  (`ov=hs-50`). *Luftfoto under kortet* draws the orthophoto under the chosen
+  Danish raster map and gives the map its own slider (`lu=60` = map at 60 %).
+  *O-kort over luftfoto* is the one-tap combination for the orienteering map.
+  The PDF prints the same blend.
+- **Then and now:** *Sammenlign to kort* shows a second base map left of a
+  draggable divider (mouse, touch, or the arrow keys on the handle), e.g.
+  Høje Målebordsblade on the left and DTK25 or the orthophoto on the right.
+  Both sides move together. Links keep it as `sw=<left>,<right>,<position>`
+  (`sw=hh,dtk,50`). The PDF prints the right-hand map.
 - **Scales** 1:5,000 to 1:500,000, or any custom scale from 1:1,000 to 1:1,000,000.
 - **Paper sizes** A5 to A2 in portrait or landscape, plus A1 and A0 as one sheet for a print shop.
 - **Multi-page prints and floor maps:** up to 5 × 5 sheets with overlap, an
@@ -249,6 +260,15 @@ src/
   server, refuses anything but known layers and tiles inside Denmark, and sets
   long `Cache-Control` headers. Skærmkort, the cadastre and the seabed relief
   still load straight from Dataforsyningen with the public token.
+- **Then/now swipe:** one MapLibre map, not two synced ones. The left map is
+  an extra raster layer just above the base map, between two custom layers that
+  switch the WebGL scissor test on and off, so only that layer is clipped to
+  the left of the divider (`src/components/map/SwipeLayers.tsx`,
+  `src/lib/map/swipe.ts`). One WebGL context and one camera means no sync lag
+  while panning on a phone, overlays and the print frame stay on top across both
+  halves, and dragging the divider only redraws tiles already on the GPU. Two
+  maps would double the GPU memory and the per-frame work of the shared layers.
+  `tests/e2e/swipe.mjs` checks the clipping pixel by pixel.
 - **PDF:** the browser creates a hidden MapLibre instance at the target
   resolution (up to 300 dpi), waits for every tile, and adds the image to jsPDF
   with grid, scale bar, north arrow, declination diagram and credits. The scale

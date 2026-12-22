@@ -6,6 +6,7 @@ import { DENMARK_CENTER, DEFAULT_ZOOM, DEFAULT_STYLE, availableBaseLayer } from 
 import type { GridSpacing, GridLabelFormat, UtmZoneMode } from "@/lib/geo/utmGrid";
 import { DEFAULT_SOEKORT_VARIANT, type SoekortVariant } from "@/lib/map/soekortStyle";
 import { UDE_KIND_IDS } from "@/lib/ude/kinds";
+import { clampPosition, DEFAULT_SWIPE, type SwipeLeftLayer, type SwipeState } from "@/lib/map/swipe";
 
 /** Map padding to land on, so a fly started while the sheet moves ends without a jump. */
 interface FlyPadding {
@@ -51,6 +52,14 @@ interface MapStore {
   overlays: OverlayState[];
   soekortVariant: SoekortVariant;
   setSoekortVariant: (variant: SoekortVariant) => void;
+  /** Orthophoto under the base map: the base map's opacity (0-1), or null when off (see photoUnderlay.ts). */
+  photoUnderlay: number | null;
+  setPhotoUnderlay: (opacity: number | null) => void;
+  /** Then/now swipe: the left map and the divider; null when off. The right map is `baseLayer`. */
+  swipe: SwipeState | null;
+  setSwipe: (swipe: SwipeState | null) => void;
+  setSwipeLeft: (left: SwipeLeftLayer) => void;
+  setSwipePosition: (position: number) => void;
   showUtmGrid: boolean;
   gridSystem: GridSystem;
   setGridSystem: (system: GridSystem) => void;
@@ -90,6 +99,12 @@ export const useMapStore = create<MapStore>()(persist((set) => ({
   overlays: DEFAULT_OVERLAYS,
   soekortVariant: DEFAULT_SOEKORT_VARIANT,
   setSoekortVariant: (soekortVariant) => set({ soekortVariant }),
+  photoUnderlay: null,
+  setPhotoUnderlay: (opacity) => set({ photoUnderlay: opacity === null ? null : Math.min(1, Math.max(0, opacity)) }),
+  swipe: null,
+  setSwipe: (swipe) => set({ swipe: swipe && { ...swipe, position: clampPosition(swipe.position) } }),
+  setSwipeLeft: (left) => set((s) => ({ swipe: { ...(s.swipe ?? DEFAULT_SWIPE), left } })),
+  setSwipePosition: (position) => set((s) => (s.swipe ? { swipe: { ...s.swipe, position: clampPosition(position) } } : {})),
   showUtmGrid: false,
   gridSystem: "utm",
   setGridSystem: (gridSystem) => set({ gridSystem }),

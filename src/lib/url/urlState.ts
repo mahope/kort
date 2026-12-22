@@ -7,6 +7,7 @@ import { isGridSpacing, type GridSpacing, type GridLabelFormat, type UtmZoneMode
 import { mapRegionAt } from "@/lib/geo/regions";
 import { REPLACED_BY_SOEKORT } from "@/lib/map/sources";
 import { DEFAULT_SOEKORT_VARIANT, type SoekortVariant } from "@/lib/map/soekortStyle";
+import { isSwipeLeftLayer, roundPosition, type SwipeLeftLayer } from "@/lib/map/swipe";
 
 interface UrlOverlay {
   id: OverlayId;
@@ -38,6 +39,10 @@ interface UrlState {
   gridRows?: number;
   /** Only serialized when not the default (lavvande). */
   soekortVariant?: SoekortVariant;
+  /** Orthophoto under the base map, at this base-map opacity (0-1): `lu=60`. */
+  photoUnderlay?: number;
+  /** Then/now swipe: `sw=<left>,<right>,<pos>`. `right` is the base map (it wins over `l`). */
+  swipe?: { left: SwipeLeftLayer; right: BaseLayer; position: number };
 }
 
 const OVERLAY_CODES: Record<string, OverlayId> = {
@@ -145,6 +150,13 @@ export function serializeState(state: UrlState): string {
   if (state.soekortVariant && state.soekortVariant !== DEFAULT_SOEKORT_VARIANT && state.overlays?.some((o) => o.id === "soekort")) {
     params.set("sv", Object.keys(SOEKORT_VARIANT_CODES).find((k) => SOEKORT_VARIANT_CODES[k] === state.soekortVariant)!);
   }
+  if (state.photoUnderlay !== undefined) {
+    params.set("lu", String(Math.round(Math.min(1, Math.max(0, state.photoUnderlay)) * 100)));
+  }
+  if (state.swipe) {
+    const { left, right, position } = state.swipe;
+    params.set("sw", `${BASE_LAYER_TO_CODE[left]},${BASE_LAYER_TO_CODE[right] || right},${roundPosition(position)}`);
+  }
   if (state.showUtmGrid) {
     params.set("g", "1");
     // Defaults (auto / labels on / short / dk) are left out to keep links short.
@@ -182,6 +194,15 @@ function lookup<T>(codes: Record<string, T>, code: string): T | undefined {
   return Object.hasOwn(codes, code) ? codes[code] : undefined;
 }
 
+/**
+ * A base layer from a short code (sk, of, ...) or a full value; undefined for
+ * anything else, so a manipulated URL can't inject an unknown layer id into the store.
+ */
+function baseLayerFromCode(code: string): BaseLayer | undefined {
+  const layer = lookup(BASE_LAYER_CODES, code) ?? ((Object.values(BASE_LAYER_CODES) as string[]).includes(code) ? (code as BaseLayer) : undefined);
+  return layer && availableBaseLayer(layer);
+}
+
 export function deserializeState(search: string): UrlState {
   const params = new URLSearchParams(search);
   const state: UrlState = {};
@@ -211,15 +232,8 @@ export function deserializeState(search: string): UrlState {
   }
 
   const l = params.get("l");
-  if (l) {
-    // Accept a short code (sk, of, ...) or a full value; ignore anything else
-    // so a manipulated URL can't inject an unknown layer id into the store.
-    if (lookup(BASE_LAYER_CODES, l)) {
-      state.baseLayer = availableBaseLayer(BASE_LAYER_CODES[l]);
-    } else if ((Object.values(BASE_LAYER_CODES) as string[]).includes(l)) {
-      state.baseLayer = availableBaseLayer(l as BaseLayer);
-    }
-  }
+  const base = l ? baseLayerFromCode(l) : undefined;
+  if (base) state.baseLayer = base;
 
   const v = params.get("v");
   if (v) {
@@ -281,6 +295,25 @@ export function deserializeState(search: string): UrlState {
   const sv = params.get("sv");
   const variant = sv ? lookup(SOEKORT_VARIANT_CODES, sv) : undefined;
   if (variant) state.soekortVariant = variant;
+
+  const lu = params.get("lu");
+  if (lu) {
+    const pct = parseFinite(lu);
+    if (pct !== undefined && pct >= 0 && pct <= 100) state.photoUnderlay = pct / 100;
+  }
+
+  const sw = params.get("sw");
+  if (sw) {
+    const [leftCode, rightCode, pos] = sw.split(",");
+    const left = baseLayerFromCode(leftCode ?? "");
+    const right = baseLayerFromCode(rightCode ?? "");
+    const position = pos === undefined ? 50 : parseFinite(pos);
+    // A broken swipe is dropped as a whole, like a broken view.
+    if (left && isSwipeLeftLayer(left) && right && position !== undefined && position >= 0 && position <= 100) {
+      state.swipe = { left, right, position };
+      state.baseLayer = right;
+    }
+  }
 
   if (params.get("g") === "1") state.showUtmGrid = true;
   const gs = params.get("gs");

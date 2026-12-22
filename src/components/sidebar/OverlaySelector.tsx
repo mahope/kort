@@ -7,6 +7,7 @@ import { SOEKORT_CLIPPED, SOEKORT_VARIANT_LABELS, type SoekortVariant } from "@/
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { SeaNotice } from "@/components/map/SeaNotice";
 import { FriluftslivGroup } from "@/components/sidebar/FriluftslivGroup";
+import { OpacitySlider } from "@/components/ui/OpacitySlider";
 
 const VARIANT_HINTS: Record<SoekortVariant, string> = {
   klassisk: "Fem blå toner, lavt vand mørkest.",
@@ -70,24 +71,11 @@ export function OverlaySelector() {
               <span className="text-sm">{OVERLAY_LABELS[overlay.id]}</span>
             </label>
             {overlay.enabled && (
-              <div className="ml-6 mt-1 flex items-center gap-2">
-                <span className="text-xs text-text-muted">Gennemsigtighed</span>
-                <input
-                  type="range"
-                  aria-label={`Gennemsigtighed: ${OVERLAY_LABELS[overlay.id]}`}
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={overlay.opacity}
-                  onChange={(e) =>
-                    setOverlayOpacity(overlay.id, Number(e.target.value))
-                  }
-                  className="flex-1 h-1 pointer-coarse:h-11 accent-primary"
-                />
-                <span className="text-xs text-text-secondary w-8 text-right">
-                  {Math.round(overlay.opacity * 100)}%
-                </span>
-              </div>
+              <OpacitySlider
+                name={OVERLAY_LABELS[overlay.id]}
+                opacity={overlay.opacity}
+                onChange={(opacity) => setOverlayOpacity(overlay.id, opacity)}
+              />
             )}
             {overlay.enabled && overlay.id === "soekort" && <SoekortVariantChoice />}
           </div>

@@ -18,10 +18,12 @@ export const guides: Guide[] = [
       ["Høje Målebordsblade", "c=55.397,10.392,14&l=hh"],
       ["Lave Målebordsblade", "c=55.397,10.392,14&l=hl"],
       ["Luftfoto i dag", "c=55.397,10.392,14&l=of"],
+      ["Før og nu med skillelinje", "c=55.397,10.392,14&sw=hh,of,50"],
     ],
     steps: [
       "Find kirken eller en gammel bro, som du kan genkende på alle tre kort. Brug den som fast punkt, når du sammenligner åens løb og gaderne omkring den.",
       "Søg efter din egen by, og skift basiskort uden at flytte udsnittet. Læg mærke til, hvor marker er blevet til boligkvarterer, eller hvor en vej har fået et nyt forløb.",
+      "Slå »Sammenlign to kort« til under Basiskort for at se det gamle kort til venstre og et nyt til højre. Træk skillelinjen hen over byen, eller flyt den med piletasterne. PDF’en bruger kortet til højre.",
     ],
     faq: [
       ["Hvor gamle er målebordsbladene?", "De høje blade er fra 1842–1899 og de lave fra 1901–1971. Årene gælder hele serien. To naboblade kan være opmålt på forskellige tidspunkter."],
@@ -104,12 +106,16 @@ export const guides: Guide[] = [
     slug: "orienteringskort",
     title: "Orienteringskort til træning i o-løb",
     intro: "Prøv et automatisk tegnet o-løbskort i Rold Skov eller Silkeborg Vesterskov. Kortet er i beta og kræver kontrol i terrænet før konkurrencer.",
-    maps: [["Rold Skov", "c=56.80449,9.82769,15&l=ok&s=10000"], ["Silkeborg Vesterskov", "c=56.13624,9.51995,15&l=ok&s=10000"]],
+    maps: [
+      ["Rold Skov", "c=56.80449,9.82769,15&l=ok&s=10000"],
+      ["Silkeborg Vesterskov", "c=56.13624,9.51995,15&l=ok&s=10000"],
+      ["O-kort over luftfoto", "c=56.13500,9.53000,15&l=ok&lu=60&s=10000"],
+    ],
     steps: [
       "Start ved en tydelig vejforgrening. Følg de brune højdekurver og de sorte stier frem til næste kryds. Kontrollér stikrydset i skoven, før du sætter en post.",
       "Se efter mærket »uden vegetation«. I de områder viser kortet terræn, men mangler oplysninger om skov, krat og åbent land. Hvidt betyder derfor ikke skov.",
     ],
-    faq: [["Hvorfor kan jeg ikke vælge o-løbskortet overalt?", "Kortet findes endnu kun i dele af Danmark. Uden for dækningen står det gråt i Kortlag, og en lilla kant på kortet viser, hvor det findes. Brug det topografiske kort uden for dækningen."]],
+    faq: [["Kan jeg se luftfotoet under o-løbskortet?", "Ja. Tryk på »O-kort over luftfoto« under Basiskort. O-løbskortet lægges så med 60 % synlighed over luftfotoet, og du kan skrue op og ned med skyderen. PDF’en kommer ud på samme måde."], ["Hvorfor kan jeg ikke vælge o-løbskortet overalt?", "Kortet findes endnu kun i dele af Danmark. Uden for dækningen står det gråt i Kortlag, og en lilla kant på kortet viser, hvor det findes. Brug det topografiske kort uden for dækningen."]],
   },
   {
     slug: "vandrekort",
