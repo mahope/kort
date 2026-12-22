@@ -7,6 +7,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     ...(getBrand().id === "mahoje" ? guides.map(({ slug }) => ({ url: `${baseUrl}/${slug}` })) : []),
+    // The route pages themselves are in /ruter/sitemap/<country>.xml.
+    ...(getBrand().id === "mahoje" ? [{ url: `${baseUrl}/ruter`, changeFrequency: "weekly" as const, priority: 0.8 }] : []),
     {
       url: baseUrl,
       lastModified: new Date(),

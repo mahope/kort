@@ -23,6 +23,7 @@ All notable changes to this project are documented here. The format is based on
   prints the same blend.
 - Topokortet on two origins, a dismissible migration notice and eleven Danish map guides.
 - Optional App Store and Google Play badges. Store promotion is disabled by default.
+- Route catalogue (*Ruter*): Danish routes from GeoFA and waymarked hiking trails from OpenStreetMap in eleven countries, with search, filters, a highlighted route with start and direction, print and GPX, and indexable pages under `/ruter` (docs/ruter.md).
 
 ### Changed
 - The orienteering map is sharper on phones and Retina screens from zoom 15: high-DPI screens fetch one tile zoom level deeper there (up to the archive's z17). The overview and the PDF are unchanged.

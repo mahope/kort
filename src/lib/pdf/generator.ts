@@ -704,6 +704,10 @@ export function thirdPartyCredits(
     for (const c of own) if (!credits.includes(c)) credits.push(c);
     if (src.notForNavigation) notForNavigation = true;
   }
+  // Catalogue routes printed as imported layers carry their source's credit.
+  for (const layer of useImportStore.getState().layers) {
+    if (layer.visible && layer.credit && !credits.includes(layer.credit)) credits.push(layer.credit);
+  }
   return { credits, notForNavigation };
 }
 

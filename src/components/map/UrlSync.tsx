@@ -5,6 +5,9 @@ import { getBrand } from "@/config/brand";
 import { isMoving } from "@/lib/url/moveUrl";
 import { useMapStore } from "@/stores/mapStore";
 import { usePrintStore } from "@/stores/printStore";
+import { useRuterStore } from "@/stores/ruterStore";
+import { useUiStore } from "@/stores/uiStore";
+import { flyToRoute } from "@/lib/ruter/actions";
 import { serializeState, deserializeState } from "@/lib/url/urlState";
 
 export function UrlSync() {
@@ -18,6 +21,8 @@ export function UrlSync() {
     const search = window.location.search;
     if (!search) return;
 
+    // /?ruter=1 (from /ruter) opens the Ruter section.
+    if (new URLSearchParams(search).get("ruter") === "1") useUiStore.getState().setFocusSection("ruter");
     const state = deserializeState(search);
     const mapStore = useMapStore.getState();
     const printStore = usePrintStore.getState();
@@ -57,6 +62,14 @@ export function UrlSync() {
     if (state.multiPage) printStore.setMultiPage(true);
     if (state.gridCols) printStore.setGridCols(state.gridCols);
     if (state.gridRows) printStore.setGridRows(state.gridRows);
+    if (state.route) {
+      // Open the Ruter section with the route; fly to it only when the link has no view of its own.
+      useUiStore.getState().setFocusSection("ruter");
+      const hasView = state.lng !== undefined;
+      void useRuterStore.getState().select(state.route).then((route) => {
+        if (route && !hasView) flyToRoute(route.bbox);
+      });
+    }
 
     // Rewrite the address bar now so invalid params don't linger until the next store change
     updateUrl();
@@ -72,6 +85,11 @@ export function UrlSync() {
         timeout = setTimeout(updateUrl, 500);
       }),
       usePrintStore.subscribe(() => {
+        clearTimeout(timeout);
+        timeout = setTimeout(updateUrl, 500);
+      }),
+      useRuterStore.subscribe((s, prev) => {
+        if (s.selectedKey === prev.selectedKey) return;
         clearTimeout(timeout);
         timeout = setTimeout(updateUrl, 500);
       }),
@@ -116,6 +134,7 @@ function updateUrl() {
     multiPage: printState.multiPage,
     gridCols: printState.gridCols,
     gridRows: printState.gridRows,
+    route: useRuterStore.getState().selectedKey ?? undefined,
   });
 
   const moving = isMoving(getBrand(), window.location);

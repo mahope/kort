@@ -336,6 +336,32 @@ export const DATA_SOURCES: DataSource[] = [
     layers: ["osm"],
   },
   {
+    id: "ruter-geofa",
+    name: "Rutekataloget: danske ruter (GeoFA)",
+    provider: "Kommunerne, Naturstyrelsen og andre, der registrerer ruter i GeoFA (GeoDanmarks Geografiske Fagdata)",
+    usedFor:
+      "Ruter: vandre-, løbe-, cykel-, mountainbike-, ride- og kanoruter i Danmark med navn, længde, beskrivelse og den kommune eller myndighed, der har registreret dem.",
+    delivery:
+      "Hentes ugentligt fra GeoFA's SQL-API (Facilitet linje), kun ruter der er synlige for alle og gældende, og lægges som vektorfliser (PMTiles), søgeindeks, GeoJSON og GPX på tiles.mahoje.dk. Kun tekniske felter, navn og beskrivelse hentes; kontaktpersoner og brugernavne udelades.",
+    licence: "CC BY 4.0 (GeoDanmarks vilkår for grunddata og Geografiske fagdata)",
+    licenceUrl: "https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/",
+    credit:
+      "\"Ruter: GeoFA (@geodanmark, CC BY 4.0)\" med link til /kilder på kortet. Rutens side, GPX-fil og PDF'en nævner desuden den kommune eller myndighed, der har registreret ruten, og linker til vilkårene.",
+  },
+  {
+    id: "ruter-osm",
+    name: "Rutekataloget: vandreruter uden for Danmark (OpenStreetMap)",
+    provider: "OpenStreetMap-bidragydere via Geofabrik",
+    usedFor:
+      "Ruter: afmærkede vandreruter (internationale, nationale, regionale og lokale) i Tyskland, Sverige, Norge, Finland, Holland, Schweiz, Østrig, Italien, Frankrig, Spanien og Storbritannien.",
+    delivery:
+      "Rute-relationer (route=hiking og foot) fra Geofabriks landeudtræk, samlet til linjer af os en gang om ugen og lagt som vektorfliser (PMTiles), søgeindeks, GeoJSON og GPX på tiles.mahoje.dk. Ingen Overpass-forespørgsler.",
+    licence: "Open Database License (ODbL); rutefilerne er en afledt database under ODbL",
+    licenceUrl: "https://www.openstreetmap.org/copyright",
+    credit:
+      "\"© OpenStreetMap\" med link til ophavsretssiden på kortet, \"Rute: © OpenStreetMap-bidragydere, ODbL\" på rutens side, i GPX-filen og i PDF'en.",
+  },
+  {
     id: "kartverket",
     name: "Topografisk norgeskart og høydekurver",
     provider: "Kartverket (Norge)",

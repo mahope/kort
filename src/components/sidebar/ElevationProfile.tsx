@@ -10,7 +10,7 @@ import {
 } from "@/lib/geo/elevation";
 import { formatDistance } from "@/lib/geo/measure";
 
-interface NamedProfile {
+export interface NamedProfile {
   name: string;
   data: ElevationProfileData;
   color: string;
@@ -19,7 +19,7 @@ interface NamedProfile {
 const W = 100;
 const H = 34;
 
-function ProfileChart({ profile }: { profile: NamedProfile }) {
+export function ProfileChart({ profile }: { profile: NamedProfile }) {
   const { data, name, color } = profile;
   const span = data.maxEle - data.minEle || 1;
   const xy = (dist: number, ele: number): [number, number] => [

@@ -46,6 +46,7 @@ import { SoekortLayers } from "./SoekortLayers";
 import { PrintFrame } from "./PrintFrame";
 import { GeolocationButton } from "./GeolocationButton";
 import { ImportedLayers } from "./ImportedLayers";
+import { RouteLayers } from "./RouteLayers";
 import { UtmGrid } from "./UtmGrid";
 import { SwipeLayers } from "./SwipeLayers";
 import { SwipeDivider } from "./SwipeDivider";
@@ -251,8 +252,14 @@ export function MapContainer() {
   // The coverage can arrive before the map exists, so look again once it has loaded.
   const onLoad = useCallback((event: { target: import("maplibre-gl").Map }) => {
     collapseAttributionOnTouch(event);
+    // A flight asked for before the map existed (e.g. ?rute= resolving first) was never flown.
+    const pending = useMapStore.getState().flyToTarget;
+    if (pending) {
+      event.target.jumpTo({ center: [pending.lng, pending.lat], zoom: pending.zoom, ...(pending.padding ? { padding: pending.padding } : {}) });
+      clearFlyTo();
+    }
     updateDtmInView();
-  }, [updateDtmInView]);
+  }, [updateDtmInView, clearFlyTo]);
 
   return (
     <Map
@@ -405,6 +412,7 @@ export function MapContainer() {
         );
       })}
 
+      <RouteLayers interactive={!needsDrawing} />
       <ImportedLayers />
       {overlays.some((o) => o.id === "indsoekort" && o.enabled) && !needsDrawing && <LakeChartPopup />}
       {overlays.some((o) => isUdeOverlay(o.id) && o.enabled) && !needsDrawing && <UdePopup />}
