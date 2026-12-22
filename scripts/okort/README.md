@@ -214,6 +214,107 @@ human. Exit code 4 means the window closed; rerun the next night. The catalogue
 must name 1 km GeoTIFFs (`…_1km_<north>_<east>.tif`); cells without a tile
 (open sea) are skipped like a missing neighbour.
 
+## Vegetation from the surface model
+
+Prototype, December 2026. DHM Overflade (the surface model, 0.4 m, 2023, CC BY 4.0)
+minus DHM Terræn gives the height of whatever stands on the ground: trees,
+bushes, crops, buildings. That can bring back the vegetation the DTM fallback
+lacks, until the point cloud is downloadable again.
+
+`dsm.mjs --laz` turns the two rasters into a synthetic point cloud that the
+unmodified Karttapullautin batch renders with the same `pullauta.ini`. Per
+0.8 m cell (`STEP`) it writes one ground point (class 2) at the mean DTM height.
+Where the canopy (highest DSM minus mean DTM) is at least 0.5 m (`MIN_HEIGHT`),
+it also writes a first return of two at the canopy top (class 3, 4 or 5). It
+writes nothing where the DTM has no data. In `vegetation.rs` that becomes:
+
+* open land: every point is ground or lower than `yellowheight` (1.15 m), so
+  the yellow ratio is 1 and the cell is yellow;
+* vegetation from 1 to 3.4 m (`zone1`, `zone2`) and young stands from 3.4 to
+  5.5 m under an 8 m roof (`zone3`): green hits, so the cell is green;
+* taller canopy: only "high" hits and a ground return of one in two, so the
+  cell is neither yellow nor green but white.
+
+Buildings are not vegetation. GeoDanmark `bygning` polygons
+(`$WORK/data/<n>_<e>.bygning.json` or `$WORK/wfs/<block>/…`, from
+`dtm.mjs --wfs`) are rasterised at pixel centres, grown by 1.2 m for roof
+overhang and counted as bare ground. A sheet without a building file is still
+converted, but the log line says `NO BUILDING MASK`. A sheet that already has
+`data/<n>_<e>.laz` (or `.empty`) is skipped with a `skip` line, so a DTM-only
+`.laz` from `dtm.mjs --laz` is never mistaken for a DSM sheet: use a fresh
+`WORK` or delete it. A missing DTM or DSM tile gives a `WARN` line and a hole.
+`STEP` must be a whole multiple of the tiles' pixel size, which is read from
+the GeoTIFF, not assumed to be 0.4 m. The output is LAS 1.2,
+point format 1. With `PDAL` set as for `dtm.mjs` it is compressed to LAZ;
+without it, it stays uncompressed under the `.laz` name, which 2.16.1 reads too
+(`las` decides by header), at 52–87 MB per km². `dsm.mjs --raster` writes the
+plain canopy classes (open < 0.5 m, low 0.5–3 m, forest > 3 m) as a 0.8 m PNG for
+statistics. Neither mode uses the network.
+
+`dsm-fixture.mjs` builds a synthetic 3 × 3 km area (field, 18 m forest, 2 m
+scrub, 4.5 m plantation, a 9 m building), so the chain can be checked without
+data:
+
+```sh
+export WORK="$HOME/okort-dsm-fixture" GRID="$HOME/okort-dsm-fixture/grid.json"
+node scripts/okort/dsm-fixture.mjs && node scripts/okort/dsm.mjs --laz
+GRID=<(echo '[[600,6000]]') node scripts/okort/render.mjs   # sheets/6000_600/map.png
+```
+
+On 2.16.1 the centre sheet renders as expected: the field yellow, the forest
+white, the scrub dark green, the plantation light green, and the building black
+on yellow, not as forest. Converting one of the synthetic (uncompressed) sheets
+takes about 0.3 s.
+
+### Pilot on block 6290_550
+
+Fetch the surface model the same way as the Terræn tiles: same key, same night
+window, same limits. Reuse the DTM pilot's Terræn tiles and WFS instead of
+downloading them again. `DTM_DATASET=Overflade` writes to `dsm-catalog.json`
+and `dsm/`, and `--catalog` fails if the catalogue returns no 1 km tiles, which
+is what an unknown data set name looks like. Check the name with `--catalog`
+first; it has not been confirmed against Datafordeler yet.
+
+```sh
+export WORK="$HOME/okort-dsm/6290_550" GRID="$HOME/okort-dtm/6290_550/inputs.json"
+mkdir -p "$WORK/data" && ln -s "$HOME/okort-dtm/6290_550/dtm" "$WORK/dtm"
+DTM_DATASET=Overflade node scripts/okort/dtm.mjs --catalog
+DTM_DATASET=Overflade node scripts/okort/dtm.mjs --tiles    # $WORK/dsm/<north>_<east>.tif
+cp "$HOME"/okort-dtm/6290_550/wfs/6290_550/*.json "$WORK/data/"
+node scripts/okort/dsm.mjs --laz
+GRID=targets.json node scripts/okort/render.mjs  # JSON of the 100 target sheets; no SOURCE=dtm
+node scripts/okort/dsm-compare.mjs "$WORK/sheets" <pilot images> <out>
+```
+
+`dsm-compare.mjs` builds the comparison page: point cloud, surface model and
+DTM only, for the whole block and the five sheets of the DTM pilot. It links the
+point-cloud and DTM images from `../okort-dtm-pilot/`, so the output can be
+published beside the DTM pilot as `okort-dsm-pilot/`. Its table comes from
+`vegscore.mjs`. That script classes every pixel as white, yellow or green by
+Karttapullautin's colours (contours, roads and water do not count) and reports
+the share that matches the point-cloud render, per pixel and by majority over
+10 × 10 m cells.
+
+Baseline, DTM only against the point cloud on block 6290_550 (pilot images,
+pixel / 10 m cell): whole block 11 % / 14 %, sheets 6294_551 41 %, 6295_553
+46 %, 6296_550 36 %, 6292_556 4 %, 6298_558 3 %. The point-cloud block is 66 %
+yellow, 24 % green and 11 % white, and the DTM map is all white, so the
+baseline only measures how much of the block is white forest.
+
+What to expect: the surface model sees only the top of the vegetation. Open
+land against forest, forest edges, hedgerows, clearings, scrub and young
+plantations should come out close to the point cloud. Green under a closed
+canopy cannot: in the point cloud that is undergrowth seen through gaps (low
+returns under tall trees, `thresold5`). On the surface model, mature forest is
+white whether or not it is passable. Leaf-off scanning and the 0.4 m DSM's
+highest-hit rule may also leave thin deciduous crowns lower than they are. Vegetation from 0.5 to 1.2 m (heather, tall grass) can trigger
+the undergrowth marking (`undergrowth=0.35`), as low returns do in the point
+cloud; `MIN_HEIGHT=1.2` turns that off. The
+thresholds are pilot hypotheses, like the rest of `pullauta.ini`. If the
+pilot is good enough to use, label these sheets in the app, the PDF,
+`dataSources.ts` and NOTICE.md as vegetation from the surface model, not
+"uden vegetation", and keep replacing them with point-cloud sheets.
+
 ## Central pack
 
 On a separate machine use the full app lockfile (`npm ci --ignore-scripts`).

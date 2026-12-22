@@ -170,6 +170,7 @@ export async function generatePdf({
     bearing,
     region, nlsEnabled, lantmaterietEnabled,
     soekortVariant: mapState.soekortVariant,
+    photoUnderlay: mapState.photoUnderlay,
     onSoekortSources: (found, zoom) => { depthSources = found; depthZoom = zoom; },
   }));
 
@@ -831,6 +832,7 @@ async function generateMultiPagePdf({
         bearing: 0,
         region, country, nlsEnabled, lantmaterietEnabled,
         soekortVariant: mapState.soekortVariant,
+        photoUnderlay: mapState.photoUnderlay,
         onSoekortSources: addDepthSources,
       });
       onProgress?.({ stage: "assemble", tilesLoaded: 0, tilesTotal: 0 });
@@ -874,6 +876,7 @@ async function generateMultiPagePdf({
         bearing,
         region, country, nlsEnabled, lantmaterietEnabled,
         soekortVariant: mapState.soekortVariant,
+        photoUnderlay: mapState.photoUnderlay,
         onSoekortSources: addDepthSources,
       });
 
