@@ -59,7 +59,8 @@ repo (MIT).** Everything committed here is visible to everyone.
 
 - `src/app/` routes: `/`, `/om`, `/kilder`, `/topografisk-kort-print`, `/api/stednavne`
 - `src/components/` map/, sidebar/, search/, print/, ui/, about/
-- `src/lib/` map/, pdf/, geo/, api/, stednavne/, import/, offline/, url/, ui/
+- `src/lib/` map/, pdf/, geo/, api/, stednavne/, import/, offline/, url/, ui/, ude/ (Friluftsliv)
+- `scripts/ude/` Friluftsliv data build (GeoFA + OSM), `scripts/geofa/` shared GeoFA client
 - `src/stores/` Zustand stores; `src/constants/` scales, paper formats, data sources
 - `docs/` English docs (nordic, grids-and-declination, security, tokens,
   dependency-security, maintenance); `docs/screenshots/readme/` for the README

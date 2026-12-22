@@ -29,6 +29,7 @@ import {
   NORDIC_TOPO_SOURCES,
   NATIONAL_TOPOS,
   nationalSource,
+  isUdeOverlay,
   layerMinzoom,
   overlaySource,
   sourceZoomLimit,
@@ -38,8 +39,9 @@ import { topoCountryAt } from "@/lib/geo/regions";
 import { useMapRegion } from "@/lib/hooks/useMapRegion";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
-import { attachSeamarkIcons } from "@/lib/map/seamarkIcons";
+import { attachMapIcons } from "@/lib/map/seamarkIcons";
 import { LakeChartPopup } from "./LakeChartPopup";
+import { UdePopup } from "./UdePopup";
 import { SoekortLayers } from "./SoekortLayers";
 import { PrintFrame } from "./PrintFrame";
 import { GeolocationButton } from "./GeolocationButton";
@@ -100,7 +102,7 @@ export function MapContainer() {
   const setMapRef = useCallback((ref: MapRef | null) => {
     mapRef.current = ref;
     const map = ref?.getMap();
-    if (map) attachSeamarkIcons(map);
+    if (map) attachMapIcons(map);
   }, []);
   // A failed tile is asked for again instead of staying a grey square.
   const tileRetry = useMemo(() => screenTileRetry(), []);
@@ -405,6 +407,7 @@ export function MapContainer() {
 
       <ImportedLayers />
       {overlays.some((o) => o.id === "indsoekort" && o.enabled) && !needsDrawing && <LakeChartPopup />}
+      {overlays.some((o) => isUdeOverlay(o.id) && o.enabled) && !needsDrawing && <UdePopup />}
       {needsDrawing && <DrawingTools />}
       <UtmGrid />
       <PrintFrame />

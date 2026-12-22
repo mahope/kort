@@ -25,7 +25,8 @@ import { createPaperProjector } from "./gridProjection";
 import { getMaxCanvasSize, canvasLimitMessage } from "./limits";
 import { contourLayers, contourSourceUrl, ensurePmtilesProtocol, SCREEN_PX_PER_MM } from "@/lib/map/contours";
 import { vectorOverlayLayers, vectorOverlaySource } from "@/lib/map/vectorOverlays";
-import { attachSeamarkIcons } from "@/lib/map/seamarkIcons";
+import { attachMapIcons } from "@/lib/map/seamarkIcons";
+import { isUdeKind } from "@/lib/ude/kinds";
 import {
   DEFAULT_SOEKORT_VARIANT,
   SOEKORT_URL,
@@ -311,7 +312,8 @@ export async function renderMapToImage({
       const sourceId = `${overlay.id}-overlay`;
       if (sourceConfig.vector) {
         vectorSources.push(sourceId);
-        if (sourceConfig.vector === "soemaerker") attachSeamarkIcons(map);
+        // Seamarks and the Friluftsliv facilities draw our own icons.
+        if (sourceConfig.vector === "soemaerker" || isUdeKind(sourceConfig.vector)) attachMapIcons(map);
         map.addSource(sourceId, vectorOverlaySource(sourceConfig.vector));
         for (const layer of vectorOverlayLayers(sourceConfig.vector, sourceId, overlay.opacity, pxPerMm)) map.addLayer(layer);
         continue;

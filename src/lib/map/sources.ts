@@ -3,6 +3,16 @@ import { topoCountryAt, type MapRegion } from "@/lib/geo/regions";
 import type { LngLatBounds } from "@/lib/geo/utmGrid";
 import { DATAFORSYNINGEN_TOKEN, MAP_STYLES, SKAERMKORT_AVAILABLE } from "./styles";
 import { soekortDataUrl, type VectorOverlayKind } from "./vectorOverlays";
+import {
+  UDE_ATTRIBUTION,
+  UDE_CREDIT,
+  UDE_KIND_IDS,
+  UDE_KINDS,
+  UDE_MILITARY_ATTRIBUTION,
+  UDE_MILITARY_CREDIT,
+  udeDataUrl,
+  type UdeKindId,
+} from "@/lib/ude/kinds";
 import { SOEKORT_CLIPPED, SOEKORT_SRCS, SOEKORT_URL, type SoekortSrc } from "./soekortStyle";
 import { dataProducer, getBrand } from "@/config/brand";
 import { NORDIC_BOUNDS, DENMARK_TILE_BOUNDS, tileRouteTemplate } from "@/lib/tiles/routeLayers";
@@ -692,7 +702,24 @@ export const OVERLAY_SOURCES: Record<OverlayId, RasterSourceConfig> = {
     noOffline: true,
     notForNavigation: true,
   },
+  ...(Object.fromEntries(UDE_KIND_IDS.map((k) => [k, udeOverlay(k)])) as Record<UdeKindId, RasterSourceConfig>),
 };
+
+/**
+ * The Friluftsliv layers (scripts/ude): our own GeoJSON per kind. Danish data
+ * only, so no bounds outside Denmark are needed; `tiles` is unused.
+ */
+function udeOverlay(kind: UdeKindId): RasterSourceConfig {
+  const military = kind === "militaer";
+  return {
+    tiles: [udeDataUrl(kind)],
+    tileSize: 512,
+    vector: kind,
+    attribution: military ? UDE_MILITARY_ATTRIBUTION : UDE_ATTRIBUTION,
+    credit: military ? UDE_MILITARY_CREDIT : UDE_CREDIT,
+    noOffline: true,
+  };
+}
 
 /** Keep the full OpenSeaMap overlay outside the Danish chart and when used alone. */
 export function overlaySource(id: OverlayId, region: MapRegion, chart: boolean): RasterSourceConfig {
@@ -719,6 +746,7 @@ export const OVERLAY_LABELS: Record<OverlayId, string> = {
   soedybder: "Sødybder (dybdekurver i 80 søer, mest i Jylland)",
   indsoekort: "Historiske indsøkort (dybdekort over søer som bilag)",
   vrag: "Skibsvrag (EMODnet)",
+  ...(Object.fromEntries(UDE_KIND_IDS.map((k) => [k, UDE_KINDS[k].label])) as Record<UdeKindId, string>),
 };
 
 /** The warning on every sea and lake layer, on screen and on the PDF. */
@@ -762,6 +790,12 @@ export const REPLACED_BY_SOEKORT: readonly OverlayId[] = ["dybdemodel", "havdybd
  * always listed, so it can be switched off.
  */
 export function overlayInMenu(id: OverlayId, enabled: boolean, region: MapRegion): boolean {
+  if (isUdeOverlay(id)) return false; // listed in their own group, FriluftslivGroup
   if (enabled || !REPLACED_BY_SOEKORT.includes(id)) return true;
   return id === "havdybder" && region === "nordic";
+}
+
+/** The Friluftsliv layers, which the menus show in one collapsed group. */
+export function isUdeOverlay(id: OverlayId): id is UdeKindId {
+  return (UDE_KIND_IDS as readonly string[]).includes(id);
 }

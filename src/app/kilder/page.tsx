@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getBrand } from "@/config/brand";
-import { DATA_SOURCES, DECLINED_SOURCES } from "@/constants/dataSources";
+import { DATA_SOURCES, DECLINED_SOURCES, UDE_DECLINED_SOURCES } from "@/constants/dataSources";
 import { NAVIGATION_WARNING, SEA_DATA_NOTE } from "@/lib/map/sources";
 import { LINK_CLASS, LINK_MUTED_CLASS } from "@/lib/ui/linkClasses";
 
@@ -125,6 +125,32 @@ export default function SourcesPage() {
             <h3 className="font-semibold mb-2">Kilder vi har valgt fra</h3>
             <ul className="list-disc space-y-1 pl-5 text-sm text-text-secondary">
               {DECLINED_SOURCES.map((d) => (
+                <li key={d.name}>
+                  <span className="font-medium text-foreground">{d.name}:</span> {d.reason}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="friluftsliv">
+            <h2 id="friluftsliv" className="text-lg font-semibold mb-3">
+              Friluftsliv: hvor må jeg sove, gå og lave bål?
+            </h2>
+            <p className="text-text-secondary mb-3">
+              Shelters, bålpladser, teltpladser, fri teltning, drikkevand, toiletter, P-pladser og hundeskove kommer fra
+              GeoFA, hvor kommunerne og Naturstyrelsen selv registrerer deres faciliteter. Hvor GeoFA ikke har noget,
+              supplerer vi med steder fra OpenStreetMap. Naturstyrelsens arealer viser, hvor du må gå uden for stierne
+              hele døgnet; i private skove må du kun gå på veje og stier fra kl. 6 til solnedgang. Forsvarets øvelses-
+              og skydeterræner kommer fra OpenStreetMap.
+            </p>
+            <p className="text-text-secondary mb-3">
+              Et sted, der kun har åbent i en sæson, vises gråt med en rød streg og &quot;Lukket&quot;, når det er uden
+              for sæsonen. Vi opdaterer data jævnligt, men steder kan være flyttet eller nedlagt: skiltene på stedet
+              gælder altid.
+            </p>
+            <h3 className="font-semibold mb-2">Det har vi ikke kunnet vise</h3>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-text-secondary">
+              {UDE_DECLINED_SOURCES.map((d) => (
                 <li key={d.name}>
                   <span className="font-medium text-foreground">{d.name}:</span> {d.reason}
                 </li>

@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-21T20:57:48.623Z",
+  "sources": {
+    "geofa": {
+      "name": "GeoFA (Geografiske Fagdata i GeoDanmark)",
+      "retrieved": "2026-12-21",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/",
+      "credit": "© GeoDanmark (GeoFA), data fra den registrerende kommune eller Naturstyrelsen, CC BY 4.0"
+    },
+    "osm": {
+      "name": "OpenStreetMap (Geofabrik-udtræk for Danmark)",
+      "retrieved": "2026-12-21",
+      "licence": "ODbL 1.0",
+      "licenceUrl": "https://www.openstreetmap.org/copyright",
+      "credit": "© OpenStreetMap-bidragydere, ODbL"
+    }
+  },
+  "closures": {
+    "seasonal": "Features with `season` (\"MM-DD/MM-DD\", the days they are open) are closed outside it; compute it on the device for today's date.",
+    "hunting": "Statens skove lukkes ikke under jagt (Naturstyrelsen); der findes ingen åbne data om jagtdage.",
+    "shooting": "Forsvaret offentliggør skydetider som PDF pr. område, ikke som åbne data: https://www.forsvaret.dk/da/oevelsesaktiviteter/"
+  },
+  "kinds": [
+    {
+      "id": "shelter",
+      "label": "Shelters",
+      "group": "facilitet",
+      "file": "shelter.geojson",
+      "bytes": 1014683,
+      "sha256": "78fbf3169eddc10c63d1638524aa3c6b1c24946d29a03e2e5e8a337a9d42d82b",
+      "count": 3323,
+      "counts": {
+        "geofa": 1838,
+        "osm": 1485
+      }
+    },
+    {
+      "id": "baalplads",
+      "label": "Bålpladser og bålhytter",
+      "group": "facilitet",
+      "file": "baalplads.geojson",
+      "bytes": 983580,
+      "sha256": "d42dbc52da9fba1bc4853b5f0038738dd1fa98af441edad5d5b0725ecc340956",
+      "count": 3521,
+      "counts": {
+        "geofa": 1532,
+        "osm": 1989
+      }
+    },
+    {
+      "id": "lejrplads",
+      "label": "Teltpladser og primitiv overnatning",
+      "group": "facilitet",
+      "file": "lejrplads.geojson",
+      "bytes": 314230,
+      "sha256": "3a1f08dc1d7162735000b437e13b3f594cf0964ba22cc8ce51daa8324da50198",
+      "count": 1019,
+      "counts": {
+        "geofa": 599,
+        "osm": 420
+      }
+    },
+    {
+      "id": "friteltning",
+      "label": "Fri teltning",
+      "group": "facilitet",
+      "file": "friteltning.geojson",
+      "bytes": 339814,
+      "sha256": "c27d24f1642b86ca00ceb0a051b38228f0bef97b64b8345707bf2ef5ca5ff112",
+      "count": 347,
+      "counts": {
+        "geofa": 347,
+        "osm": 0
+      },
+      "rule": "Her må du sove i telt uden at spørge: én nat på samme sted, højst to små telte til højst tre personer hver. Ikke på strande og i åbne lysninger. Skiltet på stedet gælder, og området kan være lukket midlertidigt.",
+      "infoUrl": "https://eng.naturstyrelsen.dk/experience-nature/sleeping-outside-in-nature"
+    },
+    {
+      "id": "drikkevand",
+      "label": "Drikkevand",
+      "group": "facilitet",
+      "file": "drikkevand.geojson",
+      "bytes": 397206,
+      "sha256": "e2d6717761aab2e9e8cf91d88f6383cd0a35e7ef580fe646384c700f7fdf5310",
+      "count": 1490,
+      "counts": {
+        "geofa": 520,
+        "osm": 970
+      }
+    },
+    {
+      "id": "toilet",
+      "label": "Toiletter",
+      "group": "facilitet",
+      "file": "toilet.geojson",
+      "bytes": 674358,
+      "sha256": "7d49a5eecfc8de3930f83ca296b306e7e5da3db0b14eb4b69de852e69bc41c0f",
+      "count": 2273,
+      "counts": {
+        "geofa": 2273,
+        "osm": 0
+      }
+    },
+    {
+      "id": "parkering",
+      "label": "P-pladser ved naturen",
+      "group": "facilitet",
+      "file": "parkering.geojson",
+      "bytes": 1219171,
+      "sha256": "98b18cb71c45c7546ef83aaba7473211f60e902399455781dfa9079afed4bda5",
+      "count": 4107,
+      "counts": {
+        "geofa": 4107,
+        "osm": 0
+      }
+    },
+    {
+      "id": "hundeskov",
+      "label": "Hundeskove",
+      "group": "facilitet",
+      "file": "hundeskov.geojson",
+      "bytes": 312126,
+      "sha256": "b61f7a54d7e850fd789ed27d5a1a7cafe1161ac7b8d591dab02e58e4d74c5f91",
+      "count": 659,
+      "counts": {
+        "geofa": 506,
+        "osm": 153
+      },
+      "rule": "Her må hunden løbe uden snor, hvis den er under kontrol. Uden for hundeskoven skal den i snor."
+    },
+    {
+      "id": "statsnatur",
+      "label": "Statens natur (adgang overalt)",
+      "group": "adgang",
+      "file": "statsnatur.geojson",
+      "bytes": 1372201,
+      "sha256": "d84e8414997993a558a542dbf678e8c4cb774fb9e807ed0240510a02deea19f7",
+      "count": 642,
+      "counts": {
+        "geofa": 642,
+        "osm": 0
+      },
+      "rule": "Statens skov og natur: du må gå overalt, også uden for stierne, hele døgnet, medmindre skilte siger andet. Cykel og hest kun på veje og stier. Hunde i snor uden for hundeskove. Skovene lukkes ikke under jagt. Private skove: kun på veje og stier, fra kl. 6 til solnedgang. Hunde i snor."
+    },
+    {
+      "id": "militaer",
+      "label": "Forsvarets øvelses- og skydeterræner",
+      "group": "adgang",
+      "file": "militaer.geojson",
+      "bytes": 110321,
+      "sha256": "330c88e2e552d78857904e4edeee985d3e9f02ea309ab764d0b4ec41de1957c8",
+      "count": 128,
+      "counts": {
+        "geofa": 0,
+        "osm": 128
+      },
+      "rule": "Forsvarets område: du er velkommen mange steder, men ikke under skydning og øvelser. Hold øje med skilte og røde balloner eller flag. Skydetider står på Forsvarets side om øvelsesaktiviteter (ikke som åbne data).",
+      "infoUrl": "https://www.forsvaret.dk/da/arealer/"
+    }
+  ]
+}

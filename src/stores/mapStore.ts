@@ -5,6 +5,7 @@ import type { MapViewState, MapStyle, BaseLayer, OverlayId, OverlayState } from 
 import { DENMARK_CENTER, DEFAULT_ZOOM, DEFAULT_STYLE, availableBaseLayer } from "@/lib/map/styles";
 import type { GridSpacing, GridLabelFormat, UtmZoneMode } from "@/lib/geo/utmGrid";
 import { DEFAULT_SOEKORT_VARIANT, type SoekortVariant } from "@/lib/map/soekortStyle";
+import { UDE_KIND_IDS } from "@/lib/ude/kinds";
 import { clampPosition, DEFAULT_SWIPE, type SwipeLeftLayer, type SwipeState } from "@/lib/map/swipe";
 
 /** Map padding to land on, so a fly started while the sheet moves ends without a jump. */
@@ -38,6 +39,8 @@ const DEFAULT_OVERLAYS: OverlayState[] = [
   { id: "soedybder", enabled: false, opacity: 1 },
   { id: "indsoekort", enabled: false, opacity: 1 },
   { id: "vrag", enabled: false, opacity: 1 },
+  // Friluftsliv (one group in the menu): areas first, then facilities, shelters on top.
+  ...UDE_KIND_IDS.map((id) => ({ id, enabled: false, opacity: 1 })),
 ];
 
 interface MapStore {

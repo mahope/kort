@@ -61,6 +61,13 @@ Example PDF: [example-a4-1-25000.pdf](https://github.com/mahope/kort/releases/do
   for each metre down to 5 m for canoe, kayak and dinghy), seabed relief, sea marks (chart symbols for buoys, beacons and lights on Danish charts,
   OpenSeaMap tiles otherwise),
   wrecks and historic lake charts (marked *not for navigation*).
+- **Friluftsliv** (Denmark, a collapsed group in both layer menus): shelters, fire
+  places, tent sites, free-tenting areas, drinking water, toilets, car parks at
+  nature areas, dog forests, state land where you may walk off the paths and
+  Forsvaret's training and firing areas. Mostly from GeoFA (municipalities and
+  Naturstyrelsen), gaps filled from OpenStreetMap. Facilities closed today (out
+  of season) are grey with a red slash. A click shows the name, the access rule
+  in plain Danish and the source. See [docs/friluftsliv.md](docs/friluftsliv.md).
 - **Layer opacity:** every active overlay gets a compact *Synlighed* slider in
   *Kortlag* (5 % steps with the arrow keys); the value travels in the link
   (`ov=hs-50`). *Luftfoto under kortet* draws the orthophoto under the chosen
@@ -168,6 +175,7 @@ read at runtime. See [.env.example](.env.example) and [docs/tokens.md](docs/toke
 | `LANTMATERIET_API_KEY` | empty: OpenTopoMap | Server-only Swedish system account (`username:password`). Paid access, see below. |
 | `NLS_API_KEY` | empty: OpenTopoMap | Server-only runtime key for Finnish Maastokartta. |
 | `NEXT_PUBLIC_OKORT_URL` | `https://tiles.mahoje.dk/okort-pilot.pmtiles` | [Orienteering map](scripts/okort/README.md), listed everywhere in Denmark and selectable inside covered cells only. Tiles are PNG or near-lossless WebP (about half the size; see [tile format](scripts/okort/README.md#tile-format)). A Docker build arg, so a deploy can point at a national archive (`https://tiles.mahoje.dk/okort-<date>-<id>.pmtiles`, proxied from the bucket; `https://tiles.mahoje.dk/okort-latest.json` names the newest). Only the pilot can be saved whole for offline use. High-DPI screens get one zoom level deeper from zoom 15 ([high-DPI screens](scripts/okort/README.md#high-dpi-screens)) |
+| `NEXT_PUBLIC_UDE_URL` | `/data/ude` (the snapshot in `public/data/ude`) | Folder with the *Friluftsliv* files and `manifest.json` (built by `scripts/ude`). Set it to the published copy, e.g. `https://tiles.mahoje.dk/ude`, once that is set up ([docs/friluftsliv.md](docs/friluftsliv.md)) |
 | `DATAFORDELER_API_KEY` | empty: same tiles from Dataforsyningen's older services | **Server-side, runtime.** Datafordeler API key for the Danish raster layers (DTK25, orthophoto, historic maps, place names, DHM). The tile route `/api/tiles` adds it on the server, so it never reaches the browser. Without it the app works as before, until Dataforsyningen closes those services on 26 Nov 2026 |
 
 Never give a secret a `NEXT_PUBLIC_` name. A service that needs a private key
@@ -273,7 +281,8 @@ src/
   (`data/stednavne.tsv.gz`), because DAWA closed in October 2026 and no live
   replacement offers free-text place-name search.
 - **Own data:** wrecks and the lake chart index are small GeoJSON files in
-  `public/data/soekort/`. The PMTiles archives on `tiles.mahoje.dk` include
+  `public/data/soekort/`, and the *Friluftsliv* layers one GeoJSON file per kind
+  in `public/data/ude/` (`scripts/ude`, with a shared GeoFA client in `scripts/geofa`). The PMTiles archives on `tiles.mahoje.dk` include
   the 5 m and 10 m contours, derived from the Danish elevation model, and the
   depth layer *Søkort*, derived from Danmarks Dybdemodel, EMODnet and the NOVANA
   lake surveys (`scripts/soekort/ddm-pmtiles`). Version 2 clips the sea to OSM land
@@ -305,7 +314,8 @@ More detail: [Norway and Sweden](docs/nordic.md) ·
 [public tokens](docs/tokens.md) ·
 [dependency policy](docs/dependency-security.md) ·
 [maintenance](docs/maintenance.md) ·
-[offline tests](docs/offline-tests.md)
+[offline tests](docs/offline-tests.md) ·
+[Friluftsliv data](docs/friluftsliv.md)
 
 ## Roadmap
 
@@ -330,6 +340,9 @@ Denmark: © [Kartverket](https://www.kartverket.no/) (CC BY 4.0) and
 © Lantmäteriet (when licensed), [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA) with data from ©
 OpenStreetMap contributors and elevation data from SRTM and
 [Sonny](https://sonny.4lima.de/).
+
+The *Friluftsliv* layers use GeoFA (GeoDanmark, CC BY 4.0, credited as
+"@geodanmark" with a link to its terms) and OpenStreetMap (ODbL).
 
 Every data source, font and library with its licence is listed in
 [NOTICE.md](NOTICE.md). Fonts (Brygada 1918, Schibsted Grotesk) are under the
