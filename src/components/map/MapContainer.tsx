@@ -2,7 +2,7 @@
 
 import { useOkort, useOkortOutlineRequested } from "@/lib/hooks/useOkort";
 import { coverageInView, coverageShape } from "@/lib/map/okortCoverage";
-import { OKORT_URL, OKORT_ATTRIBUTION, withoutVegetationIn } from "@/lib/map/okort";
+import { OKORT_URL, OKORT_ATTRIBUTION, okortScreenLayers, withoutVegetationIn } from "@/lib/map/okort";
 
 import { useCallback, useRef, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -141,6 +141,10 @@ export function MapContainer() {
     : okortStatus === "available" && okortInView === "some" ? "O-løbskortet dækker endnu ikke hele udsnittet"
     : null;
   if (baseLayer === "okort") ensurePmtilesProtocol();
+  // Sharper o-map on high-DPI screens. Read once (the component only renders in the browser):
+  // react-map-gl cannot change a live source's tile size, so a window moved to another screen keeps it.
+  const [okortLayers] = useState(() =>
+    okortScreenLayers(window.devicePixelRatio, (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
   const overlays = useMapStore((s) => s.overlays);
   const chart = overlays.some((o) => o.id === "soekort" && o.enabled);
   const soekortVariant = useMapStore((s) => s.soekortVariant);
@@ -325,9 +329,15 @@ export function MapContainer() {
       <SwipeLayers region={region} />
 
       {baseLayer === "okort" && !nordic && (
-        <Source id="okort" type="raster" url={OKORT_URL} tileSize={256} attribution={OKORT_ATTRIBUTION}>
-          <Layer id="okort-layer" type="raster" beforeId="base-raster-layer" paint={{ "raster-opacity": baseRasterOpacity }} />
-        </Source>
+        // The later (deeper) layer lands above the earlier one: both go just below base-raster-layer.
+        okortLayers.map(({ tileSize, minzoom, maxzoom }, i) => {
+          const id = i ? `okort-${tileSize}` : "okort";
+          return (
+            <Source key={id} id={id} type="raster" url={OKORT_URL} tileSize={tileSize} attribution={OKORT_ATTRIBUTION}>
+              <Layer id={`${id}-layer`} type="raster" beforeId="base-raster-layer" paint={{ "raster-opacity": baseRasterOpacity }} {...(minzoom !== undefined ? { minzoom } : {})} {...(maxzoom !== undefined ? { maxzoom } : {})} />
+            </Source>
+          );
+        })
       )}
 
       {/* Overlays (generic loop). Raster overlays are always mounted and only
