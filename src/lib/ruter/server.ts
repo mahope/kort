@@ -7,11 +7,29 @@ import {
 /** The catalogue changes weekly; pages and the sitemap re-read it once a day. */
 const RUTER_REVALIDATE_S = 86400;
 
-async function get(url: string): Promise<Response | null> {
-  const res = await fetch(url, { next: { revalidate: RUTER_REVALIDATE_S } });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Rutekataloget svarede ${res.status}`);
-  return res;
+const ATTEMPTS = 3;
+
+/**
+ * One file from the catalogue. Network errors and 5xx are retried, because one
+ * failed read during `next build` caches an empty sitemap for a day.
+ */
+export async function get(url: string, wait = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<Response | null> {
+  for (let attempt = 1; ; attempt++) {
+    let res: Response;
+    try {
+      // A fresh signal per attempt: it bounds a hanging read, and it keeps Next's request
+      // memoisation from handing a page the first attempt's failure again.
+      res = await fetch(url, { next: { revalidate: RUTER_REVALIDATE_S }, signal: AbortSignal.timeout(10_000) });
+    } catch (error) {
+      if (attempt >= ATTEMPTS) throw error;
+      await wait(500 * attempt);
+      continue;
+    }
+    if (res.status === 404) return null;
+    if (res.ok) return res;
+    if (res.status < 500 || attempt >= ATTEMPTS) throw new Error(`Rutekataloget svarede ${res.status}`);
+    await wait(500 * attempt);
+  }
 }
 
 export async function fetchManifest(): Promise<RouteManifest | null> {
