@@ -7,11 +7,11 @@ import { fetchCountryIndex } from "@/lib/ruter/server";
 // One sitemap per country (/ruter/sitemap/<cc>.xml), listed in robots.txt.
 // Danish routes are all in; abroad only international, national and regional
 // routes, so the sitemap leads to the trails people look for, not every local loop.
-// Next only serves the ids generateSitemaps returns at build time, so they come
-// from the fixed country list, not the live manifest: a build that cannot reach
-// the manifest must not drop the sitemaps robots.txt points at. A country with
-// no data yet gives an empty urlset until the next revalidation.
-export const revalidate = 86400;
+// The ids come from the fixed country list, not the live manifest, so a build that
+// cannot reach the catalogue still has every sitemap robots.txt points at.
+// Rendered per request: a failed read is a logged 500 that crawlers retry, never an
+// empty sitemap kept for a day. The catalogue files are cached (src/lib/ruter/server.ts).
+export const dynamic = "force-dynamic";
 
 export function generateSitemaps(): { id: string }[] {
   if (getBrand().id !== "mahoje") return [];
@@ -21,7 +21,10 @@ export function generateSitemaps(): { id: string }[] {
 export default async function sitemap({ id }: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
   const country = await id;
   if (getBrand().id !== "mahoje") return [];
-  const routes = (await fetchCountryIndex(country).catch(() => null)) ?? [];
+  const index = await fetchCountryIndex(country).catch((cause) => {
+    throw new Error(`Rute-sitemap for ${country} fejlede`, { cause });
+  });
+  const routes = index ?? [];
   const baseUrl = getBrand().baseUrl;
   return routes
     .filter((r) => r.country === "dk" || r.network !== "local")

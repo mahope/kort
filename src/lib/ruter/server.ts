@@ -9,10 +9,7 @@ const RUTER_REVALIDATE_S = 86400;
 
 const ATTEMPTS = 3;
 
-/**
- * One file from the catalogue. Network errors and 5xx are retried, because one
- * failed read during `next build` caches an empty sitemap for a day.
- */
+/** One file from the catalogue, or null when it does not exist. Network errors and 5xx are retried. */
 export async function get(url: string, wait = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<Response | null> {
   for (let attempt = 1; ; attempt++) {
     let res: Response;
@@ -37,10 +34,17 @@ export async function fetchManifest(): Promise<RouteManifest | null> {
   return res ? ((await res.json()) as RouteManifest) : null;
 }
 
+/**
+ * A country's routes, or null when the manifest does not list the country.
+ * A missing manifest or a listed index that is missing is an error, not "no routes".
+ */
 export async function fetchCountryIndex(country: string): Promise<RouteSummary[] | null> {
   if (!isCountryCode(country)) return null;
-  const res = await get(indexUrl(country));
-  if (!res) return null;
+  const manifest = await fetchManifest();
+  if (!manifest) throw new Error("Rutekataloget mangler manifest.json");
+  if (!Object.hasOwn(manifest.countries, country)) return null;
+  const res = await get(indexUrl(country, manifest.generated));
+  if (!res) throw new Error(`Rutekataloget mangler indekset for ${country}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   const text = isGzip(bytes) ? gunzipSync(bytes).toString("utf8") : new TextDecoder().decode(bytes);
   return parseIndex(JSON.parse(text));

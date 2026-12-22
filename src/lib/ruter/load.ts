@@ -36,7 +36,8 @@ export function loadManifest(): Promise<RouteManifest> {
 
 export function loadCountry(country: string): Promise<RouteSummary[]> {
   return cached(`index:${country}`, async () => {
-    const bytes = new Uint8Array(await (await getOk(indexUrl(country))).arrayBuffer());
+    const { generated } = await loadManifest();
+    const bytes = new Uint8Array(await (await getOk(indexUrl(country, generated))).arrayBuffer());
     return parseIndex(JSON.parse(await gunzipText(bytes)));
   });
 }
