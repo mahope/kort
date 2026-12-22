@@ -2,6 +2,7 @@
 //
 //   node dtm.mjs --catalog        list Terræn tiles for the GRID's extent  -> $WORK/dtm-catalog.json
 //   node dtm.mjs --tiles          download the GRID's tiles                  -> $WORK/dtm/<n>_<e>.tif
+//   (DTM_DATASET=Overflade: the surface model to dsm-catalog.json and dsm/ instead, for dsm.mjs)
 //   node dtm.mjs --laz            convert tiles to ground-only LAZ (no net)  -> $WORK/data/<n>_<e>.laz
 //   node dtm.mjs --wfs <id>...    WFS for whole blocks from BLOCKS, split    -> $WORK/wfs/<id>/<n>_<e>.<layer>.json
 //   node dtm.mjs --block <id>     BLOCKS entry re-planned with the LAZ sizes (stdout, for block.mjs)
@@ -20,8 +21,11 @@ import { cells, root } from "./grid.mjs";
 const FILES = "https://api.datafordeler.dk/FileDownloads/v1.0/";
 const WFS = "https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS";
 const DATASET = process.env.DTM_DATASET || "Terraen";
+// Terræn goes to dtm/, any other DHM raster (Overflade, the surface model for dsm.mjs) to dsm/.
+export const tileDir = dataset => dataset === "Terraen" ? "dtm" : "dsm";
+const KIND = tileDir(DATASET);
 export const LAYERS = ["vejmidte", "bygning", "soe", "vandloebsmidte", "hegn"];
-const catalogPath = root + "/dtm-catalog.json";
+const catalogPath = root + "/" + KIND + "-catalog.json";
 const id = ([e, n]) => n + "_" + e;
 
 /** Tile key from a Terræn file name such as DTM_1km_6294_550.tif, or null. */
@@ -49,6 +53,8 @@ async function catalog() {
     if (page >= meta.totalPages) break;
   }
   if (skipped.size) console.error("Not 1 km GeoTIFF names, ignored:", [...skipped].slice(0, 5).join(" "), skipped.size);
+  // An unknown DataSetName answers with an empty list, not an error.
+  if (!Object.keys(tiles).length) throw Error("No 1 km tiles in the catalogue for " + DATASET);
   await writeFile(catalogPath + ".part", JSON.stringify(tiles));
   await rename(catalogPath + ".part", catalogPath);
 }
@@ -72,16 +78,16 @@ export async function validTiff(path, bytes) {
 
 async function tiles() {
   const known = JSON.parse(await readFile(catalogPath, "utf8"));
-  await mkdir(root + "/dtm", { recursive: true });
+  await mkdir(root + "/" + KIND, { recursive: true });
   const todo = [];
   for (const cell of cells) {
     const tile = known[id(cell)];
     // Sea-only cells have no Terræn tile; the renderer treats them like a missing neighbour.
-    if (tile && !(await validTiff(root + "/dtm/" + id(cell) + ".tif", tile.bytes))) todo.push([cell, tile]);
+    if (tile && !(await validTiff(root + "/" + KIND + "/" + id(cell) + ".tif", tile.bytes))) todo.push([cell, tile]);
   }
   console.log(todo.length, "tiles to fetch,", (todo.reduce((s, [, t]) => s + (t.bytes || 0), 0) / 1e9).toFixed(2), "GB");
   await pool(todo, async ([cell, tile]) => {
-    const path = root + "/dtm/" + id(cell) + ".tif";
+    const path = root + "/" + KIND + "/" + id(cell) + ".tif";
     await get(FILES + "GetRasterFile", { Id: tile.id }, r => save(r, path, p => validTiff(p, tile.bytes)), { label: "tile " + id(cell) });
     console.log("tile", id(cell));
   });

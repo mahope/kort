@@ -2,7 +2,7 @@
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { expect, test } from "vitest";
-import { tileKey, validTiff } from "./dtm.mjs";
+import { tileDir, tileKey, validTiff } from "./dtm.mjs";
 import { inNightWindow, mayStart } from "./fetch.mjs";
 
 test("read the sheet key from 1 km Terræn file names only", () => {
@@ -10,6 +10,12 @@ test("read the sheet key from 1 km Terræn file names only", () => {
   expect(tileKey("dtm_1km_6040_684.TIF")).toBe("6040_684");
   expect(tileKey("DTM_10km_629_55.tif")).toBeNull();
   expect(tileKey("DTM_1km_6294_550.zip")).toBeNull();
+});
+
+test("the surface model downloads beside the terrain model, not over it", () => {
+  expect(tileDir("Terraen")).toBe("dtm");
+  expect(tileDir("Overflade")).toBe("dsm");
+  expect(tileKey("DSM_1km_6294_550.tif")).toBe("6294_550");
 });
 
 test("night window is 22-05 in Copenhagen across winter and summer time", () => {
