@@ -51,6 +51,8 @@ export function UrlSync() {
       }
     }
     if (state.soekortVariant) mapStore.setSoekortVariant(state.soekortVariant);
+    if (state.photoUnderlay !== undefined) mapStore.setPhotoUnderlay(state.photoUnderlay);
+    if (state.swipe) mapStore.setSwipe({ left: state.swipe.left, position: state.swipe.position });
     if (state.showUtmGrid) mapStore.setShowUtmGrid(true);
     if (state.gridSystem) mapStore.setGridSystem(state.gridSystem);
     if (state.gridSpacing) mapStore.setGridSpacing(state.gridSpacing);
@@ -121,6 +123,8 @@ function updateUrl() {
       .filter((o) => o.enabled)
       .map((o) => ({ id: o.id, opacity: o.opacity })),
     soekortVariant: mapState.soekortVariant,
+    photoUnderlay: mapState.photoUnderlay ?? undefined,
+    swipe: mapState.swipe ? { ...mapState.swipe, right: mapState.baseLayer } : undefined,
     showUtmGrid: mapState.showUtmGrid,
     gridSystem: mapState.gridSystem,
     gridSpacing: mapState.gridSpacing,

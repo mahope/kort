@@ -12,6 +12,7 @@ const cases: [string, string, readonly [number, number], number, string[], numbe
   ["Høje Målebordsblade", "historisk_hoeje", church, 14, []],
   ["Lave Målebordsblade", "historisk_lave", church, 14, []],
   ["Luftfoto i dag", "ortofoto", church, 14, []],
+  ["Før og nu med skillelinje", "ortofoto", church, 14, []],
   ["Se Svendborg Sund", "dtk25", [10.60353, 55.04681], 13, ["soekort", "soemaerker"]],
   ["Se Kalø fra luften", "ortofoto", castle, 13, []],
   ["Sammenlign med kortet", "dtk25", castle, 13, []],
@@ -22,6 +23,7 @@ const cases: [string, string, readonly [number, number], number, string[], numbe
   ["Åbn kortet i 1:25.000", "dtk25", [9.58305, 56.12934], 13, [], 25000],
   ["Rold Skov", "okort", rold, 15, [], 10000],
   ["Silkeborg Vesterskov", "okort", [9.51995, 56.13624], 15, [], 10000],
+  ["O-kort over luftfoto", "okort", [9.53, 56.135], 15, [], 10000],
   ["Se stierne ved Almindsø", "dtk25", [9.54263, 56.14978], 14, ["contours25"], 25000],
   ["Vælg område i Mols Bjerge", "dtk25", [10.54802, 56.21867], 14, []],
   ["Se Rebild Bakker", "dtk25", [9.836, 56.82831], 14, ["contours25"]],
@@ -47,4 +49,10 @@ it.each(cases)("%s shows its landmark and intended layers", (label, base, landma
   expect(Math.abs(center.x - point.x) * world).toBeLessThan(175);
   expect(Math.abs(center.y - point.y) * world).toBeLessThan(190);
   expect(state.zoom).toBe(zoom);
+});
+
+it("opens the then/now and o-map-over-photo links in their mode", () => {
+  const query = (label: string) => "?" + links.find(([name]) => name === label)![1];
+  expect(deserializeState(query("Før og nu med skillelinje")).swipe).toEqual({ left: "historisk_hoeje", right: "ortofoto", position: 50 });
+  expect(deserializeState(query("O-kort over luftfoto")).photoUnderlay).toBe(0.6);
 });

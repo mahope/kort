@@ -8,11 +8,19 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Then/now swipe: compare two base maps with a draggable divider (mouse, touch
+  and keyboard), kept in links as `sw=<left>,<right>,<position>`. The PDF
+  prints the right-hand map.
+- *Luftfoto under kortet*: the orthophoto under a semi-transparent Danish
+  raster map (`lu=<percent>`), with a one-tap *O-kort over luftfoto*. The PDF
+  prints the same blend.
 - Topokortet on two origins, a dismissible migration notice and eleven Danish map guides.
 - Optional App Store and Google Play badges. Store promotion is disabled by default.
 - Route catalogue (*Ruter*): Danish routes from GeoFA and waymarked hiking trails from OpenStreetMap in eleven countries, with search, filters, a highlighted route with start and direction, print and GPX, and indexable pages under `/ruter` (docs/ruter.md).
 
 ### Changed
+- One opacity slider (*Synlighed*) for overlays in both layer panels, in whole
+  percent; the sidebar called it *Gennemsigtighed*, which read backwards.
 - Visitor statistics moved from Plausible to self-hosted Umami (stats.mahoje.dk). topokortet.dk and kort.mahoje.dk share one Umami website; kort.solaris.dk has its own. History is imported from Plausible, and outbound link clicks keep their Plausible event name. Only the path and utm_/ref parameters are reported, never the map state in the URL.
 - Buoys, beacons and lights on the Danish chart are drawn with chart symbols
   (IALA A): red cans, green cones, cardinal marks with their topmarks, isolated
