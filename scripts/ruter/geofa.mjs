@@ -1,5 +1,5 @@
 // GeoFA route lines (Facilitet linje, fkg.t_5802_fac_li) to the route model.
-import { fetchAll } from "../geofa/client.mjs";
+import { fetchAll } from "./geofa-client.mjs";
 import { finishRoute, plainText } from "./model.mjs";
 
 export const GEOFA_TABLE = "fkg.t_5802_fac_li";

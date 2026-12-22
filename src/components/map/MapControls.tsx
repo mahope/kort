@@ -13,6 +13,7 @@ import type { MapStyle } from "@/types/map";
 import { OVERLAY_LABELS, overlayInMenu } from "@/lib/map/sources";
 import { SoekortVariantChoice } from "@/components/sidebar/OverlaySelector";
 import { SeaNotice } from "./SeaNotice";
+import { FriluftslivGroup } from "@/components/sidebar/FriluftslivGroup";
 import { OpacitySlider } from "@/components/ui/OpacitySlider";
 import { BaseMapExtras } from "@/components/sidebar/BaseMapExtras";
 import { SwipeControls } from "@/components/sidebar/SwipeControls";
@@ -143,6 +144,7 @@ export function MapControls() {
                 </div>
               ))}
             </div>
+            <FriluftslivGroup />
             <SeaNotice />
           </div>
         </div>

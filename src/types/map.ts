@@ -1,3 +1,5 @@
+import type { UdeKindId } from "@/lib/ude/kinds";
+
 export interface MapViewState {
   longitude: number;
   latitude: number;
@@ -26,6 +28,7 @@ export type MapStyle = "klassisk" | "daempet" | "graa" | "moerkt";
 export type BaseLayer = "mapant" | "none" | "skaermkort" | "ortofoto" | "osm" | "dtk25" | "historisk_hoeje" | "historisk_lave" | "okort";
 
 export type OverlayId =
+  | UdeKindId
   | "contours"
   | "contours25"
   | "kurver5"

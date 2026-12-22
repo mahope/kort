@@ -14,7 +14,7 @@ and later the phone app (mahope/kort-app) read the same files.
 
 The anonymous GeoFA API only returns rows marked public. Two columns hold
 personal data (`bruger_id`, often a person's name, and `kontak_ved`, mail or
-phone): `scripts/geofa/client.mjs` refuses to select them, and a test checks it.
+phone): `scripts/ruter/geofa-client.mjs` refuses to select them, and a test checks it.
 Only the short description (`beskrivels`) is used, never the long HTML text.
 
 Looked at and left out: **Copernicus DEM** (would give climb abroad). The public

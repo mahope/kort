@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- *Friluftsliv* layers for Denmark in a collapsed group: shelters, fire places,
+  tent sites, free tenting, drinking water, toilets, car parks, dog forests,
+  state land (walk anywhere) and Forsvaret's training and firing areas, with
+  our own icons, a "closed today" mark for seasonal facilities, popups with
+  the access rule and source, and credit on the map, in the PDF and on /kilder.
+  Data from GeoFA and OpenStreetMap, built by `scripts/ude` (files and schema in
+  `docs/friluftsliv.md`, so the phone app can use the same files).
 - Then/now swipe: compare two base maps with a draggable divider (mouse, touch
   and keyboard), kept in links as `sw=<left>,<right>,<position>`. The PDF
   prints the right-hand map.
@@ -19,6 +26,7 @@ All notable changes to this project are documented here. The format is based on
 - Route catalogue (*Ruter*): Danish routes from GeoFA and waymarked hiking trails from OpenStreetMap in eleven countries, with search, filters, a highlighted route with start and direction, print and GPX, and indexable pages under `/ruter` (docs/ruter.md).
 
 ### Changed
+- The orienteering map is sharper on phones and Retina screens from zoom 15: high-DPI screens fetch one tile zoom level deeper there (up to the archive's z17). The overview and the PDF are unchanged.
 - One opacity slider (*Synlighed*) for overlays in both layer panels, in whole
   percent; the sidebar called it *Gennemsigtighed*, which read backwards.
 - Visitor statistics moved from Plausible to self-hosted Umami (stats.mahoje.dk). topokortet.dk and kort.mahoje.dk share one Umami website; kort.solaris.dk has its own. History is imported from Plausible, and outbound link clicks keep their Plausible event name. Only the path and utm_/ref parameters are reported, never the map state in the URL.

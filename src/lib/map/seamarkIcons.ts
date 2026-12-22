@@ -1,4 +1,5 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
+import { drawUdeIcon, UDE_ICON_PREFIX, UDE_ICON_RATIO } from "./udeIcons";
 
 /**
  * Chart symbols for the Danish seamarks (IALA region A, after the paper chart
@@ -259,15 +260,21 @@ function drawSeamarkIcon(id: string): { width: number; height: number; data: Uin
 }
 
 /**
- * Lets `map` draw seamark symbols when a tile asks for them. A missing-image
- * resolver (unlike a `styleimagemissing` listener) answers the request that
- * asked, and stays in place when a new style drops the added images. Call it
- * before the seamark layers load their data.
+ * Lets `map` draw seamark symbols and the Friluftsliv icons (udeIcons.ts) when
+ * a tile asks for them. A missing-image resolver (unlike a `styleimagemissing`
+ * listener) answers the request that asked, and stays in place when a new style
+ * drops the added images. A map has one resolver, so both icon sets share it.
+ * Call it before the symbol layers load their data.
  */
-export function attachSeamarkIcons(map: MaplibreMap): void {
+export function attachMapIcons(map: MaplibreMap): void {
   map.setMissingStyleImageResolver((id) => {
-    if (!id.startsWith(SEAMARK_ICON_PREFIX) || map.hasImage(id)) return;
-    const image = drawSeamarkIcon(id);
-    if (image) map.addImage(id, image, { pixelRatio: RATIO });
+    if (map.hasImage(id)) return;
+    if (id.startsWith(SEAMARK_ICON_PREFIX)) {
+      const image = drawSeamarkIcon(id);
+      if (image) map.addImage(id, image, { pixelRatio: RATIO });
+    } else if (id.startsWith(UDE_ICON_PREFIX)) {
+      const image = drawUdeIcon(id);
+      if (image) map.addImage(id, image, { pixelRatio: UDE_ICON_RATIO });
+    }
   });
 }

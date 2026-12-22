@@ -27,6 +27,8 @@ The full, authoritative list with the exact credit text for each layer is
 | Lake depth contours (NOVANA) | Miljøstyrelsen via Danmarks Miljøportal | Terms for Danish public data (Danmarks Miljøportal): free, may be modified and used commercially |
 | Bathymetry and wrecks outside Denmark | [EMODnet](https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products) (EU); wreck data from UK Hydrographic Office | CC BY 4.0; UKHO data under Open Government Licence v3.0 |
 | Sea marks | [OpenSeaMap](https://openseamap.org/) and OpenStreetMap contributors | Tiles CC BY-SA 2.0, data ODbL |
+| Outdoor facilities and access areas (*Friluftsliv*: shelters, fire places, tent sites, free-tenting areas, drinking water, toilets, car parks, dog forests, Naturstyrelsen's land; `public/data/ude`) | [GeoFA](https://www.geodanmark.dk/home/vejledninger/geofa/) (Geografiske Fagdata i GeoDanmark), registered by the municipalities and Naturstyrelsen; gaps filled from © OpenStreetMap contributors via Geofabrik | GeoFA: [CC BY 4.0](https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/), credit "@geodanmark" with a link to the terms; OSM: ODbL |
+| Forsvaret's training and firing areas (*Friluftsliv*) | © OpenStreetMap contributors via Geofabrik (`landuse=military`) | [ODbL](https://www.openstreetmap.org/copyright) |
 | OpenStreetMap base map | [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | Data ODbL, tiles CC BY-SA 2.0 |
 | Norway: topographic map, contours, place names (SSR) | [Kartverket](https://www.kartverket.no/api-og-data/vilkar-for-bruk) | CC BY 4.0 |
 | Greenland: Åbent land | Klimadatastyrelsen via Dataforsyningen | CC BY 4.0 |
@@ -88,7 +90,8 @@ Map labels use the glyphs served by Dataforsyningen (`cdn.dataforsyningen.dk`).
 ## Icons and images
 
 The interface icons are inline SVGs written for this project and are covered by
-the MIT License. The Solaris logo in `public/brand/solaris/` belongs to the scout
+the MIT License. So are the map symbols drawn in code (sea marks in
+`src/lib/map/seamarkIcons.ts`, outdoor icons in `src/lib/map/udeIcons.ts`). The Solaris logo in `public/brand/solaris/` belongs to the scout
 group Solaris. It is **not** covered by the MIT
 License; delete `public/brand/solaris/` in your own deployment. The Mahoje name
 and logo (`public/icons/icon.svg`, the wordmark) are not covered either: give

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { geofaCredit, geofaRoute, geofaRoutes, GEOFA_COLUMNS } from "./geofa.mjs";
-import { FORBIDDEN_COLUMNS, selectSql } from "../geofa/client.mjs";
+import { FORBIDDEN_COLUMNS, selectSql } from "./geofa-client.mjs";
 
 const row = (props, coords = [[[9.5, 56.1], [9.51, 56.1], [9.51, 56.11]]]) => ({
   type: "Feature",

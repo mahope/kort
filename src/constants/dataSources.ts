@@ -1,6 +1,7 @@
 import { dataProducer } from "@/config/brand";
 import { OKORT_CREDIT, OKORT_NOTE } from "@/lib/map/okort";
 import type { BaseLayer, OverlayId } from "@/types/map";
+import { GEOFA_TERMS_URL, UDE_RETRIEVED } from "@/lib/ude/kinds";
 import { SWEDEN_CREDIT, MAPANT_CREDIT, ICELAND_CREDIT, FAROE_CREDIT, FAROE_TERMS, DDM_TERMS_URL, KDS_LICENCE_URL, SOEKORT_DDM_RETRIEVED } from "@/lib/map/sources";
 
 /**
@@ -296,6 +297,34 @@ export const DATA_SOURCES: DataSource[] = [
     retrieved: SOEKORT_RETRIEVED,
   },
   {
+    id: "geofa",
+    name: "GeoFA (Geografiske Fagdata i GeoDanmark): friluftsfaciliteter",
+    provider: "Kommunerne og Naturstyrelsen via GeoDanmark (Klimadatastyrelsen)",
+    usedFor:
+      "Friluftslivslagene: shelters, bålpladser og bålhytter, teltpladser, fri teltning, drikkevand, toiletter, P-pladser ved naturen, hundeskove og Naturstyrelsens arealer, hvor du må gå uden for stierne. Sæsonåbne steder vises som lukket uden for sæsonen.",
+    delivery:
+      "GeoFA's åbne SQL-API (geofa.geodanmark.dk), hentet roligt med én forespørgsel ad gangen af vores script scripts/ude, forenklet og lagt som én GeoJSON-fil pr. type på vores server. Kun gældende, offentlige registreringer; kontaktoplysninger fjernes fra beskrivelserne.",
+    licence: "CC BY 4.0 (GeoDanmarks vilkår for GeoDanmark-data og Geografiske fagdata)",
+    licenceUrl: GEOFA_TERMS_URL,
+    credit:
+      "\"@geodanmark\" med link til GeoDanmarks vilkår og \"GeoFA, CC BY 4.0\" på kortet, \"Friluftsliv: GeoDanmark (GeoFA), data fra kommunerne og Naturstyrelsen, CC BY 4.0\" på PDF'en, og den kommune eller myndighed, der har registreret stedet, i hvert punkts popup.",
+    layers: ["shelter", "baalplads", "lejrplads", "friteltning", "drikkevand", "toilet", "parkering", "hundeskov", "statsnatur"],
+    retrieved: UDE_RETRIEVED,
+  },
+  {
+    id: "osm-friluftsliv",
+    name: "OpenStreetMap: Forsvarets områder og flere friluftssteder",
+    provider: "OpenStreetMap-bidragydere (udtræk fra Geofabrik)",
+    usedFor:
+      "Forsvarets øvelses- og skydeterræner (landuse=military, mindst 1 ha). Desuden shelters, bålpladser, primitive lejrpladser, drikkevand og hundeskove, som GeoFA ikke har: et sted fra OpenStreetMap tages kun med, hvis GeoFA ikke har et af samme slags tæt på, og private steder springes over.",
+    delivery: "Geofabriks Danmarksudtræk (PBF), filtreret med GDAL i scripts/ude og lagt i de samme GeoJSON-filer.",
+    licence: "Open Database License (ODbL) 1.0",
+    licenceUrl: "https://www.openstreetmap.org/copyright",
+    credit: "\"© OpenStreetMap-bidragydere\" med link på kortet og i popuppen, \"OpenStreetMap-bidragydere (ODbL)\" på PDF'en.",
+    layers: ["militaer"],
+    retrieved: UDE_RETRIEVED,
+  },
+  {
     id: "osm",
     name: "OpenStreetMap",
     provider: "OpenStreetMap-bidragydere (OpenStreetMap Foundation)",
@@ -399,5 +428,28 @@ export const DECLINED_SOURCES: { name: string; reason: string }[] = [
   {
     name: "Live-data: AIS, vejr, vandstand og navigationsadvarsler",
     reason: "Hører til en navigationsapp, ikke et udskrevet kort, der er forældet, når det bruges.",
+  },
+];
+
+/** Outdoor data we looked for and could not use, with the reason (shown on /kilder under Friluftsliv). */
+export const UDE_DECLINED_SOURCES: { name: string; reason: string }[] = [
+  {
+    name: "Jagtdage i statens skove",
+    reason:
+      "Naturstyrelsen lukker ikke skovene under jagt, og jagtdagene findes ikke som åbne data. Kortet viser derfor ingen jagtlukning.",
+  },
+  {
+    name: "Forsvarets skydetider",
+    reason:
+      "Forsvaret offentliggør dem som PDF pr. område under Øvelsesaktiviteter, ikke som åbne data. Popuppen for et terræn linker til siden.",
+  },
+  {
+    name: "Forsvarets egne kort over terrænerne",
+    reason: "Ligger i Forsvarets GIS-portal, som ikke er åben for opslag udefra. Vi bruger OpenStreetMap i stedet.",
+  },
+  {
+    name: "Private skove",
+    reason:
+      "Der findes ingen åbne data om, hvem der ejer en skov. Kortet viser statens arealer; skov uden for dem er som regel privat, og reglerne står i popuppen.",
   },
 ];

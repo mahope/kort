@@ -1,5 +1,7 @@
 import type { ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecification } from "maplibre-gl";
 import { SEAMARK_BASE_GAP, SEAMARK_ICON_PREFIX, seamarkIconId } from "./seamarkIcons";
+import { UDE_AREA_COLORS, UDE_ICON_PREFIX, udeHasIcon } from "./udeIcons";
+import { isUdeKind, monthDay, udeDataUrl, UDE_KINDS, type UdeKindId } from "@/lib/ude/kinds";
 
 /**
  * Lake depths, historical lake charts and wrecks: small GeoJSON snapshots in
@@ -8,7 +10,7 @@ import { SEAMARK_BASE_GAP, SEAMARK_ICON_PREFIX, seamarkIconId } from "./seamarkI
  *
  * Only type imports from maplibre-gl here: sources.ts (and so /kilder) imports this.
  */
-export type VectorOverlayKind = "soedybder" | "indsoekort" | "vrag" | "soemaerker";
+export type VectorOverlayKind = "soedybder" | "indsoekort" | "vrag" | "soemaerker" | UdeKindId;
 
 const SOEKORT_DATA_PATH = "/data/soekort";
 
@@ -19,7 +21,7 @@ export function soekortDataUrl(kind: VectorOverlayKind): string {
 
 /** MapLibre loads GeoJSON in a worker with a blob: base URL, so give it an absolute URL. */
 export function vectorOverlaySource(kind: VectorOverlayKind): GeoJSONSourceSpecification {
-  const path = soekortDataUrl(kind);
+  const path = isUdeKind(kind) ? udeDataUrl(kind) : soekortDataUrl(kind);
   const data = typeof window === "undefined" ? path : new URL(path, window.location.origin).href;
   return { type: "geojson", data };
 }
@@ -147,6 +149,108 @@ function lakeChartLayers(sourceId: string, opacity: number, mm: number): LayerSp
 }
 
 /**
+ * True for a feature whose season ("MM-DD/MM-DD", the days it is open) does not
+ * include `today` ("MM-DD"). MapLibre compares strings lexically, which works
+ * for zero-padded month-days; a season may run over new year.
+ */
+export function udeClosedExpression(today: string): ExpressionSpecification {
+  const from: ExpressionSpecification = ["slice", ["get", "season"], 0, 5];
+  const to: ExpressionSpecification = ["slice", ["get", "season"], 6, 11];
+  return [
+    "case",
+    ["!", ["has", "season"]],
+    false,
+    ["<=", from, to],
+    ["!", ["all", [">=", today, from], ["<=", today, to]]],
+    ["!", ["any", [">=", today, from], ["<=", today, to]]],
+  ];
+}
+
+/**
+ * Friluftsliv layers: areas as a light fill with an outline and the name;
+ * facilities as our own icons, grey with a red slash when closed today, with
+ * "Lukket" under them. Point icons start at about 1:100.000 (zoom 10); areas
+ * show from zoom 8.
+ */
+function udeLayers(kind: UdeKindId, sourceId: string, opacity: number, mm: number, today: string): LayerSpecification[] {
+  const scale = mm / SCREEN_PX_PER_MM;
+  const zoff = Math.log2(scale);
+  const layers: LayerSpecification[] = [];
+  const color = UDE_AREA_COLORS[kind];
+  const isArea: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"];
+  if (UDE_KINDS[kind].areas && color) {
+    const military = kind === "militaer";
+    layers.push(
+      {
+        id: `${sourceId}-fill`,
+        type: "fill",
+        source: sourceId,
+        filter: isArea,
+        paint: { "fill-color": color, "fill-opacity": (military ? 0.14 : 0.12) * opacity },
+      },
+      {
+        id: `${sourceId}-line`,
+        type: "line",
+        source: sourceId,
+        filter: isArea,
+        layout: { "line-join": "round" },
+        paint: {
+          "line-color": color,
+          "line-width": (military ? 0.45 : 0.3) * mm,
+          "line-opacity": 0.85 * opacity,
+          ...(military ? { "line-dasharray": [3, 1.5] } : {}),
+        },
+      }
+    );
+    if (!udeHasIcon(kind)) {
+      layers.push({
+        id: `${sourceId}-label`,
+        type: "symbol",
+        source: sourceId,
+        filter: isArea,
+        minzoom: 10 + zoff,
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": FONT,
+          "text-size": 2 * mm,
+          "text-max-width": 8,
+          "text-optional": true,
+        },
+        paint: { "text-color": color, "text-halo-color": HALO, "text-halo-width": 0.35 * mm, "text-opacity": opacity },
+      });
+    }
+  }
+  if (udeHasIcon(kind)) {
+    const closed = udeClosedExpression(today);
+    layers.push({
+      id: `${sourceId}-icon`,
+      type: "symbol",
+      source: sourceId,
+      minzoom: 10 + zoff,
+      layout: {
+        "icon-image": ["concat", UDE_ICON_PREFIX, kind, ["case", closed, "-closed", ""]],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 10 + zoff, 0.7 * scale, 13 + zoff, 1 * scale],
+        "icon-allow-overlap": ["step", ["zoom"], false, 12 + zoff, true],
+        "text-field": ["case", closed, "Lukket", ""],
+        "text-font": FONT,
+        "text-size": 1.8 * mm,
+        "text-anchor": "top",
+        "text-offset": [0, 1.1],
+        "text-optional": true,
+      },
+      paint: {
+        "icon-opacity": opacity,
+        "text-color": "#d0021b",
+        "text-halo-color": HALO,
+        "text-halo-width": 0.3 * mm,
+        "text-opacity": opacity,
+      },
+    });
+  }
+  return layers;
+}
+
+/**
  * Layers for one vector overlay. Sizes are millimetres on paper converted with
  * `pxPerMm`, so a 300 dpi PDF gets the same weights as the screen.
  */
@@ -154,8 +258,10 @@ export function vectorOverlayLayers(
   kind: VectorOverlayKind,
   sourceId: string,
   opacity: number,
-  pxPerMm: number = SCREEN_PX_PER_MM
+  pxPerMm: number = SCREEN_PX_PER_MM,
+  date: Date = new Date()
 ): LayerSpecification[] {
+  if (isUdeKind(kind)) return udeLayers(kind, sourceId, opacity, pxPerMm, monthDay(date));
   switch (kind) {
     case "soemaerker": {
       // Chart symbols from seamarkIcons.ts, a cardinal mark about 6 mm tall from

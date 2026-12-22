@@ -60,6 +60,8 @@ repo (MIT).** Everything committed here is visible to everyone.
 - `src/app/` routes: `/`, `/om`, `/kilder`, `/topografisk-kort-print`, `/ruter`, `/ruter/<land>/<slug>`, `/api/stednavne`, `/api/ruter`
 - `src/components/` map/, sidebar/, search/, print/, ui/, about/
 - `src/lib/` map/, pdf/, geo/, api/, stednavne/, import/, offline/, url/, ui/, ruter/ (route catalogue, built by `scripts/ruter`, `docs/ruter.md`)
+- `src/lib/` map/, pdf/, geo/, api/, stednavne/, import/, offline/, url/, ui/, ude/ (Friluftsliv)
+- `scripts/ude/` Friluftsliv data build (GeoFA + OSM), `scripts/geofa/` shared GeoFA client
 - `src/stores/` Zustand stores; `src/constants/` scales, paper formats, data sources
 - `docs/` English docs (nordic, grids-and-declination, security, tokens,
   dependency-security, maintenance); `docs/screenshots/readme/` for the README
