@@ -384,6 +384,38 @@ gave 52 % with at most 4 levels of difference (PSNR 51.9 dB), while lossy WebP
 q95 (31 %, edges blurred, max 119) and AVIF q90 (32 %, max 40) soften the thin
 lines an orienteering map is made of.
 
+### High-DPI screens
+
+MapLibre picks a raster source's tile zoom from CSS pixels, so on a 2× screen
+each pixel of a 256 px tile fills 2×2 device pixels and the o-map looks soft,
+although the sheets (2,400 px per km, about 0.42 m/px) hold more detail than
+z16 shows. On screens with `devicePixelRatio` ≥ 1.5 the app therefore adds a
+second source over the same archive declared with 128 px tiles, which makes
+MapLibre fetch one zoom level deeper (`okortScreenLayers` in
+`src/lib/map/okort.ts`). It is only drawn from view zoom 15, with a half-level
+overlap below so zooming across never shows an empty map, and not when the
+browser asks to save data (`navigator.connection.saveData`). Above zoom 15.5
+both sources fetch z17 and overzoom, so there is no gain or cost. The PDF
+renders at `pixelRatio: 1` at print resolution and keeps 256 px tiles.
+
+Measured with `tests/e2e/okort-retina.mjs` at Silkeborg Vesterskov on a 2×
+screen, cold cache, 10 Mbit/s and 40 ms RTT: archive requests, bytes and
+median time until the archive requests stop, before → after.
+
+| view zoom | phone 390×844 | desktop 1366×900 |
+|---|---|---|
+| 13 | 19, 2.6 MB, 3.6 s → unchanged | 24, 3.5 MB, 4.1 s → unchanged |
+| 14 | 19, 2.4 MB, 3.3 s → unchanged | 29, 3.8 MB, 4.4 s → unchanged |
+| 14.75 (overlap) | 19, 1.7 MB, 2.6 s → 65, 4.7 MB, 5.0 s | 34, 3.8 MB, 4.3 s → 145, 10.9 MB, 10.2 s |
+| 15 | 12, 1.1 MB, 2.3 s → 36, 2.2 MB, 2.9 s | 29, 3.1 MB, 3.7 s → 76, 4.6 MB, 5.2 s |
+| 16.5 | 10, 0.4 MB, 1.7 s → unchanged | 20, 1.0 MB, 2.1 s → unchanged |
+
+Using the deeper level on every zoom cost 1.5× (phone) and 2.5× (desktop,
+10.9 MB) at zoom 13 for little visible gain, and starting at zoom 14 put the
+search's landing zoom and an overlap band at 1.9×–3.1× on the desktop, hence 15.
+A cold load inside the overlap band is the worst case; zooming in through it
+already has the 256 px tiles.
+
 ### Metadata
 
 `cellRuns` lists the covered cells as runs along each row, `[east, north, count]`

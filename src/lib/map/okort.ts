@@ -20,6 +20,33 @@ export const OKORT_DTM_NOTE =
 /** The bold line in the PDF margin when the print touches such a sheet. */
 export const OKORT_DTM_WARNING = "Uden vegetation: hvidt betyder ikke skov.";
 
+/**
+ * View zoom from which high-DPI screens get only the deeper o-map tiles. Below it (the overview,
+ * and zoom 14 where the search lands) the o-map costs what it did before.
+ */
+export const OKORT_SHARP_FROM_ZOOM = 15;
+
+export type OkortScreenLayer = { tileSize: 128 | 256; minzoom?: number; maxzoom?: number };
+
+/**
+ * The o-map's raster layers on screen. MapLibre picks the tile zoom from CSS pixels, so on a 2×
+ * screen each 256 px tile pixel fills 2×2 device pixels and the map looks soft. A source declared
+ * with 128 px tiles makes MapLibre fetch one zoom level deeper; above the archive's maxzoom (17)
+ * it overzooms, so from about zoom 15.5 both sizes fetch the same z17 tiles. The deeper level
+ * costs about 4× the tiles per view, so it is used from OKORT_SHARP_FROM_ZOOM only (on every
+ * zoom, a desktop overview at zoom 13 loaded 2.5× slower) and not when the browser asks to save
+ * data. The sharp layer starts half a zoom level below, drawn over the 256 px one, so zooming
+ * across the threshold never shows an empty map while tiles load; only that band loads both.
+ * The PDF renders at pixelRatio 1 and keeps 256 px tiles.
+ */
+export function okortScreenLayers(devicePixelRatio: number, saveData = false): OkortScreenLayer[] {
+  if (devicePixelRatio < 1.5 || saveData) return [{ tileSize: 256 }];
+  return [
+    { tileSize: 256, maxzoom: OKORT_SHARP_FROM_ZOOM },
+    { tileSize: 128, minzoom: OKORT_SHARP_FROM_ZOOM - 0.5 },
+  ];
+}
+
 /** `dtm`: sheets rendered from the terrain model alone ("uden vegetation"), from the archive's dtmCells. */
 export type Coverage = Pick<Header, "minLon" | "maxLon" | "minLat" | "maxLat"> & { cells: Set<string>; dtm?: Set<string> };
 
