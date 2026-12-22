@@ -254,3 +254,70 @@ describe("deserializeState validation of numeric params", () => {
     expect(deserializeState("b=-180").bearing).toBe(-180);
   });
 });
+
+describe("then/now swipe in URL (sw=<left>,<right>,<pos>)", () => {
+  it("writes left, right and the rounded divider position as short codes", () => {
+    const qs = new URLSearchParams(serializeState({
+      baseLayer: "dtk25",
+      swipe: { left: "historisk_hoeje", right: "dtk25", position: 37.6 },
+    }));
+    expect(qs.get("sw")).toBe("hh,dtk,38");
+  });
+
+  it("round-trips and makes the right map the base map", () => {
+    const state = deserializeState(serializeState({
+      baseLayer: "ortofoto",
+      swipe: { left: "historisk_lave", right: "ortofoto", position: 25 },
+    }));
+    expect(state.swipe).toEqual({ left: "historisk_lave", right: "ortofoto", position: 25 });
+    expect(state.baseLayer).toBe("ortofoto");
+  });
+
+  it("lets the swipe's right map win over l=", () => {
+    const state = deserializeState("l=of&sw=hh,dtk,50");
+    expect(state.baseLayer).toBe("dtk25");
+  });
+
+  it("accepts full layer names and a missing position (middle)", () => {
+    expect(deserializeState("sw=historisk_hoeje,dtk25").swipe).toEqual({ left: "historisk_hoeje", right: "dtk25", position: 50 });
+  });
+
+  it.each([
+    ["sw=xx,dtk,50", "unknown left map"],
+    ["sw=hh,xx,50", "unknown right map"],
+    ["sw=ok,dtk,50", "a left map that needs a coverage lookup"],
+    ["sw=n,dtk,50", "no map on the left"],
+    ["sw=hh,dtk,101", "position over 100"],
+    ["sw=hh,dtk,-1", "negative position"],
+    ["sw=hh,dtk,abc", "junk position"],
+    ["sw=constructor,dtk,50", "an Object key as code"],
+  ])("drops %s (%s) and leaves the base map alone", (qs) => {
+    const state = deserializeState(`l=of&${qs}`);
+    expect(state.swipe).toBeUndefined();
+    expect(state.baseLayer).toBe("ortofoto");
+  });
+
+  it("writes nothing when the swipe is off", () => {
+    expect(serializeState({ baseLayer: "dtk25" })).not.toContain("sw=");
+  });
+});
+
+describe("orthophoto under the base map in URL (lu=<pct>)", () => {
+  it("round-trips the base map's opacity", () => {
+    const qs = serializeState({ baseLayer: "okort", photoUnderlay: 0.6 });
+    expect(new URLSearchParams(qs).get("lu")).toBe("60");
+    expect(deserializeState(qs)).toMatchObject({ baseLayer: "okort", photoUnderlay: 0.6 });
+  });
+
+  it("keeps 0 % (only the photo shows)", () => {
+    expect(deserializeState(serializeState({ photoUnderlay: 0 })).photoUnderlay).toBe(0);
+  });
+
+  it.each(["lu=150", "lu=-5", "lu=x", "lu="])("ignores %s", (qs) => {
+    expect(deserializeState(qs).photoUnderlay).toBeUndefined();
+  });
+
+  it("writes nothing when off", () => {
+    expect(serializeState({ baseLayer: "okort" })).not.toContain("lu=");
+  });
+});
