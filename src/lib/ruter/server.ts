@@ -17,7 +17,9 @@ export async function get(url: string, wait = (ms: number) => new Promise((r) =>
   for (let attempt = 1; ; attempt++) {
     let res: Response;
     try {
-      res = await fetch(url, { next: { revalidate: RUTER_REVALIDATE_S } });
+      // A fresh signal per attempt: it bounds a hanging read, and it keeps Next's request
+      // memoisation from handing a page the first attempt's failure again.
+      res = await fetch(url, { next: { revalidate: RUTER_REVALIDATE_S }, signal: AbortSignal.timeout(10_000) });
     } catch (error) {
       if (attempt >= ATTEMPTS) throw error;
       await wait(500 * attempt);
