@@ -35,19 +35,42 @@ export async function fetchManifest(): Promise<RouteManifest | null> {
 }
 
 /**
- * A country's routes, or null when the manifest does not list the country.
- * A missing manifest or a listed index that is missing is an error, not "no routes".
+ * The parsed index per country, for the latest catalogue build seen. Next's data cache cannot hold
+ * the largest ones (2 MB per entry; Germany is over), so without this every read downloads them again.
+ * Next loads this module separately for the route pages and the sitemaps, so each has its own copy.
  */
-export async function fetchCountryIndex(country: string): Promise<RouteSummary[] | null> {
-  if (!isCountryCode(country)) return null;
-  const manifest = await fetchManifest();
-  if (!manifest) throw new Error("Rutekataloget mangler manifest.json");
-  if (!Object.hasOwn(manifest.countries, country)) return null;
-  const res = await get(indexUrl(country, manifest.generated));
+const indexes = new Map<string, { generated: string; routes: Promise<RouteSummary[]> }>();
+
+async function readIndex(country: string, generated: string): Promise<RouteSummary[]> {
+  const res = await get(indexUrl(country, generated));
   if (!res) throw new Error(`Rutekataloget mangler indekset for ${country}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   const text = isGzip(bytes) ? gunzipSync(bytes).toString("utf8") : new TextDecoder().decode(bytes);
   return parseIndex(JSON.parse(text));
+}
+
+/**
+ * A country's routes, or null when the manifest does not list the country.
+ * A missing manifest or a listed index that is missing is an error, not "no routes".
+ * The array is shared between requests, so callers must not change it.
+ */
+export async function fetchCountryIndex(country: string): Promise<readonly RouteSummary[] | null> {
+  if (!isCountryCode(country)) return null;
+  const manifest = await fetchManifest();
+  if (!manifest) throw new Error("Rutekataloget mangler manifest.json");
+  if (!Object.hasOwn(manifest.countries, country)) return null;
+  const { generated } = manifest;
+  const known = indexes.get(country);
+  if (known?.generated === generated) return known.routes;
+  const entry = { generated, routes: readIndex(country, generated) };
+  indexes.set(country, entry);
+  try {
+    return await entry.routes;
+  } catch (error) {
+    // A failed read is not kept: the next request tries again.
+    if (indexes.get(country) === entry) indexes.delete(country);
+    throw error;
+  }
 }
 
 export async function fetchRouteDetail(country: string, id: string): Promise<RouteDetail | null> {

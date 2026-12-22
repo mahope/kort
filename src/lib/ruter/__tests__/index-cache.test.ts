@@ -52,11 +52,45 @@ describe("route index behind a CDN that stored a 404", () => {
   it("fails the sitemap instead of emptying it when a listed index is missing", async () => {
     await expect(sitemapFor("it")).rejects.toMatchObject({ message: "Rute-sitemap for it fejlede", cause: { message: "Rutekataloget mangler indekset for it" } });
   });
-  it("fails the sitemap when the catalogue cannot be read", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 403 })));
-    await expect(sitemapFor("dk")).rejects.toMatchObject({ message: "Rute-sitemap for dk fejlede", cause: { message: "Rutekataloget svarede 403" } });
+  it.each([
+    [403, "Rutekataloget svarede 403"],
+    [404, "Rutekataloget mangler manifest.json"],
+  ])("fails the sitemap when the manifest answers %i", async (status, message) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status })));
+    await expect(sitemapFor("dk")).rejects.toMatchObject({ message: "Rute-sitemap for dk fejlede", cause: { message } });
+  });
+  it("is rendered per request, so a build never reads the catalogue", async () => {
+    expect((await import("@/app/ruter/sitemap")).dynamic).toBe("force-dynamic");
   });
   it("gives an empty sitemap for a country the manifest does not list", async () => {
     expect(await sitemapFor("se")).toEqual([]);
+  });
+});
+
+describe("route index in memory", () => {
+  const indexReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/index.json.gz")).length;
+
+  it("reads an index once per catalogue build, also for simultaneous requests", async () => {
+    const { fetchCountryIndex } = await import("../server");
+    await Promise.all([fetchCountryIndex("dk"), fetchCountryIndex("dk")]);
+    expect(await fetchCountryIndex("dk")).toHaveLength(1);
+    expect(indexReads()).toBe(1);
+  });
+  it("reads the index again when the manifest has a new build", async () => {
+    const { fetchCountryIndex } = await import("../server");
+    await fetchCountryIndex("dk");
+    const next = "2026-12-29T17:00:00.000Z";
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => input.endsWith("/manifest.json")
+      ? Response.json({ v: 1, generated: next, countries: { dk: COUNTRY } })
+      : Response.json(buildIndex("dk", [], next))));
+    expect(await fetchCountryIndex("dk")).toEqual([]);
+    expect(indexReads()).toBe(1);
+  });
+  it("tries again after a failed read", async () => {
+    const { fetchCountryIndex } = await import("../server");
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => input.endsWith("/manifest.json") ? cdn(input) : new Response("", { status: 403 })));
+    await expect(fetchCountryIndex("dk")).rejects.toThrow("Rutekataloget svarede 403");
+    vi.stubGlobal("fetch", vi.fn(cdn));
+    expect(await fetchCountryIndex("dk")).toHaveLength(1);
   });
 });

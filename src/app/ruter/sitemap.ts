@@ -10,7 +10,7 @@ import { fetchCountryIndex } from "@/lib/ruter/server";
 // The ids come from the fixed country list, not the live manifest, so a build that
 // cannot reach the catalogue still has every sitemap robots.txt points at.
 // Rendered per request: a failed read is a logged 500 that crawlers retry, never an
-// empty sitemap kept for a day. The catalogue files are cached (src/lib/ruter/server.ts).
+// empty sitemap kept for a day. The parsed index is kept in memory (src/lib/ruter/server.ts).
 export const dynamic = "force-dynamic";
 
 export function generateSitemaps(): { id: string }[] {
