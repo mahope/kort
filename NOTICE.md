@@ -45,8 +45,9 @@ The full, authoritative list with the exact credit text for each layer is
 | Country outlines for region detection | Natural Earth | Public domain |
 
 The snapshots committed to this repo (`data/stednavne.tsv.gz`,
-`data/wmm/WMM2025.COF`, `public/data/soekort/`) are redistributed under the
-licences above.
+`data/wmm/WMM2025.COF`, `public/data/soekort/`) and the map cutouts in
+`public/guides/` are redistributed under the licences above. The share images
+(`*-og.jpg`) carry their credit in the picture; the guide page credits the rest.
 
 **Not for navigation.** The sea and lake layers are not nautical charts. The app
 says so on the map, in the PDF and on every lake chart page. Keep that warning.

@@ -1,4 +1,5 @@
 import { MercatorCoordinate } from "maplibre-gl";
+import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { deserializeState } from "@/lib/url/urlState";
 import { guides } from "./guides";
@@ -33,6 +34,11 @@ const links = guides.flatMap((guide) => guide.maps);
 
 it("covers every guide link", () => {
   expect(links.map(([label]) => label).sort()).toEqual(cases.map(([label]) => label).sort());
+});
+
+it.each(guides.map(({ slug }) => slug))("%s has a map cutout and a share image", (slug) => {
+  expect(existsSync(`public/guides/${slug}.webp`)).toBe(true);
+  expect(existsSync(`public/guides/${slug}-og.jpg`)).toBe(true);
 });
 
 it.each(cases)("%s shows its landmark and intended layers", (label, base, landmark, zoom, overlays, scale, paper) => {

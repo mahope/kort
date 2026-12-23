@@ -1,5 +1,6 @@
 import { AppStoreLink } from "@/components/ui/AppStoreLink";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBrand } from "@/config/brand";
@@ -23,18 +24,19 @@ async function getGuide({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { title, intro: description, slug } = await getGuide(props);
+  const { title, intro: description, slug, imageAlt } = await getGuide(props);
   const url = "/" + slug;
+  const images = [{ url: `/guides/${slug}-og.jpg`, width: 1200, height: 630, alt: imageAlt }];
   return {
     title, description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: "da_DK", type: "article", images: ["/opengraph-image"] },
-    twitter: { title, description, card: "summary_large_image", images: ["/opengraph-image"] },
+    openGraph: { title, description, url, locale: "da_DK", type: "article", images },
+    twitter: { title, description, card: "summary_large_image", images },
   };
 }
 
 export default async function GuidePage(props: Props) {
-  const { title, intro, maps, steps, faq, slug } = await getGuide(props);
+  const { title, intro, imageAlt, maps, steps, faq, slug } = await getGuide(props);
   const schema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -61,6 +63,15 @@ export default async function GuidePage(props: Props) {
               : `inline-flex min-h-11 items-center ${LINK_CLASS}`}>{label}</a>
           ))}
         </div>
+        <Image
+          src={`/guides/${slug}.webp`}
+          alt={imageAlt}
+          width={1376}
+          height={918}
+          sizes="(min-width: 768px) 688px, 100vw"
+          className="h-auto w-full rounded border border-border"
+          preload
+        />
         {steps.map((text) => <p key={text}>{text}</p>)}
         {faq.map(([question, answer]) => (
           <section className="border-t border-border pt-5" key={question}>
@@ -85,7 +96,7 @@ export default async function GuidePage(props: Props) {
         {slug === "orienteringskort" && <p>{OKORT_CREDIT}</p>}
         {slug === "soekort" && (
           <p>{SOEKORT_CREDITS.ddm} (<a className={LINK_CLASS} href={DDM_TERMS_URL}>vilkår</a>).
-            {" "}{SOEKORT_CREDITS.emodnet}. {SOEKORT_CREDITS.novana}. Sømærker © OpenStreetMap-bidragydere (ODbL) og OpenSeaMap.</p>
+            {" "}{SOEKORT_CREDITS.emodnet}. {SOEKORT_CREDITS.novana}. Kyst, søer og sømærker © OpenStreetMap-bidragydere (ODbL) og OpenSeaMap.</p>
         )}
         <Link prefetch={false} className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href="/kilder">Datakilder og licenser</Link>
       </footer>

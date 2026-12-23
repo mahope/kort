@@ -22,6 +22,7 @@ All notable changes to this project are documented here. The format is based on
   raster map (`lu=<percent>`), with a one-tap *O-kort over luftfoto*. The PDF
   prints the same blend.
 - Topokortet on two origins, a dismissible migration notice and eleven Danish map guides.
+- A real map cutout and its own share image on each map guide (`public/guides/`), taken from the view the guide links to.
 - Optional App Store and Google Play badges. Store promotion is disabled by default.
 - Route catalogue (*Ruter*): Danish routes from GeoFA and waymarked hiking trails from OpenStreetMap in eleven countries, with search, filters, a highlighted route with start and direction, print and GPX, and indexable pages under `/ruter` (docs/ruter.md).
 
