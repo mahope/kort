@@ -96,7 +96,7 @@ export default async function GuidePage(props: Props) {
         {slug === "orienteringskort" && <p>{OKORT_CREDIT}</p>}
         {slug === "soekort" && (
           <p>{SOEKORT_CREDITS.ddm} (<a className={LINK_CLASS} href={DDM_TERMS_URL}>vilkår</a>).
-            {" "}{SOEKORT_CREDITS.emodnet}. {SOEKORT_CREDITS.novana}. Sømærker © OpenStreetMap-bidragydere (ODbL) og OpenSeaMap.</p>
+            {" "}{SOEKORT_CREDITS.emodnet}. {SOEKORT_CREDITS.novana}. Kyst, søer og sømærker © OpenStreetMap-bidragydere (ODbL) og OpenSeaMap.</p>
         )}
         <Link prefetch={false} className={`inline-flex min-h-11 items-center ${LINK_CLASS}`} href="/kilder">Datakilder og licenser</Link>
       </footer>
