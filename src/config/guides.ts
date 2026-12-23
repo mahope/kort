@@ -4,6 +4,8 @@ interface Guide {
   slug: string;
   title: string;
   intro: string;
+  /** Alt text for the map cutout in public/guides/<slug>.webp. */
+  imageAlt: string;
   steps: string[];
   maps: [label: string, query: string][];
   faq: [question: string, answer: string][];
@@ -14,6 +16,7 @@ export const guides: Guide[] = [
     slug: "historiske-kort",
     title: "Historiske kort over Danmark",
     intro: "Følg Odense Å gennem byen på gamle kort. Sammenlign Høje og Lave Målebordsblade med et luftfoto fra samme sted.",
+    imageAlt: "Kort over Odense delt i to: Høje Målebordsblade til venstre og luftfoto fra i dag til højre",
     maps: [
       ["Høje Målebordsblade", "c=55.397,10.392,14&l=hh"],
       ["Lave Målebordsblade", "c=55.397,10.392,14&l=hl"],
@@ -34,6 +37,7 @@ export const guides: Guide[] = [
     slug: "soekort",
     title: "Søkort med dybder og bøjer",
     intro: "Se, hvordan den dybe rende snor sig gennem Svendborg Sund mellem Fyn og Tåsinge. Kortet er til planlægning og må ikke bruges til navigation.",
+    imageAlt: "Kort over Svendborg Sund med dybdekurver, farvebånd og sømærker omkring broen",
     maps: [["Se Svendborg Sund", "c=55.048,10.61,13&l=dtk&ov=sk,sm"]],
     steps: [
       "Start ved broen og følg farvebåndene mod øst. Læs dybderne i meter på skalaen. Skift mellem Lavt vand og Klassisk i kortlagene for at se forskel på de lave områder.",
@@ -48,6 +52,7 @@ export const guides: Guide[] = [
     slug: "ortofoto",
     title: "Ortofoto og luftfoto over Danmark",
     intro: "Se marker, bygninger og stier fra oven. Åbn et ortofoto af Kalø Slotsruin, og følg den smalle dæmning fra fastlandet ud til ruinen.",
+    imageAlt: "Luftfoto af Kalø med den smalle dæmning ud til slotsruinen",
     maps: [["Se Kalø fra luften", "c=56.278,10.4725,13&l=of"], ["Sammenlign med kortet", "c=56.278,10.4725,13&l=dtk"]],
     steps: [
       "Find et sted med søgefeltet. Zoom ind, til du kan skelne markskel og trækroner. Under Tegn og mål kan du følge et sving med flere korte linjestykker.",
@@ -62,6 +67,7 @@ export const guides: Guide[] = [
     slug: "skovkort",
     title: "Skovkort med stier og terræn",
     intro: "Planlæg en tur i Rold Skov på det topografiske kort DTK25. Skovveje, lysninger og højdeforskelle hjælper dig med at genkende et stikryds.",
+    imageAlt: "Topografisk kort over skovveje, stier og lysninger i den nordlige del af Rold Skov",
     maps: [["Åbn Rold Skov", "c=56.80449,9.82769,14&l=dtk&s=25000"]],
     steps: [
       "Vælg et let genkendeligt startpunkt ved skovkanten. Følg en bred vej ind i skoven, og tæl sidevejene frem til første sving.",
@@ -73,6 +79,7 @@ export const guides: Guide[] = [
     slug: "hoejdekurver",
     title: "Kort med højdekurver og skyggekort",
     intro: "Undersøg bakkerne ved Agri Bavnehøj i Mols Bjerge. Vælg 2,5 m mellem kurverne for overblik eller 0,5 m til små terrænformer.",
+    imageAlt: "Kort med tætte højdekurver og terrænskygge omkring Agri Bavnehøj",
     maps: [["Kurver for hver 2,5 m", "c=56.23044,10.53662,14&l=dtk&ov=c2,hs"], ["Kurver for hver 0,5 m", "c=56.23044,10.53662,16&l=n&ov=co,hs"]],
     steps: [
       "Find den side af bakken, hvor linjerne ligger tættest. Her stiger terrænet hurtigst. Følg en kurve på tværs af skråningen for at finde en mere jævn vej.",
@@ -84,6 +91,7 @@ export const guides: Guide[] = [
     slug: "kort-til-print",
     title: "Kort til print på A4, A3 og A2",
     intro: "Hent et danmarkskort til print som PDF. Prøv først et A4-ark over Himmelbjerget med en målestok på 1:25.000.",
+    imageAlt: "Kort over Himmelbjerget og Julsø, hvor rammen viser, hvad der kommer med på et A4-ark",
     maps: [["Indstil dit print", "c=56.105,9.685,13&l=dtk&s=25000&f=A4"]],
     steps: [
       "Flyt kortet, så ruten ligger inden for den røde ramme. Vælg liggende papir til en østvendt rute. Skift til A3 eller A2, hvis du vil have mere med i samme målestok.",
@@ -95,6 +103,7 @@ export const guides: Guide[] = [
     slug: "4-cm-kort",
     title: "4 cm-kort i målestok 1:25.000",
     intro: "På et 4 cm-kort svarer fire centimeter på papiret til én kilometer i landskabet. Prøv at måle en rute langs Silkeborgsøerne.",
+    imageAlt: "Topografisk kort over Østerskov og Borresø ved Silkeborg",
     maps: [["Åbn kortet i 1:25.000", "c=56.13,9.58,13&l=dtk&s=25000"]],
     steps: [
       "Sæt en lineal mellem to punkter på udskriften. Gang antal centimeter med 250 for at få afstanden i meter. En strækning på 6 cm svarer til 1.500 m.",
@@ -106,6 +115,7 @@ export const guides: Guide[] = [
     slug: "orienteringskort",
     title: "Orienteringskort til træning i o-løb",
     intro: "Prøv et automatisk tegnet o-løbskort i Rold Skov eller Silkeborg Vesterskov. Kortet er i beta og kræver kontrol i terrænet før konkurrencer.",
+    imageAlt: "Automatisk tegnet orienteringskort over Rold Skov med brune højdekurver og grøn vegetation",
     maps: [
       ["Rold Skov", "c=56.80449,9.82769,15&l=ok&s=10000"],
       ["Silkeborg Vesterskov", "c=56.13624,9.51995,15&l=ok&s=10000"],
@@ -121,6 +131,7 @@ export const guides: Guide[] = [
     slug: "vandrekort",
     title: "Vandrekort til ture i Danmark",
     intro: "Planlæg en vandretur om Almindsø ved Silkeborg. Se stier og højdekurver på samme kort, og vælg, hvad der skal med i rygsækken.",
+    imageAlt: "Topografisk kort over Almindsø ved Silkeborg med stier og højdekurver",
     maps: [["Se stierne ved Almindsø", "c=56.148,9.54,14&l=dtk&ov=c2&s=25000"]],
     steps: [
       "Start ved en parkeringsplads og tegn turen langs stierne med Tegn og mål. Følg søens sving, så afstanden bliver mere præcis end en lige linje mellem to punkter.",
@@ -132,6 +143,7 @@ export const guides: Guide[] = [
     slug: "offline-kort",
     title: "Gem offlinekort inden turen",
     intro: "Tag et kort over Mols Bjerge med uden mobildækning. Gem området på den telefon og i den browser, du vil bruge på turen.",
+    imageAlt: "Topografisk kort over veje og bakker i Mols Bjerge",
     maps: [["Vælg område i Mols Bjerge", "c=56.21867,10.54802,14&l=dtk"]],
     steps: [
       "Åbn Gem offline, mens du har forbindelse. Tjek området og størrelsen, vælg Gem området, og vent til alle kortfliser er hentet. Vælg et mindre udsnit, hvis pakken er for stor.",
@@ -143,6 +155,7 @@ export const guides: Guide[] = [
     slug: "kort-app",
     title: "Kort som app på telefonen",
     intro: "Brug Topokortet fra hjemmeskærmen, eller brug Kort-appen til at følge din position og optage spor. Prøv først kortet omkring Rebild Bakker.",
+    imageAlt: "Topografisk kort over Rebild Bakker med stier og højdekurver",
     maps: [["Se Rebild Bakker", "c=56.83,9.84,14&l=dtk&ov=c2"]],
     steps: [
       "Åbn kortet i telefonens browser. På iPhone vælger du Del i Safari og Føj til hjemmeskærm. På Android kan du finde installation eller Føj til startskærm i browserens menu.",
