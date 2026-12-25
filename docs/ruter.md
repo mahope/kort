@@ -152,12 +152,24 @@ The app's server reads the manifest, indexes and route files for the route
 pages, `/ruter`, the sitemaps and the GPX download (cached for a day), so the
 base URL must be reachable from the app container too.
 
+Readers ask for an index as `<cc>/index.json.gz?v=<generated>`, with `generated`
+from the manifest. Cloudflare in front of the host keeps a 404 for a day, so an
+index requested before its first upload would otherwise look missing long after it
+is there (#151). Other readers of these files (the phone app) should do the same.
+
 The route sitemaps (`/ruter/sitemap/<cc>.xml`) exist for every country in the
 code's list (`CATALOGUE_COUNTRIES` in `src/lib/ruter/present.ts`), whether the
-data is uploaded or not; a country without data gives an empty sitemap until
-the daily revalidation after the upload. `robots.txt` lists those in the live
-manifest. A new country therefore needs the code change and a deploy as well
-as the data.
+data is uploaded or not; a country that is not in the manifest gives an empty
+sitemap. They are rendered per request, so a build works without the catalogue.
+The server keeps each country's parsed index in memory until the manifest has a
+new `generated`: Next's data cache takes at most 2 MB per entry, and the German
+index is larger. Next therefore logs "items over 2MB can not be cached" when it
+reads that index, normally once per server start and catalogue build for the
+sitemaps and once for the route pages (Next loads the module separately for each).
+If the manifest or a listed index cannot be read, the sitemap answers 500 and
+the error is in the server log; it is never cached as empty. `robots.txt` lists
+those in the live manifest. A new country therefore needs the code change and a
+deploy as well as the data.
 
 ## Web app
 

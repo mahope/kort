@@ -48,6 +48,9 @@ All notable changes to this project are documented here. The format is based on
 - The page could scroll on desktop, pushing the map up and leaving a white
   band below it: hidden "opens in a new tab" texts at the bottom of the sidebar
   stretched the page once the sidebar grew taller than the window.
+- The route sitemaps and the *Ruter* panel missed countries whose index the CDN
+  had stored as "not found" before the upload. Indexes are now requested per
+  catalogue build, and a failed read is logged instead of kept as an empty sitemap.
 
 ## [0.1.1] - 2026-12-17
 

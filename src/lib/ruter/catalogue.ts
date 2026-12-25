@@ -174,7 +174,11 @@ export function isGzip(bytes: Uint8Array): boolean {
 }
 
 export const routeFileUrl = (country: string, id: string, ext: "geojson" | "gpx") => `${RUTER_BASE}/${country}/r/${id}.${ext}`;
-export const indexUrl = (country: string) => `${RUTER_BASE}/${country}/index.json.gz`;
+/**
+ * A country's index, with the manifest's build time as version. The CDN keeps a 404 for a day, so an
+ * index asked for before its upload would stay "missing" at the bare URL; each build gets its own URL.
+ */
+export const indexUrl = (country: string, generated: string) => `${RUTER_BASE}/${country}/index.json.gz?v=${encodeURIComponent(generated)}`;
 export const manifestUrl = () => `${RUTER_BASE}/manifest.json`;
 
 /** A route's credit without URLs in parentheses (PDF margin, panel, page footer; they link the terms themselves). */
